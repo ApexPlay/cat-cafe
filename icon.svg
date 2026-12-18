@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c98f6b"/><text x="32" y="46" font-size="40" text-anchor="middle">🐱</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#c96d4b"/>
+  <path d="M16 14l8 10.5A21 21 0 0 1 32 22.5c2.8 0 5.5.7 8 2L48 14l2.5 17.5c1.5 2.5 2.3 5.4 2.3 8.5C52.8 50.5 43.6 58 32 58S11.2 50.5 11.2 40c0-3.1.8-6 2.3-8.5L16 14z" fill="#fffaf2"/>
+  <circle cx="24.5" cy="37" r="3" fill="#3c261b"/>
+  <circle cx="39.5" cy="37" r="3" fill="#3c261b"/>
+  <path d="M29 43.5c1.6 1.8 4.4 1.8 6 0" fill="none" stroke="#c96d4b" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="19.5" cy="41.5" r="2.6" fill="#f0a8b8" opacity="0.65"/>
+  <circle cx="44.5" cy="41.5" r="2.6" fill="#f0a8b8" opacity="0.65"/>
+</svg>
