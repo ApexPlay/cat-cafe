@@ -1,0 +1,10 @@
+{
+  "name": "cat-cafe",
+  "private": true,
+  "type": "module",
+  "description": "A cozy cat cafe to run in the browser.",
+  "scripts": {
+    "test": "node tests/sim.test.js",
+    "start": "npx http-server -p 8080 -c-1"
+  }
+}

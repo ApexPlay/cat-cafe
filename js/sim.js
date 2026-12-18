@@ -1,0 +1,200 @@
+// Cat Cafe rules. Deterministic and browser-free: seeded random only, no clock, no page access.
+
+export const W = 640, H = 420;
+
+export const MENU = [
+  { id: 'coffee', name: 'Coffee', icon: '☕', price: 5, cost: 0 },
+  { id: 'tea', name: 'Tea', icon: '🍵', price: 7, cost: 40 },
+  { id: 'cake', name: 'Cake', icon: '🍰', price: 12, cost: 120 },
+  { id: 'latte', name: 'Cat latte', icon: '🥛', price: 18, cost: 300 },
+];
+
+export const CAT_NAMES = ['Mochi', 'Biscuit', 'Pudding', 'Miso', 'Tofu', 'Nori', 'Waffles', 'Bean'];
+export const MAX_CATS = CAT_NAMES.length;
+export const TABLE_SPOTS = [
+  [110, 150], [250, 150], [390, 150], [530, 150],
+  [110, 270], [250, 270], [390, 270], [530, 270],
+];
+export const EAT_TIME = 5;
+export const PET_REACH = 90;
+
+export const UPGRADES = {
+  tables: { name: 'More tables', max: 4, cost: n => 60 + n * 70, desc: 'Seat more customers' },
+  chairs: { name: 'Comfy chairs', max: 5, cost: n => 50 + n * 60, desc: 'Customers wait longer' },
+  barista: { name: 'Barista', max: 5, cost: n => 100 + n * 100, desc: 'Serves orders for you' },
+  toys: { name: 'Cat toys', max: 5, cost: n => 40 + n * 50, desc: 'Cats stay happy longer' },
+};
+
+export function rng(state) {
+  state.seed = (state.seed + 0x6d2b79f5) >>> 0;
+  let t = state.seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function newGame(seed = 1) {
+  const s = {
+    seed, time: 0, coins: 20, rep: 0, served: 0, lost: 0, nextId: 1,
+    up: { tables: 0, chairs: 0, barista: 0, toys: 0 },
+    menu: ['coffee'], customers: [], cats: [], fx: [], spawn: 3, baristaClock: 0,
+  };
+  addCat(s);
+  return s;
+}
+
+export const tableCount = s => 4 + s.up.tables;
+export const patienceMax = s => 22 + s.up.chairs * 5;
+
+export function addCat(s) {
+  if (s.cats.length >= MAX_CATS) return false;
+  const i = s.cats.length;
+  s.cats.push({
+    id: s.nextId++, name: CAT_NAMES[i], hue: (i * 47 + 20) % 360,
+    x: 320 + (rng(s) - 0.5) * 200, y: 340, tx: 320, ty: 340,
+    mood: 70, affection: 0, pause: rng(s) * 2,
+  });
+  return true;
+}
+
+export function adoptCost(s) { return 30 + s.cats.length * s.cats.length * 25; }
+
+export function adopt(s) {
+  const c = adoptCost(s);
+  if (s.cats.length >= MAX_CATS || s.coins < c) return false;
+  s.coins -= c;
+  return addCat(s);
+}
+
+export function buy(s, key) {
+  const u = UPGRADES[key];
+  const n = s.up[key];
+  if (!u || n >= u.max || s.coins < u.cost(n)) return false;
+  s.coins -= u.cost(n);
+  s.up[key]++;
+  return true;
+}
+
+export function buyMenu(s, id) {
+  const m = MENU.find(x => x.id === id);
+  if (!m || s.menu.includes(id) || s.coins < m.cost) return false;
+  s.coins -= m.cost;
+  s.menu.push(id);
+  return true;
+}
+
+function freeTable(s) {
+  const used = new Set(s.customers.map(c => c.table));
+  const free = [];
+  for (let i = 0; i < tableCount(s); i++) if (!used.has(i)) free.push(i);
+  return free.length ? free[Math.floor(rng(s) * free.length)] : -1;
+}
+
+function say(s, x, y, text) { s.fx.push({ x, y, text, age: 0 }); }
+
+export function serve(s, id) {
+  const c = s.customers.find(k => k.id === id);
+  if (!c || c.state !== 'waiting') return false;
+  c.state = 'eating';
+  c.eat = EAT_TIME;
+  return true;
+}
+
+// Click on a cat: pet it. Returns true when it was petted.
+export function pet(s, id) {
+  const cat = s.cats.find(k => k.id === id);
+  if (!cat) return false;
+  cat.mood = Math.min(100, cat.mood + 12);
+  cat.affection++;
+  cat.pause = 1.5;
+  const [px, py] = [cat.x, cat.y - 22];
+  say(s, px, py, '♥');
+  if (cat.affection % 10 === 0) { s.coins += 3; say(s, px, py - 14, '+3'); }
+  return true;
+}
+
+// Happy cats near a table raise the tip.
+export function catBonus(s, table) {
+  const [tx, ty] = TABLE_SPOTS[table];
+  let b = 0;
+  for (const c of s.cats) {
+    if (Math.hypot(c.x - tx, c.y - ty) < PET_REACH + 10) b += c.mood / 100;
+  }
+  return Math.min(b, 2.5);
+}
+
+export function tick(s, dt) {
+  s.time += dt;
+
+  // cats
+  const decay = 1.1 - s.up.toys * 0.15;
+  for (const c of s.cats) {
+    c.mood = Math.max(0, c.mood - decay * dt);
+    c.pause -= dt;
+    const d = Math.hypot(c.tx - c.x, c.ty - c.y);
+    if (d < 3) {
+      if (c.pause <= 0) {
+        c.tx = 40 + rng(s) * (W - 80);
+        c.ty = 90 + rng(s) * (H - 140);
+        c.pause = 1 + rng(s) * 4;
+      }
+    } else if (c.pause <= 0 || d > 3) {
+      const sp = (c.mood > 20 ? 34 : 18) * dt;
+      c.x += (c.tx - c.x) / d * Math.min(sp, d);
+      c.y += (c.ty - c.y) / d * Math.min(sp, d);
+    }
+  }
+
+  // customers arrive
+  s.spawn -= dt;
+  if (s.spawn <= 0) {
+    const t = freeTable(s);
+    if (t >= 0) {
+      const item = s.menu[Math.floor(rng(s) * s.menu.length)];
+      s.customers.push({ id: s.nextId++, table: t, state: 'waiting', item, patience: patienceMax(s), eat: 0 });
+    }
+    const pace = Math.max(2.2, 7 - s.rep * 0.05 - tableCount(s) * 0.2);
+    s.spawn = pace + rng(s) * 3;
+  }
+
+  // barista serves the longest waiting order
+  if (s.up.barista > 0) {
+    s.baristaClock += dt;
+    const every = 7 - s.up.barista;
+    if (s.baristaClock >= every) {
+      const w = s.customers.filter(c => c.state === 'waiting').sort((a, b) => a.patience - b.patience)[0];
+      if (w) { serve(s, w.id); s.baristaClock = 0; } else s.baristaClock = every;
+    }
+  }
+
+  // customers
+  for (const c of s.customers) {
+    const [x, y] = TABLE_SPOTS[c.table];
+    if (c.state === 'waiting') {
+      c.patience -= dt;
+      if (c.patience <= 0) {
+        c.state = 'gone';
+        s.rep = Math.max(0, s.rep - 1);
+        s.lost++;
+        say(s, x, y - 40, '😾');
+      }
+    } else if (c.state === 'eating') {
+      c.eat -= dt;
+      if (c.eat <= 0) {
+        const m = MENU.find(k => k.id === c.item);
+        const rush = 0.5 + 0.5 * Math.max(0, c.patience) / patienceMax(s);
+        const tip = Math.round(m.price * catBonus(s, c.table) * 0.5 * rush);
+        const pay = m.price + tip;
+        s.coins += pay;
+        s.served++;
+        s.rep++;
+        c.state = 'gone';
+        say(s, x, y - 40, '+' + pay + (tip ? ' 😸' : ''));
+      }
+    }
+  }
+  s.customers = s.customers.filter(c => c.state !== 'gone');
+
+  for (const f of s.fx) f.age += dt;
+  s.fx = s.fx.filter(f => f.age < 1.2);
+}
