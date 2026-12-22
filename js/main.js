@@ -5,7 +5,7 @@ import {
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
 } from './audio.js';
-import { INK, drawCachedRoom, drawRoomAtmosphere } from './art.js';
+import { INK, CAST_SHADOW, drawCachedRoom, drawRoomAtmosphere, drawPaperGrain } from './art.js';
 
 const SAVE_KEY = 'cat-cafe-save-1';
 const META_KEY = 'cat-cafe-meta-1';
@@ -422,63 +422,93 @@ addEventListener('keydown', e => {
 // ============================================================================
 // CUSTOM ILLUSTRATED DRINKS & CHARACTERS
 // ============================================================================
+// Watercolor top-to-bottom wash gradient helpers
+function washGrad(x, y, h, topCol, botCol) {
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, topCol);
+  grad.addColorStop(1, botCol);
+  return grad;
+}
+
+function shadeHex(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+  const r = clamp(((n >> 16) & 255) + amt);
+  const g = clamp(((n >> 8) & 255) + amt);
+  const b = clamp((n & 255) + amt);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 function drawDrinkIcon(itemId, x, y, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   if (itemId === 'coffee') {
     // Saucer
-    ctx.fillStyle = '#e8dfd3';
+    ctx.fillStyle = washGrad(0, 2.5, 7, '#f2eae0', '#d8cbbe');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(0, 6, 10, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     // Handle
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(6.5, 0, 3.2, -Math.PI * 0.45, Math.PI * 0.45);
     ctx.stroke();
-    // Cup body
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#8a593c';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#fffdf9';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Cup body with watercolor wash + 1.4px INK
+    ctx.fillStyle = washGrad(0, -5, 10, '#fffdf9', '#ebe0d2');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(-7, -5, 14, 10, [2, 2, 6, 6]);
     ctx.fill();
     ctx.stroke();
     // Rich espresso crema top
-    ctx.fillStyle = '#6f4228';
+    ctx.fillStyle = washGrad(0, -6.8, 4.6, '#875436', '#5e3620');
     ctx.beginPath();
     ctx.ellipse(0, -4.5, 6, 2.3, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (itemId === 'tea') {
     // Matcha ceramic cup
-    ctx.fillStyle = '#f5efe4';
-    ctx.strokeStyle = '#6c8762';
+    ctx.fillStyle = washGrad(0, -5, 11, '#fcf8f0', '#e3d9c8');
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(-7.5, -5, 15, 11, [2, 2, 7, 7]);
     ctx.fill();
     ctx.stroke();
     // Matcha green tea + foam swirl
-    ctx.fillStyle = '#6aa35b';
+    ctx.fillStyle = washGrad(0, -6.7, 5, '#8db37c', '#628754');
     ctx.beginPath();
     ctx.ellipse(0, -4.2, 6.2, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#d9eed1';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#e5f2dd';
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
     ctx.arc(0, -4.2, 2.6, 0.2, Math.PI * 1.5);
     ctx.stroke();
   } else if (itemId === 'cake') {
     // Plate
-    ctx.fillStyle = '#fff5f7';
+    ctx.fillStyle = washGrad(0, 3.3, 6.4, '#fffaf8', '#ebd8dc');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(0, 6.5, 10.5, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     // Sponge wedge
-    ctx.fillStyle = '#f5cfa0';
+    ctx.fillStyle = washGrad(0, -2, 7, '#f8dcaf', '#e5b77c');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(-8, 5);
     ctx.lineTo(8, 5);
@@ -486,11 +516,12 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.lineTo(-8, 1);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     // Cream middle layer
-    ctx.fillStyle = '#fff9f2';
-    ctx.fillRect(-7.5, 1.5, 15, 2);
+    ctx.fillStyle = '#fffbf4';
+    ctx.fillRect(-7.2, 1.5, 14.4, 2);
     // Pink strawberry frosting top
-    ctx.fillStyle = '#f29aa8';
+    ctx.fillStyle = washGrad(0, -5.5, 6.5, '#f9b9c4', '#e58697');
     ctx.beginPath();
     ctx.moveTo(-8, 1);
     ctx.lineTo(8, -2);
@@ -498,33 +529,40 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.lineTo(-8, -1.5);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     // Strawberry on top
-    ctx.fillStyle = '#d9485b';
+    ctx.fillStyle = washGrad(2.5, -8.1, 5.2, '#e66070', '#c43b4c');
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(2.5, -5.5, 2.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#5c915b';
-    ctx.fillRect(1.5, -8.5, 2, 1.5);
+    ctx.stroke();
+    ctx.fillStyle = '#7ba16b';
+    ctx.fillRect(1.5, -8.6, 2, 1.6);
   } else if (itemId === 'latte') {
-    // Cozy blush mug
-    ctx.strokeStyle = '#f2b8a2';
-    ctx.lineWidth = 2.2;
+    // Cozy blush mug handle
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(7, 0, 3.2, -Math.PI * 0.45, Math.PI * 0.45);
     ctx.stroke();
-    ctx.fillStyle = '#f9d8c8';
-    ctx.strokeStyle = '#9c5f46';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#f8d2c2';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Cup body
+    ctx.fillStyle = washGrad(0, -5, 11.5, '#fce4d6', '#e9bfa9');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(-7.5, -5, 15, 11.5, [2, 2, 6, 6]);
     ctx.fill();
     ctx.stroke();
-    // Milk foam + cute cat-ear latte art!
-    ctx.fillStyle = '#fffaf4';
+    // Milk foam + cute cat-ear latte art
+    ctx.fillStyle = washGrad(0, -7, 5.2, '#fffdf9', '#f2e8dc');
     ctx.beginPath();
     ctx.ellipse(0, -4.5, 6.2, 2.6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#8a593c';
+    ctx.fillStyle = '#8c5c40';
     ctx.beginPath();
     ctx.arc(0, -4.3, 2.2, 0, Math.PI * 2);
     ctx.fill();
@@ -540,16 +578,19 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.fill();
   } else if (itemId === 'boba') {
     // Straw
-    ctx.strokeStyle = '#c96d4b';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(1.5, -4);
     ctx.lineTo(4.5, -11);
     ctx.stroke();
-    // Cup
-    ctx.fillStyle = '#f5dec0';
-    ctx.strokeStyle = '#8a593c';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#d98260';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Cup with milk-tea watercolor wash + 1.4px INK
+    ctx.fillStyle = washGrad(0, -4, 12, '#faf0e0', '#e3c39b');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(-6, -4);
     ctx.lineTo(6, -4);
@@ -558,22 +599,25 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Brown sugar swirl & tapioca pearls
-    ctx.fillStyle = '#4a3122';
+    // Tapioca pearls
+    ctx.fillStyle = INK;
     for (const [px, py] of [[-2.5, 5.5], [0, 6], [2.5, 5.5], [-1.2, 3.8], [1.5, 3.8]]) {
       ctx.beginPath();
-      ctx.arc(px, py, 1.3, 0, Math.PI * 2);
+      ctx.arc(px, py, 1.25, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = '#fffaf4';
+    ctx.fillStyle = '#fffdf9';
     ctx.beginPath();
     ctx.ellipse(0, -4, 6, 2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
   } else if (itemId === 'parfait') {
     // Parfait glass base
-    ctx.fillStyle = '#e8f4f8';
-    ctx.strokeStyle = '#9db5c0';
-    ctx.lineWidth = 1.2;
+    ctx.fillStyle = washGrad(0, -3, 9, '#f2fafc', '#d5e9ee');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(-6.5, -3);
     ctx.lineTo(6.5, -3);
@@ -583,18 +627,25 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.fill();
     ctx.stroke();
     ctx.fillRect(-1.5, 6, 3, 2.5);
-    ctx.fillRect(-4.5, 8.2, 9, 1.5);
+    ctx.strokeRect(-1.5, 6, 3, 2.5);
+    ctx.fillRect(-4.5, 8.2, 9, 1.6);
+    ctx.strokeRect(-4.5, 8.2, 9, 1.6);
     // Berry layer + whipped cream + strawberry
-    ctx.fillStyle = '#f29aa8';
-    ctx.fillRect(-4.5, 0, 9, 3);
-    ctx.fillStyle = '#fffaf4';
+    ctx.fillStyle = washGrad(0, 0, 3, '#f8b4c0', '#de7c8f');
+    ctx.fillRect(-4.4, 0, 8.8, 3);
+    ctx.fillStyle = washGrad(0, -9, 5, '#fffdf9', '#efe5da');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, -4, 5, Math.PI, 0);
     ctx.fill();
-    ctx.fillStyle = '#d9485b';
+    ctx.stroke();
+    ctx.fillStyle = washGrad(0, -9.7, 4.4, '#e66070', '#c43b4c');
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(0, -7.5, 2.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -675,17 +726,17 @@ function drawGuestCharacter(x, y, c, isCharmed) {
 
   // Back hair for bun/puff styles
   if (p.style === 'bun') {
-    ctx.fillStyle = p.hair;
+    ctx.fillStyle = washGrad(x, y - 52.5, 11, shadeHex(p.hair, 18), shadeHex(p.hair, -12));
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(x, y - 47, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (p.style === 'puff') {
-    ctx.fillStyle = p.hair;
+    ctx.fillStyle = washGrad(x, y - 43, 12, shadeHex(p.hair, 18), shadeHex(p.hair, -12));
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(x - 8, y - 37, 6, 0, Math.PI * 2);
     ctx.arc(x + 8, y - 37, 6, 0, Math.PI * 2);
@@ -693,10 +744,10 @@ function drawGuestCharacter(x, y, c, isCharmed) {
     ctx.stroke();
   }
 
-  // Torso / shirt with warm ink outline + subtle cel shadow
-  ctx.fillStyle = p.shirt;
+  // Torso / shirt with top-to-bottom watercolor wash + crisp 1.6px espresso ink
+  ctx.fillStyle = washGrad(x, y - 28, 18, shadeHex(p.shirt, 18), shadeHex(p.shirt, -16));
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(x - 15, y - 28, 30, 18, 9);
   ctx.fill();
@@ -704,24 +755,24 @@ function drawGuestCharacter(x, y, c, isCharmed) {
 
   // Optional cozy scarf
   if (p.accessory === 'scarf') {
-    ctx.fillStyle = '#e07a5f';
+    ctx.fillStyle = washGrad(x, y - 27, 6, '#ec947a', '#ca674c');
     ctx.beginPath();
     ctx.roundRect(x - 10, y - 27, 20, 6, 3);
     ctx.fill();
     ctx.stroke();
   }
 
-  // Head with warm ink outline
-  ctx.fillStyle = p.skin;
+  // Head with gentle top-to-bottom skin wash + 1.6px ink outline
+  ctx.fillStyle = washGrad(x, y - 45.2, 22.4, shadeHex(p.skin, 12), shadeHex(p.skin, -14));
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(x, y - 34, 11.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Hair front
-  ctx.fillStyle = p.hair;
+  // Hair front with watercolor wash
+  ctx.fillStyle = washGrad(x, y - 48.2, 16, shadeHex(p.hair, 20), shadeHex(p.hair, -10));
   ctx.beginPath();
   ctx.arc(x, y - 37, 11.2, Math.PI * 0.92, Math.PI * 0.08);
   ctx.fill();
@@ -731,23 +782,30 @@ function drawGuestCharacter(x, y, c, isCharmed) {
     ctx.fillRect(x + 8, y - 37, 3.2, 11);
   }
 
-  // Beanie hat
+  // Beanie hat with watercolor wash
   if (p.accessory === 'beanie') {
-    ctx.fillStyle = '#d96b78';
+    ctx.fillStyle = washGrad(x, y - 50, 12, '#e88592', '#c55868');
     ctx.beginPath();
     ctx.arc(x, y - 39, 11, Math.PI, 0);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#f29aa8';
+    ctx.fillStyle = washGrad(x, y - 41, 4.5, '#f9b5c0', '#e38494');
     ctx.beginPath();
     ctx.roundRect(x - 11.5, y - 41, 23, 4.5, 2);
     ctx.fill();
     ctx.stroke();
   }
 
+  // Subtle sunlit top highlight arc on hair/head
+  ctx.strokeStyle = 'rgba(255, 252, 244, 0.34)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(x + 1, y - 38.5, 7.6, Math.PI * 1.18, Math.PI * 1.78);
+  ctx.stroke();
+
   // Reactive Eyes & Mouth
-  ctx.strokeStyle = '#3c261b';
-  ctx.fillStyle = '#3c261b';
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = INK;
   ctx.lineWidth = 1.5;
 
   if (happy) {
@@ -762,7 +820,7 @@ function drawGuestCharacter(x, y, c, isCharmed) {
     ctx.arc(x - 6.5, y - 30, 2, 0, Math.PI * 2);
     ctx.arc(x + 6.5, y - 30, 2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#3c261b';
+    ctx.strokeStyle = INK;
     ctx.beginPath();
     ctx.arc(x, y - 30.5, 2.5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
@@ -780,7 +838,7 @@ function drawGuestCharacter(x, y, c, isCharmed) {
     ctx.beginPath();
     ctx.arc(x, y - 28.5, 1.6, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#7ec8e3';
+    ctx.fillStyle = '#89cbe3';
     ctx.beginPath();
     ctx.arc(x + 11, y - 39, 2, 0, Math.PI * 2);
     ctx.fill();
@@ -797,7 +855,7 @@ function drawGuestCharacter(x, y, c, isCharmed) {
   // Round glasses
   if (p.accessory === 'glasses') {
     ctx.strokeStyle = '#6b4f3b';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(x - 4, y - 33, 3.2, 0, Math.PI * 2);
     ctx.stroke();
@@ -818,12 +876,22 @@ function drawTable(i, c) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Curved wooden bistro chair behind table
+  // Warm directional down-left cast shadow (offset -4, +3) beneath chair and table pedestal
+  ctx.fillStyle = CAST_SHADOW;
+  ctx.beginPath();
+  ctx.roundRect(x - 20, y - 47, 32, 22, s.up.chairs >= 3 ? 10 : 6);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x - 4, y + 17.5, 33, 10.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Curved wooden bistro chair behind table with top-to-bottom watercolor wash
   const chairLv = s.up.chairs;
-  const chairCol = chairLv >= 5 ? '#9c4e66' : chairLv >= 3 ? '#c96d4b' : chairLv >= 1 ? '#7d9e7b' : '#b88c66';
-  ctx.fillStyle = chairCol;
+  const chairTop = chairLv >= 5 ? '#b3627a' : chairLv >= 3 ? '#db8362' : chairLv >= 1 ? '#94b588' : '#caa07a';
+  const chairBot = chairLv >= 5 ? '#873d54' : chairLv >= 3 ? '#b55a3b' : chairLv >= 1 ? '#6b8c60' : '#9f7552';
+  ctx.fillStyle = washGrad(x, y - 50, 22, chairTop, chairBot);
   ctx.strokeStyle = chairLv >= 5 ? '#e8c170' : INK;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(x - 16, y - 50, 32, 22, chairLv >= 3 ? 10 : 6);
   ctx.fill();
@@ -835,54 +903,51 @@ function drawTable(i, c) {
     drawGuestCharacter(x, y - 4, c, bonus > 0.25);
   }
 
-  // Grounded contact shadow on horizontal floor
-  ctx.fillStyle = 'rgba(74, 49, 34, 0.16)';
-  ctx.beginPath();
-  ctx.ellipse(x, y + 14.5, 32, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 3D pedestal base & column
-  ctx.fillStyle = '#734a34';
+  // 3D pedestal base & column with watercolor wash
+  ctx.fillStyle = washGrad(x, y + 9.3, 10.4, '#8c5c40', '#6e4630');
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.ellipse(x, y + 14.5, 12, 5.2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = washGrad(x, y + 5, 10, '#8c5c40', '#6e4630');
   ctx.fillRect(x - 4, y + 5, 8, 10);
   ctx.strokeRect(x - 4, y + 5, 8, 10);
 
-  // Wooden tabletop rim & top with warm ink outline + highlight
+  // Warm chestnut tabletop rim & top with 1.8px espresso ink outline + sunlit wash
   const ty = y - 10;
-  ctx.fillStyle = '#8a593c';
+  ctx.fillStyle = washGrad(x, ty - 12.5, 31, '#946346', '#7c4f36');
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.ellipse(x, ty + 3, 34, 15.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = hovered ? '#d19b74' : '#bc8660';
+  ctx.fillStyle = hovered
+    ? washGrad(x, ty - 15, 30, '#c89473', '#ac7959')
+    : washGrad(x, ty - 15, 30, '#b58262', '#9c6b4e');
   ctx.beginPath();
   ctx.ellipse(x, ty, 34, 15, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Subtle wood grain & top-left highlight arc
-  ctx.strokeStyle = 'rgba(255, 248, 232, 0.35)';
-  ctx.lineWidth = 1.3;
+  // Soft sunlit top-left highlight crescent
+  ctx.strokeStyle = 'rgba(255, 250, 238, 0.36)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.ellipse(x - 4, ty - 2, 24, 9.5, 0, Math.PI * 1.05, Math.PI * 1.85);
   ctx.stroke();
 
-  // Cream table doily
-  ctx.fillStyle = 'rgba(255, 250, 242, 0.72)';
+  // Delicate doily (soft translucent wash, NO harsh ink outline)
+  ctx.fillStyle = 'rgba(255, 251, 244, 0.72)';
   ctx.beginPath();
   ctx.ellipse(x, ty, 19, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (!c) {
-    ctx.fillStyle = 'rgba(120, 91, 73, 0.45)';
+    ctx.fillStyle = 'rgba(110, 80, 58, 0.45)';
     ctx.font = 'bold 9px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -892,23 +957,31 @@ function drawTable(i, c) {
 
   if (c.state === 'eating') {
     const prog = 1 - Math.max(0, c.eat) / EAT_TIME;
-    ctx.strokeStyle = 'rgba(138, 89, 60, 0.24)';
+    ctx.strokeStyle = 'rgba(138, 89, 60, 0.22)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(x, ty - 1, 14.5, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = '#5c915b';
+    ctx.strokeStyle = '#7ba16b';
     ctx.beginPath();
     ctx.arc(x, ty - 1, 14.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
     ctx.stroke();
 
-    const steamY = (s.time * 12 + c.id * 5) % 10;
-    ctx.strokeStyle = `rgba(255, 255, 255, ${0.58 * (1 - steamY / 10)})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x - 3, ty - 9 - steamY);
-    ctx.quadraticCurveTo(x, ty - 13 - steamY, x + 2, ty - 17 - steamY);
-    ctx.stroke();
+    // Dual rising steam wisps on served hot drinks (coffee, tea, latte)
+    if (c.item === 'coffee' || c.item === 'tea' || c.item === 'latte') {
+      for (let w = 0; w < 2; w++) {
+        const steamY = (s.time * 12 + c.id * 5 + w * 5.2) % 11;
+        const alpha = 0.56 * (1 - steamY / 11);
+        const sx = x + (w === 0 ? -3.5 : 3.2);
+        const sway = Math.sin(s.time * 3 + c.id + w * 2.2) * 1.8;
+        ctx.strokeStyle = `rgba(255, 253, 248, ${alpha})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sx, ty - 8 - steamY);
+        ctx.quadraticCurveTo(sx + sway + 1.5, ty - 12.5 - steamY, sx - sway * 0.5, ty - 17 - steamY);
+        ctx.stroke();
+      }
+    }
 
     drawDrinkIcon(c.item, x, ty - 1, 0.9);
   }
@@ -982,18 +1055,19 @@ function drawCat(c, isBoosting) {
   const walking = dist > 3 && c.pause <= 0;
   const loafing = !walking && c.pause > 0.25;
   const bob = walking ? Math.abs(Math.sin(s.time * 10 + c.id)) * 2.5 : 0;
-  const sx = 1 + v.squish * 0.16;
-  const sy = 1 - v.squish * 0.14;
+  const breath = (loafing || c.mood < 25) ? Math.sin(s.time * 2.5 + c.id) * 0.035 : 0;
+  const sx = 1 + v.squish * 0.16 + breath * 0.6;
+  const sy = 1 - v.squish * 0.14 - breath;
   const blinking = ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
   const earTwitch = ((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0;
 
   ctx.save();
   ctx.translate(c.x, c.y - bob + (loafing ? 2 : 0));
 
-  // Soft shadow
-  ctx.fillStyle = 'rgba(60, 38, 27, 0.14)';
+  // Warm directional down-left cast shadow
+  ctx.fillStyle = CAST_SHADOW;
   ctx.beginPath();
-  ctx.ellipse(0, 14 + bob - (loafing ? 2 : 0), loafing ? 18 : 16, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(-3, 15.5 + bob - (loafing ? 2 : 0), loafing ? 18.5 : 16.5, 5.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Warm golden aura under cat when boosting a table's tip
@@ -1017,7 +1091,7 @@ function drawCat(c, isBoosting) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Tail (warm ink border + colored fill stroke)
+  // Tail (warm espresso ink border + colored fill stroke)
   const wagSpeed = c.mood > 60 ? 5.5 : 2.2;
   const tailCol = b.pattern === 'siamese' ? b.accent : b.body;
   ctx.beginPath();
@@ -1029,18 +1103,19 @@ function drawCat(c, isBoosting) {
     ctx.quadraticCurveTo(-24, -4 + Math.sin(s.time * wagSpeed + c.id) * 5, -20, -15);
   }
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 7.2;
+  ctx.lineWidth = 7.6;
   ctx.stroke();
   ctx.strokeStyle = tailCol;
-  ctx.lineWidth = 4.5;
+  ctx.lineWidth = 4.6;
   ctx.stroke();
 
   // Little paws when walking/standing (tucked in when loafing)
   if (!loafing) {
     const stride = walking ? Math.sin(s.time * 12 + c.id) * 2.5 : 0;
-    ctx.fillStyle = b.pattern === 'tuxedo' ? '#f7f3ee' : b.body;
+    const pawCol = b.pattern === 'tuxedo' ? '#f7f3ee' : b.body;
+    ctx.fillStyle = washGrad(0, 10.8, 4.4, shadeHex(pawCol, 10), shadeHex(pawCol, -12));
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.ellipse(-6 - stride, 13, 3.2, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1051,16 +1126,23 @@ function drawCat(c, isBoosting) {
     ctx.stroke();
   }
 
-  // Body with warm ink outline
+  // Body with top-to-bottom watercolor coat shading + crisp 1.6px INK outline
+  const bodyY = loafing ? 6 : 4;
+  const bodyRx = loafing ? 16.5 : 15;
+  const bodyRy = loafing ? 9.5 : 10.5;
   ctx.fillStyle = b.body;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.ellipse(0, loafing ? 6 : 4, loafing ? 16.5 : 15, loafing ? 9.5 : 10.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, bodyY, bodyRx, bodyRy, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
 
-  // Coat Pattern
+  // Coat Pattern (clipped cleanly inside body ellipse for soft watercolor look)
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, bodyY, bodyRx - 0.5, bodyRy - 0.5, 0, 0, Math.PI * 2);
+  ctx.clip();
+
   if (b.pattern === 'calico' || b.pattern === 'spot') {
     ctx.fillStyle = b.accent;
     ctx.beginPath();
@@ -1082,40 +1164,72 @@ function drawCat(c, isBoosting) {
     ctx.fill();
   }
 
+  // Subtle watercolor sunlit top highlight & warm underside glaze (keeps all 8 breed colors bright & accurate)
+  const bodyWash = ctx.createLinearGradient(0, bodyY - bodyRy, 0, bodyY + bodyRy);
+  bodyWash.addColorStop(0, 'rgba(255, 252, 244, 0.24)');
+  bodyWash.addColorStop(0.5, 'rgba(255, 252, 244, 0)');
+  bodyWash.addColorStop(1, 'rgba(110, 76, 50, 0.14)');
+  ctx.fillStyle = bodyWash;
+  ctx.fillRect(-bodyRx, bodyY - bodyRy, bodyRx * 2, bodyRy * 2);
+  ctx.restore();
+
+  // Crisp espresso ink body contour
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(0, bodyY, bodyRx, bodyRy, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
   // Collar + tiny gold bell
   ctx.strokeStyle = b.collar;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.arc(8, 1, 5.5, 0.2, 1.8);
   ctx.stroke();
-  ctx.fillStyle = '#f2be42';
+  ctx.fillStyle = washGrad(12.5, 2, 4, '#ffe182', '#d99e26');
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 0.8;
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.arc(12.5, 4, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Head with warm ink outline
+  // Head with gentle watercolor coat wash + crisp 1.6px INK outline
   const hy = loafing ? -4 : -6;
   ctx.fillStyle = b.body;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(10, hy, 9.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(10, hy, 8.8, 0, Math.PI * 2);
+  ctx.clip();
   if (b.pattern === 'siamese') {
     ctx.fillStyle = b.accent;
     ctx.beginPath();
     ctx.ellipse(12, hy + 1, 5, 4, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  const headWash = ctx.createLinearGradient(10, hy - 9.2, 10, hy + 9.2);
+  headWash.addColorStop(0, 'rgba(255, 252, 244, 0.26)');
+  headWash.addColorStop(0.55, 'rgba(255, 252, 244, 0)');
+  headWash.addColorStop(1, 'rgba(110, 76, 50, 0.13)');
+  ctx.fillStyle = headWash;
+  ctx.fillRect(0, hy - 10, 20, 20);
+  ctx.restore();
 
-  // Ears (with subtle twitch + warm ink outline)
-  ctx.fillStyle = b.pattern === 'siamese' ? b.accent : b.body;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.3;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(10, hy, 9.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Ears (with subtle twitch + watercolor wash + crisp 1.6px INK)
+  const earCol = b.pattern === 'siamese' ? b.accent : b.body;
+  ctx.fillStyle = washGrad(10, hy - 15, 11, shadeHex(earCol, 12), shadeHex(earCol, -10));
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(3, hy - 5);
   ctx.lineTo(5 + earTwitch, hy - 15);
@@ -1161,14 +1275,14 @@ function drawCat(c, isBoosting) {
     ctx.fill();
   }
 
-  // Tiny pink nose + :3 smile
+  // Tiny pink nose
   ctx.fillStyle = '#e88b9c';
   ctx.beginPath();
   ctx.arc(11.3, hy + 1.5, 1.2, 0, Math.PI * 2);
   ctx.fill();
 
   // Whiskers
-  ctx.strokeStyle = b.pattern === 'tuxedo' ? 'rgba(247, 235, 217, 0.45)' : 'rgba(60, 38, 27, 0.28)';
+  ctx.strokeStyle = b.pattern === 'tuxedo' ? 'rgba(247, 235, 217, 0.45)' : 'rgba(74, 53, 42, 0.3)';
   ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.moveTo(6, hy + 1.5);
@@ -1194,25 +1308,39 @@ function drawCat(c, isBoosting) {
 function drawCatOverlay(c) {
   const v = getCatVisual(c);
 
-  // Nameplate (rendered above Y-sorted furniture so it is never clipped)
+  // Nameplate (rendered above Y-sorted furniture & paper grain so it is never clipped or muddied)
   ctx.font = '700 10px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = 'rgba(255, 250, 242, 0.85)';
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.88)';
   ctx.strokeText(c.name, c.x, c.y + 23);
-  ctx.fillStyle = '#4a3224';
+  ctx.fillStyle = '#463227';
   ctx.fillText(c.name, c.x, c.y + 23);
 
-  // Purr musical note when happy, zZz when low mood
+  // Purr musical note when happy, 3 staggered floating z/Z/z arc when sleepy (c.mood < 25)
   if (v.squish > 0.15) {
     ctx.fillStyle = '#d0407a';
     ctx.font = 'bold 11px system-ui';
     ctx.fillText('♪', c.x + 17, c.y - 18 - v.squish * 6);
   } else if (c.mood < 25) {
-    ctx.fillStyle = '#785b49';
-    ctx.font = 'bold 9px system-ui';
-    ctx.fillText('zZz', c.x + 16, c.y - 20 - Math.sin(s.time * 2 + c.id) * 2);
+    const glyphs = [
+      { ch: 'z', size: 8, delay: 0.0 },
+      { ch: 'Z', size: 10.5, delay: 0.33 },
+      { ch: 'z', size: 7.5, delay: 0.66 },
+    ];
+    for (const g of glyphs) {
+      const p = ((s.time * 0.48 + c.id * 0.37 + g.delay) % 1);
+      const gx = c.x + 12 + Math.sin(p * Math.PI * 1.4) * 7 + p * 6;
+      const gy = c.y - 14 - p * 18;
+      const alpha = Math.sin(p * Math.PI);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = '#785b49';
+      ctx.font = `bold ${g.size}px system-ui`;
+      ctx.fillText(g.ch, gx, gy);
+      ctx.restore();
+    }
   }
 
   // Transient affection milestone pill right after petting
@@ -1221,7 +1349,7 @@ function drawCatOverlay(c) {
     const rem = c.affection % 10;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#fffdf7';
     ctx.strokeStyle = '#e05a7a';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1251,7 +1379,10 @@ function render() {
   }
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
 
-  // Order bubbles, tip badges, and cat labels always render above furniture
+  // Subtle ~3.2% watercolor paper grain across the painted scene (before crisp UI overlays)
+  drawPaperGrain(ctx, W, H);
+
+  // Order bubbles, tip badges, and cat labels always render crisp above furniture & paper grain
   for (const cat of s.cats) drawCatOverlay(cat);
   for (let i = 0; i < count; i++) {
     drawOrderOverlay(i, s.customers.find(c => c.table === i));

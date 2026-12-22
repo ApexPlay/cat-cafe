@@ -1,9 +1,9 @@
 :root {
-  --bg: #f6ead9;
-  --bg-subtle: #efe0cb;
-  --surface: #fffaf2;
-  --surface-elevated: #ffffff;
-  --ink: #3c261b;
+  --bg: #f6ecdc;
+  --bg-subtle: #eee1cc;
+  --surface: #fffaf0;
+  --surface-elevated: #fffdf7;
+  --ink: #463227;
   --muted: #785b49;
   --accent: #c96d4b;
   --accent-hover: #b35a39;
@@ -11,17 +11,17 @@
   --gold: #d9952a;
   --gold-ink: #8a5607;
   --gold-soft: #fff6df;
-  --sage: #5c915b;
+  --sage: #7ba16b;
   --sage-soft: #e9f4e7;
   --sage-ink: #366435;
   --blush: #e05a7a;
   --blush-soft: #fff0f4;
   --blush-ink: #a63452;
   --urgent: #d14d3a;
-  --border: #e4cfb5;
-  --border-strong: #d4b592;
-  --shadow-sm: 0 2px 6px rgba(60, 38, 27, 0.08);
-  --shadow-md: 0 8px 24px rgba(60, 38, 27, 0.12);
+  --border: #d4c3aa;
+  --border-strong: #c7b295;
+  --shadow-sm: 0 2px 6px rgba(70, 50, 39, 0.07);
+  --shadow-md: 0 8px 24px rgba(70, 50, 39, 0.11);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
@@ -38,7 +38,7 @@ html, body {
 
 body {
   font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at top center, #fdf7ee 0%, var(--bg) 68%, #eddcc6 100%);
+  background: radial-gradient(circle at top center, #fffaf0 0%, var(--bg) 68%, #ede0ca 100%);
   color: var(--ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -52,10 +52,10 @@ body {
 .app-shell {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 8px 12px 12px;
+  padding: 6px 12px 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Top HUD Header */
@@ -65,8 +65,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 6px 12px;
-  background: linear-gradient(180deg, #fffdf9 0%, #f9efe0 100%);
+  padding: 5px 12px;
+  background: linear-gradient(180deg, #fffdf8 0%, #fffaf0 100%);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -226,8 +226,8 @@ body {
 .stage-column {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(100%, calc((100dvh - 96px) * 640 / 420));
+  gap: 5px;
+  width: min(100%, calc((100dvh - 104px) * 640 / 420));
   max-width: 100%;
   min-width: 0;
 }
@@ -271,7 +271,7 @@ body {
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 2px solid var(--border-strong);
-  background: #f6e7d2;
+  background: #f6ecdc;
   box-shadow: var(--shadow-md);
 }
 
@@ -341,10 +341,14 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
-  padding: 2px 4px;
-  font-size: 0.76rem;
-  color: var(--muted);
+  gap: 6px 14px;
+  padding: 3px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.74rem;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
 }
 
 .legend {
@@ -388,7 +392,8 @@ body {
 }
 
 .kbd-hint {
-  opacity: 0.78;
+  color: var(--muted);
+  opacity: 0.85;
 }
 
 /* Floating Shop Dock & Collapsible Drawer */
@@ -402,9 +407,9 @@ body {
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 250, 242, 0.94);
+  background: rgba(255, 250, 240, 0.95);
   backdrop-filter: blur(6px);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border);
   box-shadow: var(--shadow-md);
 }
 
@@ -427,13 +432,13 @@ body {
 }
 
 .drawer-tab:hover:not(.is-active) {
-  background: #eddcc4;
+  background: #f0e3cf;
   color: var(--ink);
 }
 
 .drawer-tab.is-active {
   background: var(--accent);
-  color: #fffaf2;
+  color: #fffaf0;
   box-shadow: 0 2px 6px rgba(201, 109, 75, 0.28);
 }
 
@@ -463,9 +468,9 @@ body {
   z-index: 20;
   width: min(336px, calc(100% - 24px));
   max-height: calc(100% - 72px);
-  background: rgba(255, 250, 242, 0.97);
+  background: rgba(255, 250, 240, 0.97);
   backdrop-filter: blur(8px);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   overflow: hidden;
@@ -483,7 +488,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  background: #f6e9d7;
+  background: #f5ebd9;
   border-bottom: 1.5px solid var(--border);
 }
 
