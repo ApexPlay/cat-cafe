@@ -1,28 +1,7 @@
-// Cached 2x HiDPI 2D Isometric Diorama renderer for Cat Cafe.
-// Maps deterministic simulation coordinates (x: 30..610, y: 75..385) into 2:1 isometric space.
+// Cached 2x HiDPI storybook diorama room & furniture renderer.
+// Warm sepia ink outlines (#5c3b28) + two-tone cel-shading + grounded contact shadows.
 
 export const INK = '#5c3b28';
-
-const CX = 320;
-const CY = 230;
-const OX = 320;
-const OY = 250;
-export const ISO_X = 0.62;
-export const ISO_Y = 0.31;
-
-export function toIso(x, y, z = 0) {
-  const u = x - CX;
-  const v = y - CY;
-  return [OX + (u - v) * ISO_X, OY + (u + v) * ISO_Y - z];
-}
-
-export function fromIso(sx, sy) {
-  const dx = (sx - OX) / ISO_X;
-  const dy = (sy - OY) / ISO_Y;
-  const u = (dx + dy) * 0.5;
-  const v = (dy - dx) * 0.5;
-  return [u + CX, v + CY];
-}
 
 const SCALE = 2;
 let roomCache = null;
@@ -39,366 +18,459 @@ function makeOffscreen(w, h) {
   return [c, g];
 }
 
-function poly(g, pts, fill, stroke = INK, lw = 1.5) {
+function inkRoundRect(g, x, y, w, h, r, fill, lw = 1.5) {
+  g.fillStyle = fill;
+  g.strokeStyle = INK;
+  g.lineWidth = lw;
   g.beginPath();
-  g.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-  g.closePath();
-  if (fill) {
-    g.fillStyle = fill;
-    g.fill();
-  }
-  if (stroke) {
-    g.strokeStyle = stroke;
-    g.lineWidth = lw;
-    g.stroke();
-  }
+  g.roundRect(x, y, w, h, r);
+  g.fill();
+  g.stroke();
 }
 
-// Draw a 3D isometric box from sim bounds [x1..x2, y1..y2] and height [z1..z2]
-function isoBox(g, x1, y1, x2, y2, z1, z2, topCol, leftCol, rightCol, lw = 1.4) {
-  const t1 = toIso(x1, y1, z2);
-  const t2 = toIso(x2, y1, z2);
-  const t3 = toIso(x2, y2, z2);
-  const t4 = toIso(x1, y2, z2);
-  const b2 = toIso(x2, y1, z1);
-  const b3 = toIso(x2, y2, z1);
-  const b4 = toIso(x1, y2, z1);
-
-  // Left-front face (y = y2)
-  poly(g, [t4, t3, b3, b4], leftCol, INK, lw);
-  // Right-front face (x = x2)
-  poly(g, [t3, t2, b2, b3], rightCol, INK, lw);
-  // Top face (z = z2)
-  poly(g, [t1, t2, t3, t4], topCol, INK, lw);
-}
-
-// Draw a flat isometric quad on a wall (x = const or y = const)
-function wallQuadX(g, x, y1, y2, z1, z2, fill, lw = 1.3) {
-  poly(g, [toIso(x, y1, z2), toIso(x, y2, z2), toIso(x, y2, z1), toIso(x, y1, z1)], fill, INK, lw);
-}
-
-function wallQuadY(g, y, x1, x2, z1, z2, fill, lw = 1.3) {
-  poly(g, [toIso(x1, y, z2), toIso(x2, y, z2), toIso(x2, y, z1), toIso(x1, y, z1)], fill, INK, lw);
-}
-
-function drawLeaf(g, sx, sy, rx, ry, angle, fill) {
+function drawLeaf(g, x, y, rx, ry, angle, fill, vein = true) {
   g.save();
-  g.translate(sx, sy);
+  g.translate(x, y);
   g.rotate(angle);
   g.fillStyle = fill;
   g.strokeStyle = INK;
-  g.lineWidth = 1.2;
+  g.lineWidth = 1.3;
   g.beginPath();
   g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
   g.fill();
   g.stroke();
+  if (vein) {
+    g.strokeStyle = 'rgba(255, 250, 235, 0.35)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-rx * 0.65, 0);
+    g.lineTo(rx * 0.65, 0);
+    g.stroke();
+  }
   g.restore();
 }
 
-function drawIsoDioramaShell(g, W, H, up) {
-  // Soft warm paper backdrop
-  const bg = g.createRadialGradient(320, 210, 40, 320, 210, 380);
-  bg.addColorStop(0, '#fdf7ee');
-  bg.addColorStop(1, '#f0e1cc');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, W, H);
+function drawFloor(g, W, H) {
+  // Warm honey-oak floorboards
+  const floorGrad = g.createLinearGradient(0, 72, 0, H);
+  floorGrad.addColorStop(0, '#f4e0c4');
+  floorGrad.addColorStop(0.55, '#f6e6cf');
+  floorGrad.addColorStop(1, '#ecd2b0');
+  g.fillStyle = floorGrad;
+  g.fillRect(0, 72, W, H - 72);
 
-  const X1 = 30, X2 = 610, Y1 = 75, Y2 = 385;
-  const WALL_H = 74;
+  // Plank seams + subtle wood grain streaks
+  for (let row = 0, y = 72; y < H - 6; row++, y += 26) {
+    g.fillStyle = 'rgba(138, 92, 54, 0.16)';
+    g.fillRect(0, y, W, 1.3);
+    g.fillStyle = 'rgba(255, 250, 240, 0.35)';
+    g.fillRect(0, y + 1.3, W, 1);
 
-  // Soft drop shadow beneath floating isometric slab
-  const sh1 = toIso(X1, Y2, -16);
-  const sh2 = toIso(X2, Y2, -16);
-  const sh3 = toIso(X2, Y1, -16);
-  g.fillStyle = 'rgba(74, 49, 34, 0.14)';
-  g.beginPath();
-  g.moveTo(sh1[0], sh1[1] + 8);
-  g.lineTo(sh2[0], sh2[1] + 10);
-  g.lineTo(sh3[0], sh3[1] + 8);
-  g.lineTo(sh3[0], sh3[1] - 4);
-  g.lineTo(sh2[0], sh2[1] - 2);
-  g.lineTo(sh1[0], sh1[1] - 4);
-  g.closePath();
-  g.fill();
-
-  // Floor slab (oak top + wooden cutaway thickness)
-  isoBox(g, X1, Y1, X2, Y2, -12, 0, '#f4dfc2', '#c89b6e', '#a97950', 1.7);
-
-  // Isometric oak floor planks
-  g.save();
-  const f1 = toIso(X1, Y1, 0), f2 = toIso(X2, Y1, 0), f3 = toIso(X2, Y2, 0), f4 = toIso(X1, Y2, 0);
-  g.beginPath();
-  g.moveTo(f1[0], f1[1]);
-  g.lineTo(f2[0], f2[1]);
-  g.lineTo(f3[0], f3[1]);
-  g.lineTo(f4[0], f4[1]);
-  g.closePath();
-  g.clip();
-
-  g.strokeStyle = 'rgba(138, 92, 54, 0.18)';
-  g.lineWidth = 1.1;
-  for (let y = Y1 + 24; y < Y2; y += 24) {
-    const a = toIso(X1, y, 0);
-    const b = toIso(X2, y, 0);
-    g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
-    g.stroke();
+    const seamH = Math.min(26, H - 6 - y);
+    const off = (row % 2) * 56;
+    for (let x = off; x < W; x += 112) {
+      g.fillStyle = 'rgba(138, 92, 54, 0.14)';
+      g.fillRect(x, y, 1.2, seamH);
+      // Subtle wood grain line
+      if (seamH > 12) {
+        g.strokeStyle = 'rgba(176, 124, 78, 0.14)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x + 16, y + 9);
+        g.quadraticCurveTo(x + 48, y + 12, x + 82, y + 8);
+        g.stroke();
+      }
+    }
   }
-  for (let row = 0, y = Y1; y < Y2; row++, y += 24) {
-    const off = (row % 2) * 45;
-    for (let x = X1 + off + 45; x < X2; x += 90) {
-      const a = toIso(x, y, 0);
-      const b = toIso(x, Math.min(Y2, y + 24), 0);
+
+  // Subtle 3/4 side wall trim strips for diorama depth
+  g.fillStyle = '#dfc09a';
+  g.fillRect(0, 0, 10, H - 6);
+  g.fillRect(W - 10, 0, 10, H - 6);
+  g.strokeStyle = INK;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(10, 72);
+  g.lineTo(10, H - 6);
+  g.moveTo(W - 10, 72);
+  g.lineTo(W - 10, H - 6);
+  g.stroke();
+
+  // Subtle 6px horizontal oak cutaway bevel along the bottom edge
+  g.fillStyle = '#c89b6e';
+  g.fillRect(0, H - 6, W, 6);
+  g.fillStyle = '#a87651';
+  g.fillRect(0, H - 6, W, 2);
+  g.strokeStyle = INK;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(0, H - 6);
+  g.lineTo(W, H - 6);
+  g.stroke();
+}
+
+function drawBackWall(g, W, up) {
+  // Cream plaster wall + oak wainscoting
+  const wallGrad = g.createLinearGradient(0, 0, 0, 72);
+  wallGrad.addColorStop(0, '#f4e8d6');
+  wallGrad.addColorStop(1, '#ead7bc');
+  g.fillStyle = wallGrad;
+  g.fillRect(0, 0, W, 72);
+
+  // Wainscoting panels
+  g.fillStyle = '#d4ab80';
+  g.fillRect(10, 52, W - 20, 14);
+  g.fillStyle = '#a87651';
+  g.fillRect(10, 65, W - 20, 7);
+  g.strokeStyle = INK;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(10, 52);
+  g.lineTo(W - 10, 52);
+  g.moveTo(10, 65);
+  g.lineTo(W - 10, 65);
+  g.moveTo(10, 72);
+  g.lineTo(W - 10, 72);
+  g.stroke();
+
+  // Menu chalkboards above counter with cat doodles
+  for (const [idx, cx] of [74, 126].entries()) {
+    inkRoundRect(g, cx, 5, 42, 22, 3, '#7c4f37', 1.5);
+    g.fillStyle = '#38403b';
+    g.fillRect(cx + 3, 8, 36, 16);
+    g.strokeStyle = 'rgba(255, 250, 240, 0.72)';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(cx + 7, 12);
+    g.lineTo(cx + 26, 12);
+    g.moveTo(cx + 7, 16);
+    g.lineTo(cx + 33, 16);
+    g.moveTo(cx + 7, 20);
+    g.lineTo(cx + 21, 20);
+    g.stroke();
+    if (idx === 1) {
+      // Tiny chalk cat head doodle
       g.beginPath();
-      g.moveTo(a[0], a[1]);
-      g.lineTo(b[0], b[1]);
+      g.arc(cx + 31, 18, 3, 0, Math.PI * 2);
       g.stroke();
     }
   }
-  g.restore();
 
-  // Back-Left Wall (along x = X1, y = Y2 -> Y1)
-  wallQuadX(g, X1, Y1, Y2, 0, WALL_H, '#ebd7bd', 1.6);
-  wallQuadX(g, X1, Y1, Y2, 0, 16, '#c89b6e', 1.2); // wainscoting
-  // Top wall cap along x = X1
-  isoBox(g, X1 - 6, Y1 - 6, X1, Y2, WALL_H, WALL_H + 5, '#d9b38c', '#b58458', '#966844', 1.4);
-
-  // Back-Right Wall (along y = Y1, x = X1 -> X2)
-  wallQuadY(g, Y1, X1, X2, 0, WALL_H, '#f5e8d4', 1.6);
-  wallQuadY(g, Y1, X1, X2, 0, 16, '#d4ab80', 1.2); // wainscoting
-  // Top wall cap along y = Y1
-  isoBox(g, X1 - 6, Y1 - 6, X2, Y1, WALL_H, WALL_H + 5, '#d9b38c', '#b58458', '#966844', 1.4);
-
-  // -------------------------------------------------------------------------
-  // BACK-LEFT WALL: Menu Chalkboard & Shelves
-  // -------------------------------------------------------------------------
-  wallQuadX(g, X1 + 0.5, 130, 210, 38, 62, '#734a34', 1.4);
-  wallQuadX(g, X1 + 0.8, 135, 205, 41, 59, '#38403b', 1.0);
-  // Chalk lines
-  g.strokeStyle = 'rgba(255, 250, 240, 0.72)';
-  g.lineWidth = 1.1;
-  for (const z of [54, 49, 44]) {
-    const a = toIso(X1 + 1, 142, z);
-    const b = toIso(X1 + 1, 196, z);
-    g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
-    g.stroke();
-  }
-
-  // Wall shelf with jars
-  isoBox(g, X1, 235, X1 + 12, 310, 42, 46, '#c89b6e', '#a87651', '#8a593c', 1.2);
-  for (const jy of [248, 270, 292]) {
-    isoBox(g, X1 + 2, jy, X1 + 9, jy + 8, 46, 54, '#fffaf2', '#e8dfd3', '#d4c6b4', 1.0);
-  }
-
-  // -------------------------------------------------------------------------
-  // BACK-RIGHT WALL: Portrait Gallery + Sunlit Window + Ivy
-  // -------------------------------------------------------------------------
+  // Cat portrait gallery wall (trio of framed cat art)
   const frames = [
-    { x1: 95, x2: 140, z1: 36, z2: 60, cat: '#d98a54' },
-    { x1: 155, x2: 210, z1: 32, z2: 64, cat: '#5e493d' },
-    { x1: 225, x2: 268, z1: 38, z2: 60, cat: '#e69d55' },
+    { x: 318, y: 12, w: 30, h: 28, cat: '#d98a54' },
+    { x: 354, y: 8, w: 34, h: 34, cat: '#5e493d' },
+    { x: 394, y: 15, w: 26, h: 24, cat: '#e69d55' },
   ];
   for (const fr of frames) {
-    wallQuadY(g, Y1 + 0.5, fr.x1, fr.x2, fr.z1, fr.z2, '#fffaf2', 1.4);
-    const [cx, cy] = toIso((fr.x1 + fr.x2) * 0.5, Y1 + 1, (fr.z1 + fr.z2) * 0.5);
+    inkRoundRect(g, fr.x, fr.y, fr.w, fr.h, 3, '#fffaf2', 1.6);
+    g.strokeStyle = '#9c6e4c';
+    g.lineWidth = 1;
+    g.strokeRect(fr.x + 3, fr.y + 3, fr.w - 6, fr.h - 6);
+    const cx = fr.x + fr.w / 2;
+    const cy = fr.y + fr.h / 2 + 2;
     g.fillStyle = fr.cat;
     g.strokeStyle = INK;
     g.lineWidth = 1;
     g.beginPath();
-    g.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    g.arc(cx, cy, 5, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(cx - 4.5, cy - 3);
+    g.lineTo(cx - 3.5, cy - 8.5);
+    g.lineTo(cx - 0.5, cy - 4.5);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(cx + 0.5, cy - 4.5);
+    g.lineTo(cx + 3.5, cy - 8.5);
+    g.lineTo(cx + 4.5, cy - 3);
     g.fill();
     g.stroke();
   }
 
-  // Sunlit Isometric Window
-  const wx1 = 330, wx2 = 520, wz1 = 22, wz2 = 64;
-  wallQuadY(g, Y1 + 0.5, wx1, wx2, wz1, wz2, '#cceaf5', 1.8);
-  // Distant greenery inside window
-  const wPts = [toIso(wx1 + 2, Y1 + 0.8, wz2 - 2), toIso(wx2 - 2, Y1 + 0.8, wz2 - 2), toIso(wx2 - 2, Y1 + 0.8, wz1 + 2), toIso(wx1 + 2, Y1 + 0.8, wz1 + 2)];
+  // Hanging ferns
+  for (const hx of [232, 432]) {
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(hx, 0);
+    g.lineTo(hx - 6, 14);
+    g.moveTo(hx, 0);
+    g.lineTo(hx + 6, 14);
+    g.stroke();
+    inkRoundRect(g, hx - 7, 13, 14, 9, 4, '#c46c49', 1.3);
+    drawLeaf(g, hx - 6, 11, 5, 3, -0.5, '#5c915b', false);
+    drawLeaf(g, hx + 6, 11, 5, 3, 0.5, '#6aa35b', false);
+    drawLeaf(g, hx, 9, 5, 3.5, 0, '#4f824e', false);
+  }
+
+  // Sunlit Window + outdoor garden + ivy + curtains
+  inkRoundRect(g, 450, 9, 112, 47, 6, '#d9f0e8', 2);
   g.save();
   g.beginPath();
-  g.moveTo(wPts[0][0], wPts[0][1]);
-  for (let i = 1; i < 4; i++) g.lineTo(wPts[i][0], wPts[i][1]);
-  g.closePath();
+  g.roundRect(451, 10, 110, 45, 5);
   g.clip();
-  for (const gx of [365, 425, 485]) {
-    const [px, py] = toIso(gx, Y1 + 1, wz1 + 6);
-    g.fillStyle = '#a8d3a6';
-    g.beginPath();
-    g.arc(px, py, 16, Math.PI, 0);
-    g.fill();
-  }
+  g.fillStyle = '#cbeaf5';
+  g.fillRect(450, 10, 112, 46);
+  g.fillStyle = '#a8d3a6';
+  g.beginPath();
+  g.arc(474, 46, 15, Math.PI, 0);
+  g.arc(512, 43, 19, Math.PI, 0);
+  g.arc(544, 47, 14, Math.PI, 0);
+  g.fill();
   g.restore();
 
   // Window mullions
   g.strokeStyle = '#9c6e4c';
-  g.lineWidth = 2;
-  for (const mx of [393, 456]) {
-    const a = toIso(mx, Y1 + 1, wz1);
-    const b = toIso(mx, Y1 + 1, wz2);
-    g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
-    g.stroke();
-  }
-  const mhA = toIso(wx1, Y1 + 1, (wz1 + wz2) * 0.5);
-  const mhB = toIso(wx2, Y1 + 1, (wz1 + wz2) * 0.5);
+  g.lineWidth = 2.4;
   g.beginPath();
-  g.moveTo(mhA[0], mhA[1]);
-  g.lineTo(mhB[0], mhB[1]);
+  g.moveTo(506, 10);
+  g.lineTo(506, 55);
+  g.moveTo(478, 10);
+  g.lineTo(478, 55);
+  g.moveTo(534, 10);
+  g.lineTo(534, 55);
+  g.moveTo(451, 33);
+  g.lineTo(561, 33);
   g.stroke();
 
-  // Window sill
-  isoBox(g, wx1 - 6, Y1, wx2 + 6, Y1 + 9, wz1 - 4, wz1, '#b8835e', '#966844', '#7a5235', 1.2);
+  // Window sill + succulents
+  inkRoundRect(g, 446, 54, 120, 6, 2, '#b8835e', 1.4);
+  inkRoundRect(g, 460, 48, 10, 7, 2, '#c46c49', 1.2);
+  inkRoundRect(g, 542, 48, 10, 7, 2, '#c46c49', 1.2);
+  drawLeaf(g, 465, 45, 4.5, 3, -0.3, '#5c915b', false);
+  drawLeaf(g, 547, 45, 4.5, 3, 0.3, '#5c915b', false);
 
   // Cozy sage curtains when Cozy Decor >= 2
   if ((up.decor || 0) >= 2) {
-    wallQuadY(g, Y1 + 1.5, wx1 - 10, wx1 + 14, wz1 - 4, wz2 + 2, '#7ea37d', 1.3);
-    wallQuadY(g, Y1 + 1.5, wx2 - 14, wx2 + 10, wz1 - 4, wz2 + 2, '#7ea37d', 1.3);
+    inkRoundRect(g, 443, 8, 14, 48, 4, '#7ea37d', 1.4);
+    inkRoundRect(g, 555, 8, 14, 48, 4, '#7ea37d', 1.4);
   }
 
-  // Ivy leaves along top of window
-  for (const ix of [336, 355, 376, 480, 502, 518]) {
-    const [lx, ly] = toIso(ix, Y1 + 1, wz2 + 1);
-    drawLeaf(g, lx, ly, 4.5, 2.5, 0.4, '#5c915b');
+  // Ivy leaves
+  for (const [vx, vy] of [[454, 12], [464, 10], [455, 22], [557, 12], [547, 10], [556, 22]]) {
+    drawLeaf(g, vx, vy, 4.2, 2.5, 0.4, '#5c915b', false);
   }
-
-  // -------------------------------------------------------------------------
-  // ESPRESSO BAR COUNTER (Back-left corner)
-  // -------------------------------------------------------------------------
-  isoBox(g, 34, 82, 128, 114, 0, 22, '#bd8761', '#855338', '#6b412b', 1.5);
-  // Espresso Machine (brass dual-group when Espresso Pro >= 1)
-  const pro = (up.espresso || 0) >= 1;
-  isoBox(g, 44, 86, pro ? 80 : 74, 108, 22, 37, pro ? '#e2b66b' : '#dfd5c9', pro ? '#c4964c' : '#b8aea2', '#8a7e72', 1.3);
-  // Treat Jar when Cat Treats >= 1
-  if ((up.treats || 0) >= 1) {
-    isoBox(g, 88, 92, 99, 103, 22, 32, '#c46c49', 'rgba(255,255,255,0.8)', 'rgba(225,225,225,0.8)', 1.1);
-  }
-  // Glass Pastry Cloche on counter
-  const [clx, cly] = toIso(114, 98, 22);
-  g.fillStyle = '#e07a84';
-  g.strokeStyle = INK;
-  g.lineWidth = 1.1;
-  g.beginPath();
-  g.roundRect(clx - 6, cly - 5, 12, 5, 2);
-  g.fill();
-  g.stroke();
-  g.fillStyle = 'rgba(255, 255, 255, 0.52)';
-  g.beginPath();
-  g.arc(clx, cly, 9.5, Math.PI, 0);
-  g.fill();
-  g.stroke();
 
   // Potted Monstera & Corner Fiddle-leaf Plants
-  for (const [px, py, col] of [[156, 94, '#5c915b'], [566, 96, '#4e824d']]) {
-    isoBox(g, px - 10, py - 10, px + 10, py + 10, 0, 14, '#d98a54', '#c46c49', '#9e5033', 1.3);
-    const [lx, ly] = toIso(px, py, 20);
-    drawLeaf(g, lx - 7, ly - 2, 7.5, 4, -0.5, col);
-    drawLeaf(g, lx + 7, ly - 2, 7.5, 4, 0.5, '#6aa35b');
-    drawLeaf(g, lx, ly - 7, 6, 8, 0, col);
+  inkRoundRect(g, 258, 46, 22, 20, 4, '#c46c49', 1.5);
+  drawLeaf(g, 258, 37, 10, 5.5, -0.5, '#5c915b');
+  drawLeaf(g, 279, 36, 10, 5.5, 0.5, '#6aa35b');
+  drawLeaf(g, 269, 28, 7.5, 9.5, 0, '#4f824e');
+
+  inkRoundRect(g, 576, 46, 20, 20, 4, '#c46c49', 1.5);
+  drawLeaf(g, 580, 35, 7, 10, -0.35, '#4e824d');
+  drawLeaf(g, 592, 35, 7, 10, 0.35, '#6aa35b');
+}
+
+function drawCounter(g, up) {
+  // Grounded shadow
+  g.fillStyle = 'rgba(74, 49, 34, 0.16)';
+  g.beginPath();
+  g.roundRect(18, 38, 196, 36, 8);
+  g.fill();
+
+  // Panelled counter body
+  inkRoundRect(g, 18, 34, 192, 36, 8, '#855338', 1.7);
+  for (let px = 26; px <= 162; px += 44) {
+    inkRoundRect(g, px, 44, 36, 20, 3, '#9c684a', 1.1);
+  }
+  // Beveled oak countertop with top highlight
+  inkRoundRect(g, 16, 29, 196, 12, 5, '#bd8761', 1.6);
+  g.fillStyle = 'rgba(255, 245, 225, 0.28)';
+  g.fillRect(22, 31, 184, 3);
+
+  // Pendant lamps
+  for (const lx of [46, 188]) {
+    g.strokeStyle = INK;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(lx, 0);
+    g.lineTo(lx, 7);
+    g.stroke();
+    g.fillStyle = '#d9952a';
+    g.beginPath();
+    g.moveTo(lx - 8, 11);
+    g.lineTo(lx + 8, 11);
+    g.lineTo(lx + 4, 6);
+    g.lineTo(lx - 4, 6);
+    g.closePath();
+    g.fill();
+    g.stroke();
   }
 
-  // -------------------------------------------------------------------------
-  // LOUNGE RUG, BOWLS, CUSHIONS & UPGRADE PROPS
-  // -------------------------------------------------------------------------
-  // Isometric woven rug in front lounge
-  const r1 = toIso(185, 315, 0.5), r2 = toIso(425, 315, 0.5), r3 = toIso(425, 370, 0.5), r4 = toIso(185, 370, 0.5);
-  poly(g, [r1, r2, r3, r4], 'rgba(222, 178, 132, 0.48)', 'rgba(138, 89, 60, 0.45)', 1.5);
-  const ri1 = toIso(196, 322, 0.6), ri2 = toIso(414, 322, 0.6), ri3 = toIso(414, 363, 0.6), ri4 = toIso(196, 363, 0.6);
-  poly(g, [ri1, ri2, ri3, ri4], null, 'rgba(138, 89, 60, 0.3)', 1.2);
+  // Espresso Machine (brass dual-group when Espresso Pro >= 1)
+  const pro = (up.espresso || 0) >= 1;
+  inkRoundRect(g, 28, 15, pro ? 38 : 34, 18, 4, pro ? '#e2b66b' : '#dfd5c9', 1.5);
+  g.fillStyle = '#5a4940';
+  g.fillRect(32, 25, pro ? 30 : 26, 5.5);
+  // Cup warmer stack
+  inkRoundRect(g, 34, 11, 7, 4, 1, '#fffaf2', 1);
+  inkRoundRect(g, 43, 11, 7, 4, 1, '#fffaf2', 1);
 
-  // Entrance doormat at bottom-left
-  const m1 = toIso(65, 362, 0.5), m2 = toIso(125, 362, 0.5), m3 = toIso(125, 385, 0.5), m4 = toIso(65, 385, 0.5);
-  poly(g, [m1, m2, m3, m4], '#b58458', INK, 1.3);
+  // Coffee grinder
+  inkRoundRect(g, pro ? 69 : 66, 19, 12, 14, 3, '#6e5c52', 1.3);
+
+  // Treat Jar when Cat Treats >= 1
+  if ((up.treats || 0) >= 1) {
+    inkRoundRect(g, 126, 19, 12, 13, 3, 'rgba(255, 255, 255, 0.8)', 1.2);
+    g.fillStyle = '#d98a54';
+    g.fillRect(128, 25, 8, 5);
+    inkRoundRect(g, 127, 17, 10, 3, 1, '#c46c49', 1);
+  }
+
+  // Tiered Pastry Cloche + Cake
+  inkRoundRect(g, 142, 28, 14, 4, 1, '#e8dfd3', 1);
+  g.fillStyle = '#e07a84';
+  g.beginPath();
+  g.roundRect(142, 22, 14, 6, 2);
+  g.fill();
+  g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  g.strokeStyle = INK;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.arc(149, 28, 12, Math.PI, 0);
+  g.fill();
+  g.stroke();
+
+  // POS Register
+  inkRoundRect(g, 174, 21, 18, 11, 2, '#4e433d', 1.3);
+  g.fillStyle = '#a8d5ba';
+  g.fillRect(177, 23, 12, 5);
+}
+
+function drawLoungeProps(g, up) {
+  // Fringed woven rug
+  inkRoundRect(g, 156, 330, 328, 70, 18, 'rgba(222, 178, 132, 0.45)', 1.5);
+  g.strokeStyle = 'rgba(138, 89, 60, 0.35)';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.roundRect(163, 336, 314, 58, 13);
+  g.stroke();
+  for (let rx = 200; rx <= 440; rx += 60) {
+    g.beginPath();
+    g.moveTo(rx, 355);
+    g.lineTo(rx + 12, 365);
+    g.lineTo(rx, 375);
+    g.lineTo(rx - 12, 365);
+    g.closePath();
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(138, 89, 60, 0.45)';
+  g.lineWidth = 1.4;
+  for (let fy = 338; fy <= 392; fy += 6) {
+    g.beginPath();
+    g.moveTo(150, fy);
+    g.lineTo(156, fy);
+    g.moveTo(484, fy);
+    g.lineTo(490, fy);
+    g.stroke();
+  }
 
   // Cat food & water bowls on wooden tray
-  isoBox(g, 138, 342, 176, 364, 0, 3, '#b8835e', '#966844', '#7a5235', 1.2);
-  for (const [bx, col] of [[149, '#b87646'], [165, '#8ecae6']]) {
-    const [sx, sy] = toIso(bx, 353, 3.5);
-    g.fillStyle = '#fffaf2';
-    g.strokeStyle = INK;
-    g.lineWidth = 1.2;
+  inkRoundRect(g, 92, 366, 44, 20, 5, '#b27c58', 1.4);
+  g.fillStyle = '#fffaf2';
+  g.strokeStyle = INK;
+  g.lineWidth = 1.2;
+  for (const bx of [104, 124]) {
     g.beginPath();
-    g.ellipse(sx, sy, 6.5, 3.6, 0, 0, Math.PI * 2);
+    g.arc(bx, 376, 7, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    g.fillStyle = col;
-    g.beginPath();
-    g.ellipse(sx, sy, 4.2, 2.2, 0, 0, Math.PI * 2);
-    g.fill();
   }
+  g.fillStyle = '#b87646';
+  g.beginPath();
+  g.arc(104, 376, 4.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#8ecae6';
+  g.beginPath();
+  g.arc(124, 376, 4.5, 0, Math.PI * 2);
+  g.fill();
 
   // Floor cushions
-  for (const [cx, cy, col] of [[448, 348, '#e5b887'], [470, 358, '#f0a8b8']]) {
-    const [sx, sy] = toIso(cx, cy, 2);
-    g.fillStyle = col;
-    g.strokeStyle = INK;
-    g.lineWidth = 1.3;
-    g.beginPath();
-    g.ellipse(sx, sy, 12, 6.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-  }
+  g.fillStyle = '#e5b887';
+  g.strokeStyle = INK;
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.ellipse(416, 378, 16, 11, -0.15, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#f0a8b8';
+  g.beginPath();
+  g.ellipse(438, 382, 13, 9, 0.2, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
 
-  // A-frame sign when Cozy Decor >= 3
+  // A-frame menu sign when Cozy Decor >= 3
   if ((up.decor || 0) >= 3) {
-    isoBox(g, 48, 326, 62, 346, 0, 22, '#8a593c', '#38403b', '#734a34', 1.3);
+    inkRoundRect(g, 24, 344, 24, 32, 3, '#8a593c', 1.4);
+    g.fillStyle = '#3b423d';
+    g.fillRect(27, 348, 18, 22);
+    g.fillStyle = '#fffaf2';
+    g.fillRect(30, 353, 12, 2);
+    g.fillRect(30, 358, 9, 2);
   }
 
   // Toys progression props
   if ((up.toys || 0) >= 1) {
-    const [yx, yy] = toIso(502, 340, 5);
     g.fillStyle = '#d96b78';
     g.strokeStyle = INK;
     g.lineWidth = 1.3;
     g.beginPath();
-    g.arc(yx, yy, 6.5, 0, Math.PI * 2);
+    g.arc(505, 360, 9, 0, Math.PI * 2);
     g.fill();
+    g.stroke();
+    g.strokeStyle = '#f7c1c8';
+    g.beginPath();
+    g.arc(505, 360, 5, 0.2, 2.5);
     g.stroke();
   }
   if ((up.toys || 0) >= 2) {
-    // 3D Isometric Multi-tier Cat Tree in right corner
-    isoBox(g, 535, 305, 582, 348, 0, 6, '#efe0cb', '#d4c2aa', '#b8a58d', 1.4);
-    isoBox(g, 552, 318, 566, 332, 6, 46, '#c89b6e', '#a87651', '#8a593c', 1.2);
-    isoBox(g, 540, 310, 574, 342, 22, 40, '#e5c49f', '#c89b6e', '#a87651', 1.3);
-    isoBox(g, 544, 312, 574, 340, 46, 52, '#efe0cb', '#d4c2aa', '#b8a58d', 1.3);
+    // Multi-tier cat tree (kept clear above bottom-right shop dock)
+    inkRoundRect(g, 594, 308, 10, 52, 2, '#b58458', 1.3);
+    inkRoundRect(g, 612, 326, 8, 34, 2, '#b58458', 1.3);
+    inkRoundRect(g, 574, 356, 52, 10, 4, '#efe0cb', 1.5);
+    inkRoundRect(g, 578, 328, 26, 22, 4, '#d9b38c', 1.4);
+    g.fillStyle = '#5a3d2b';
+    g.beginPath();
+    g.arc(591, 340, 6, 0, Math.PI * 2);
+    g.fill();
+    inkRoundRect(g, 584, 300, 32, 10, 5, '#efe0cb', 1.4);
   }
   if ((up.toys || 0) >= 3) {
-    const [bx, by] = toIso(66, 260, 2);
     g.fillStyle = '#7ea37d';
     g.strokeStyle = INK;
-    g.lineWidth = 1.3;
+    g.lineWidth = 1.4;
     g.beginPath();
-    g.ellipse(bx, by, 16, 8.5, 0, 0, Math.PI * 2);
+    g.ellipse(54, 370, 22, 13, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
     g.fillStyle = '#f8ecdc';
     g.beginPath();
-    g.ellipse(bx, by, 10, 5, 0, 0, Math.PI * 2);
+    g.ellipse(54, 369, 14, 7, 0, 0, Math.PI * 2);
     g.fill();
   }
   if ((up.toys || 0) >= 4) {
-    const a = toIso(485, 355, 1), b = toIso(505, 345, 5);
     g.strokeStyle = INK;
-    g.lineWidth = 1.6;
+    g.lineWidth = 1.8;
     g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
+    g.moveTo(526, 360);
+    g.lineTo(548, 348);
     g.stroke();
-    drawLeaf(g, b[0] + 3, b[1] - 2, 5, 2.5, -0.4, '#5c915b');
+    drawLeaf(g, 553, 345.5, 6, 3, -0.4, '#5c915b', false);
   }
   if ((up.toys || 0) >= 5) {
-    isoBox(g, 280, Y1, 316, Y1 + 12, 44, 49, '#a87651', '#8a593c', '#734a34', 1.2);
+    inkRoundRect(g, 286, 46, 30, 6, 3, '#a87651', 1.3);
+    g.fillStyle = '#f8ecdc';
+    g.fillRect(289, 43, 24, 3);
   }
 }
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'iso-v1',
+    'horiz-v2',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
@@ -406,147 +478,146 @@ export function drawCachedRoom(ctx, W, H, up) {
   ]);
   if (!roomCache || key !== roomKey) {
     const [c, g] = makeOffscreen(W, H);
-    drawIsoDioramaShell(g, W, H, up);
+    drawFloor(g, W, H);
+    drawBackWall(g, W, up);
+    drawCounter(g, up);
+    drawLoungeProps(g, up);
     roomCache = c;
     roomKey = key;
   }
   ctx.drawImage(roomCache, 0, 0, W, H);
 }
 
-// Animated overlays on top of the isometric diorama
+// Animated overlays on top of the cached room (sunbeam, fairy lights, pendant glow, steam, barista)
 export function drawRoomAtmosphere(ctx, time, up, baristaClock, baristaWave, drawDrinkIcon) {
-  // Sunbeam shafts from back-right isometric window onto the floor
-  const w1 = toIso(335, 75, 22);
-  const w2 = toIso(420, 75, 22);
-  const w3 = toIso(435, 75, 22);
-  const w4 = toIso(515, 75, 22);
-  const f1 = toIso(260, 240, 0);
-  const f2 = toIso(345, 240, 0);
-  const f3 = toIso(360, 240, 0);
-  const f4 = toIso(440, 240, 0);
-
-  const beam = ctx.createLinearGradient(w2[0], w2[1], f2[0], f2[1]);
+  // Sunbeam with window-bar shadow shafts
+  const beam = ctx.createLinearGradient(455, 56, 355, 255);
   beam.addColorStop(0, 'rgba(255, 249, 224, 0.34)');
   beam.addColorStop(1, 'rgba(255, 249, 224, 0)');
   ctx.fillStyle = beam;
-
   ctx.beginPath();
-  ctx.moveTo(w1[0], w1[1]);
-  ctx.lineTo(w2[0], w2[1]);
-  ctx.lineTo(f2[0], f2[1]);
-  ctx.lineTo(f1[0], f1[1]);
+  ctx.moveTo(450, 60);
+  ctx.lineTo(504, 60);
+  ctx.lineTo(430, 248);
+  ctx.lineTo(358, 248);
   ctx.closePath();
   ctx.fill();
-
   ctx.beginPath();
-  ctx.moveTo(w3[0], w3[1]);
-  ctx.lineTo(w4[0], w4[1]);
-  ctx.lineTo(f4[0], f4[1]);
-  ctx.lineTo(f3[0], f3[1]);
+  ctx.moveTo(510, 60);
+  ctx.lineTo(562, 60);
+  ctx.lineTo(486, 248);
+  ctx.lineTo(436, 248);
   ctx.closePath();
   ctx.fill();
 
   // Floating sunlit dust motes
   for (let i = 0; i < 9; i++) {
-    const sx = 350 + ((i * 25 + time * (4 + (i % 3))) % 120);
-    const sy = 115 + ((i * 21 + Math.sin(time * 0.9 + i) * 10 + time * 3) % 105);
-    const [mx, my] = toIso(sx, sy, 12);
-    ctx.fillStyle = `rgba(255, 252, 232, ${0.36 + Math.sin(time * 2 + i) * 0.18})`;
+    const mx = 418 + ((i * 29 + time * (5 + (i % 3))) % 120);
+    const my = 76 + ((i * 37 + Math.sin(time * 0.9 + i) * 14 + time * 3) % 140);
+    ctx.fillStyle = `rgba(255, 252, 232, ${0.34 + Math.sin(time * 2 + i) * 0.18})`;
     ctx.beginPath();
     ctx.arc(mx, my, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Twinkling fairy string lights along back-right wall when Cozy Decor >= 1
+  // Warm pendant lamp pools
+  for (const lx of [46, 188]) {
+    const glow = ctx.createRadialGradient(lx, 14, 2, lx, 20, 24);
+    glow.addColorStop(0, 'rgba(255, 224, 140, 0.32)');
+    glow.addColorStop(1, 'rgba(255, 224, 140, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(lx, 20, 24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Twinkling fairy string lights when Cozy Decor >= 1
   if ((up.decor || 0) >= 1) {
-    const pStart = toIso(75, 76, 66);
-    const pEnd = toIso(315, 76, 66);
     ctx.strokeStyle = 'rgba(92, 59, 40, 0.55)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(pStart[0], pStart[1]);
-    ctx.quadraticCurveTo((pStart[0] + pEnd[0]) * 0.5, (pStart[1] + pEnd[1]) * 0.5 + 10, pEnd[0], pEnd[1]);
+    ctx.moveTo(212, 4);
+    ctx.quadraticCurveTo(325, 16, 444, 4);
     ctx.stroke();
-    for (let i = 0; i <= 7; i++) {
-      const t = i / 7;
-      const fx = pStart[0] + (pEnd[0] - pStart[0]) * t;
-      const fy = pStart[1] + (pEnd[1] - pStart[1]) * t + Math.sin(t * Math.PI) * 5;
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const fx = 212 + t * 232;
+      const fy = 4 + Math.sin(t * Math.PI) * 6;
       const glow = 0.65 + 0.35 * Math.sin(time * 3 + i);
       ctx.fillStyle = `rgba(255, 224, 130, ${glow})`;
       ctx.beginPath();
-      ctx.arc(fx, fy + 2, 2.5, 0, Math.PI * 2);
+      ctx.arc(fx, fy + 2, 2.7, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   // Espresso machine steam
-  const [stx, sty] = toIso(60, 96, 38);
   const machSteam = (time * 14) % 10;
-  ctx.strokeStyle = `rgba(255, 255, 255, ${0.48 * (1 - machSteam / 10)})`;
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 * (1 - machSteam / 10)})`;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(stx, sty - machSteam);
-  ctx.quadraticCurveTo(stx + 3, sty - 4 - machSteam, stx - 1, sty - 8 - machSteam);
+  ctx.moveTo(45, 14 - machSteam);
+  ctx.quadraticCurveTo(48, 10 - machSteam, 44, 6 - machSteam);
   ctx.stroke();
 
-  // Animated Barista behind the counter
+  // Animated Barista Character + Live Brew Timer Ring
   if ((up.barista || 0) > 0) {
-    const bob = Math.sin(time * 4.5) * 1.2;
-    const [bx, byBase] = toIso(90, 92, 24);
-    const by = byBase + bob;
+    const bob = Math.sin(time * 4.5) * 1.3;
+    const bx = 108;
+    const by = 22 + bob;
 
     ctx.lineJoin = 'round';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.4;
     ctx.fillStyle = '#5c915b';
     ctx.beginPath();
-    ctx.roundRect(bx - 10, by - 4, 20, 14, 5);
+    ctx.roundRect(bx - 12, by + 4, 24, 14, 5);
     ctx.fill();
     ctx.stroke();
 
     if (baristaWave > 0) {
       ctx.fillStyle = '#f2c6a0';
       ctx.beginPath();
-      ctx.arc(bx + 13, by - 4 - Math.sin(baristaWave * 12) * 3, 3.5, 0, Math.PI * 2);
+      ctx.arc(bx + 15, by + 2 - Math.sin(baristaWave * 12) * 3, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
     ctx.fillStyle = '#f2c6a0';
     ctx.beginPath();
-    ctx.arc(bx, by - 10, 9, 0, Math.PI * 2);
+    ctx.arc(bx, by, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#4a3122';
     ctx.beginPath();
-    ctx.arc(bx, by - 13, 9, Math.PI, 0);
+    ctx.arc(bx, by - 3, 10, Math.PI, 0);
     ctx.fill();
 
     ctx.fillStyle = '#3c6e3b';
     ctx.beginPath();
-    ctx.roundRect(bx - 7, by - 21, 14, 4.5, 2.5);
+    ctx.roundRect(bx - 8, by - 12, 16, 5, 3);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#3c261b';
     ctx.beginPath();
-    ctx.arc(bx - 3, by - 10, 1.2, 0, Math.PI * 2);
-    ctx.arc(bx + 3, by - 10, 1.2, 0, Math.PI * 2);
+    ctx.arc(bx - 3.5, by, 1.3, 0, Math.PI * 2);
+    ctx.arc(bx + 3.5, by, 1.3, 0, Math.PI * 2);
     ctx.fill();
 
     // Live Brew Timer Ring
     const every = 7 - up.barista;
     const prog = Math.min(1, baristaClock / every);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(bx + 21, by - 6, 8, 0, Math.PI * 2);
+    ctx.arc(bx + 24, 26, 9, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#ffd166';
     ctx.beginPath();
-    ctx.arc(bx + 21, by - 6, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+    ctx.arc(bx + 24, 26, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
     ctx.stroke();
-    drawDrinkIcon('coffee', bx + 21, by - 6, 0.48);
+    drawDrinkIcon('coffee', bx + 24, 26, 0.52);
   }
 }

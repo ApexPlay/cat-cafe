@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -22,7 +22,6 @@
             <h1>Cat Cafe</h1>
             <span id="cafe-rank" class="rank-badge">Cozy Corner</span>
           </div>
-          <p class="brand-sub">Serve orders · Pet cats near tables for bigger tips</p>
         </div>
       </div>
 
@@ -67,19 +66,44 @@
           <button id="btn-dismiss-catchup" type="button" class="banner-close" aria-label="Dismiss notice">✕</button>
         </div>
 
-        <div class="canvas-frame">
-          <canvas id="cv" width="640" height="420" role="img" aria-label="Interactive Cat Cafe floor. Tap waiting customers to serve orders and tap cats to pet them."></canvas>
+        <div class="stage-shell">
+          <div class="canvas-frame">
+            <canvas id="cv" width="640" height="420" role="img" aria-label="Interactive Cat Cafe floor. Tap waiting customers to serve orders and tap cats to pet them."></canvas>
 
-          <div id="onboarding-toast" class="onboarding-toast hidden" role="status" aria-live="polite">
-            <span id="onboarding-text"></span>
+            <div id="onboarding-toast" class="onboarding-toast hidden" role="status" aria-live="polite">
+              <span id="onboarding-text"></span>
+            </div>
+
+            <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+              <div class="pause-card">
+                <h2 id="pause-title">Cafe Paused</h2>
+                <p>Your cats and guests are taking a quick catnap.</p>
+                <button id="btn-resume" type="button" class="primary-btn">Resume Service</button>
+              </div>
+            </div>
           </div>
 
-          <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-            <div class="pause-card">
-              <h2 id="pause-title">Cafe Paused</h2>
-              <p>Your cats and guests are taking a quick catnap.</p>
-              <button id="btn-resume" type="button" class="primary-btn">Resume Service</button>
+          <aside id="shop-drawer" class="shop-drawer is-collapsed" aria-label="Cafe Management">
+            <div class="drawer-header">
+              <h2 id="drawer-title">Upgrades</h2>
+              <button id="btn-close-drawer" type="button" class="drawer-close" aria-label="Close panel">✕</button>
             </div>
+            <div id="panel" class="drawer-body" role="tabpanel" aria-labelledby="tab-upgrades"></div>
+          </aside>
+
+          <div class="shop-dock" role="tablist" aria-label="Shop categories">
+            <button type="button" role="tab" id="tab-upgrades" class="drawer-tab" data-tab="upgrades" aria-selected="false" aria-expanded="false" aria-controls="panel">
+              <span>Upgrades</span>
+              <span id="badge-upgrades" class="tab-badge hidden">0</span>
+            </button>
+            <button type="button" role="tab" id="tab-menu" class="drawer-tab" data-tab="menu" aria-selected="false" aria-expanded="false" aria-controls="panel">
+              <span>Menu</span>
+              <span id="badge-menu" class="tab-badge hidden">0</span>
+            </button>
+            <button type="button" role="tab" id="tab-cats" class="drawer-tab" data-tab="cats" aria-selected="false" aria-expanded="false" aria-controls="panel">
+              <span>Cats</span>
+              <span id="badge-cats" class="tab-badge hidden">!</span>
+            </button>
           </div>
         </div>
 
@@ -96,25 +120,6 @@
           </div>
         </div>
       </section>
-
-      <aside class="shop-drawer" aria-label="Cafe Management">
-        <div class="drawer-tabs" role="tablist" aria-label="Shop categories">
-          <button type="button" role="tab" id="tab-upgrades" class="drawer-tab is-active" data-tab="upgrades" aria-selected="true" aria-controls="panel">
-            <span>Upgrades</span>
-            <span id="badge-upgrades" class="tab-badge hidden">0</span>
-          </button>
-          <button type="button" role="tab" id="tab-menu" class="drawer-tab" data-tab="menu" aria-selected="false" aria-controls="panel">
-            <span>Menu</span>
-            <span id="badge-menu" class="tab-badge hidden">0</span>
-          </button>
-          <button type="button" role="tab" id="tab-cats" class="drawer-tab" data-tab="cats" aria-selected="false" aria-controls="panel">
-            <span>Cats</span>
-            <span id="badge-cats" class="tab-badge hidden">!</span>
-          </button>
-        </div>
-
-        <div id="panel" class="drawer-body" role="tabpanel" aria-labelledby="tab-upgrades"></div>
-      </aside>
     </main>
   </div>
 
@@ -129,6 +134,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

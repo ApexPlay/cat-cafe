@@ -5,7 +5,7 @@ import {
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
 } from './audio.js';
-import { INK, toIso, drawCachedRoom, drawRoomAtmosphere } from './art.js';
+import { INK, drawCachedRoom, drawRoomAtmosphere } from './art.js';
 
 const SAVE_KEY = 'cat-cafe-save-1';
 const META_KEY = 'cat-cafe-meta-1';
@@ -66,6 +66,9 @@ const btnReset = document.getElementById('btn-reset');
 const resetModal = document.getElementById('reset-modal');
 const btnCancelReset = document.getElementById('btn-cancel-reset');
 const btnConfirmReset = document.getElementById('btn-confirm-reset');
+const shopDrawer = document.getElementById('shop-drawer');
+const drawerTitle = document.getElementById('drawer-title');
+const btnCloseDrawer = document.getElementById('btn-close-drawer');
 const drawerTabs = document.querySelectorAll('.drawer-tab');
 const badgeUpgrades = document.getElementById('badge-upgrades');
 const badgeMenu = document.getElementById('badge-menu');
@@ -73,6 +76,7 @@ const badgeCats = document.getElementById('badge-cats');
 
 // Purely visual UI state (kept out of deterministic sim state)
 let activeTab = 'upgrades';
+let drawerOpen = false;
 let paused = false;
 let hoverTarget = null;
 let previewNextTable = false;
@@ -186,14 +190,15 @@ function addUiFx(x, y, text, color = '#5c915b', big = false) {
 }
 
 function launchDrink(tableIdx, itemId, fromBarista) {
-  const [tx, ty] = toIso(TABLE_SPOTS[tableIdx][0], TABLE_SPOTS[tableIdx][1], 12);
-  const [sx, sy] = toIso(90, 92, 26);
+  const [tx, ty] = TABLE_SPOTS[tableIdx];
+  const sx = fromBarista ? 112 : 96;
+  const sy = 52;
   if (fromBarista) baristaWave = 0.7;
   flyingDrinks.push({
     sx,
     sy,
     tx,
-    ty,
+    ty: ty - 4,
     item: itemId,
     t: 0,
     dur: 0.34,
@@ -273,6 +278,7 @@ btnConfirmReset.addEventListener('click', () => {
   baristaWave = 0;
   catchupBanner.classList.add('hidden');
   setPaused(false);
+  setDrawerOpen(false, 'upgrades');
   panelSig = '';
   save();
   updateOnboarding();
@@ -281,24 +287,23 @@ btnConfirmReset.addEventListener('click', () => {
   closeResetModal();
 });
 
-// Pointer interaction on Canvas (in projected isometric screen space)
+// Pointer interaction on Canvas
 function toGame(e) {
   const r = cv.getBoundingClientRect();
   return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
 }
 
-function findTarget(sx, sy) {
+function findTarget(x, y) {
   for (const c of s.customers) {
-    const [tx, ty] = toIso(TABLE_SPOTS[c.table][0], TABLE_SPOTS[c.table][1], 0);
-    if (c.state === 'waiting' && Math.abs(sx - tx) < 34 && sy > ty - 92 && sy < ty + 16) {
+    const [tx, ty] = TABLE_SPOTS[c.table];
+    if (c.state === 'waiting' && Math.abs(x - tx) < 38 && y > ty - 94 && y < ty + 14) {
       return { type: 'customer', entity: c };
     }
   }
   let best = null;
-  let bd = 30;
+  let bd = 34;
   for (const c of s.cats) {
-    const [cx, cy] = toIso(c.x, c.y, 6);
-    const d = Math.hypot(cx - sx, cy - sy);
+    const d = Math.hypot(c.x - x, c.y - y);
     if (d < bd) {
       bd = d;
       best = c;
@@ -311,8 +316,8 @@ function findTarget(sx, sy) {
 function handleServe(customer) {
   if (!customer || customer.state !== 'waiting') return false;
   if (!serve(s, customer.id)) return false;
-  const [tx, ty] = toIso(TABLE_SPOTS[customer.table][0], TABLE_SPOTS[customer.table][1], 0);
-  addTapRipple(tx, ty - 68, '#c96d4b');
+  const [tx, ty] = TABLE_SPOTS[customer.table];
+  addTapRipple(tx, ty - 70, '#c96d4b');
   launchDrink(customer.table, customer.item, false);
   playServe();
   if (!meta.didServe) {
@@ -329,8 +334,7 @@ function handlePet(catObj) {
   const v = getCatVisual(catObj);
   v.squish = 1;
   v.showRing = 2.0;
-  const [cx, cy] = toIso(catObj.x, catObj.y, 4);
-  addTapRipple(cx, cy, '#e05a7a');
+  addTapRipple(catObj.x, catObj.y, '#e05a7a');
   if (s.coins > beforeCoins) {
     popCoins();
     playCoin();
@@ -363,6 +367,7 @@ cv.addEventListener('pointerleave', () => {
 
 cv.addEventListener('pointerdown', e => {
   if (paused) return;
+  if (drawerOpen) setDrawerOpen(false);
   const [x, y] = toGame(e);
   const hit = findTarget(x, y);
   if (!hit) return;
@@ -379,6 +384,10 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!resetModal.classList.contains('hidden')) {
       closeResetModal();
+      return;
+    }
+    if (drawerOpen) {
+      setDrawerOpen(false);
       return;
     }
     if (paused) {
@@ -598,13 +607,13 @@ function drawRoom() {
   // Optional Blueprint preview when hovering "More tables"
   const count = tableCount(s);
   if (previewNextTable && count < TABLE_SPOTS.length) {
-    const [nx, ny] = toIso(TABLE_SPOTS[count][0], TABLE_SPOTS[count][1], 0);
+    const [nx, ny] = TABLE_SPOTS[count];
     ctx.strokeStyle = 'rgba(201, 109, 75, 0.75)';
     ctx.fillStyle = 'rgba(201, 109, 75, 0.14)';
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.ellipse(nx, ny, 30, 15, 0, 0, Math.PI * 2);
+    ctx.ellipse(nx, ny, 34, 19, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
@@ -621,8 +630,7 @@ function drawTipAuras() {
   const boostingCats = new Set();
 
   for (const c of s.customers) {
-    const [txSim, tySim] = TABLE_SPOTS[c.table];
-    const [tx, ty] = toIso(txSim, tySim, 0);
+    const [tx, ty] = TABLE_SPOTS[c.table];
     const bonus = catBonus(s, c.table);
     if (bonus <= 0) continue;
     const pct = Math.round(bonus * 50);
@@ -633,21 +641,20 @@ function drawTipAuras() {
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
-    ctx.ellipse(tx, ty + 2, 42, 21, 0, 0, Math.PI * 2);
+    ctx.ellipse(tx, ty + 2, 46, 27, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
     for (const cat of s.cats) {
-      const dist = Math.hypot(cat.x - txSim, cat.y - tySim);
+      const dist = Math.hypot(cat.x - tx, cat.y - ty);
       if (dist < PET_REACH + 10 && cat.mood > 10) {
         boostingCats.add(cat.id);
-        const [cx, cy] = toIso(cat.x, cat.y, 4);
         ctx.strokeStyle = 'rgba(224, 90, 122, 0.36)';
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.quadraticCurveTo((cx + tx) / 2, (cy + ty) / 2 - 14, tx, ty);
+        ctx.moveTo(cat.x, cat.y);
+        ctx.quadraticCurveTo((cat.x + tx) / 2, (cat.y + ty) / 2 - 14, tx, ty);
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -805,7 +812,7 @@ function drawGuestCharacter(x, y, c, isCharmed) {
 }
 
 function drawTable(i, c) {
-  const [x, y] = toIso(TABLE_SPOTS[i][0], TABLE_SPOTS[i][1], 0);
+  const [x, y] = TABLE_SPOTS[i];
   const hovered = hoverTarget && hoverTarget.type === 'customer' && hoverTarget.entity === c;
 
   ctx.lineJoin = 'round';
@@ -816,22 +823,22 @@ function drawTable(i, c) {
   const chairCol = chairLv >= 5 ? '#9c4e66' : chairLv >= 3 ? '#c96d4b' : chairLv >= 1 ? '#7d9e7b' : '#b88c66';
   ctx.fillStyle = chairCol;
   ctx.strokeStyle = chairLv >= 5 ? '#e8c170' : INK;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(x - 14, y - 50, 28, 20, chairLv >= 3 ? 9 : 5);
+  ctx.roundRect(x - 16, y - 50, 32, 22, chairLv >= 3 ? 10 : 6);
   ctx.fill();
   ctx.stroke();
 
   // Guest sits behind the table
   if (c) {
     const bonus = catBonus(s, c.table);
-    drawGuestCharacter(x, y - 6, c, bonus > 0.25);
+    drawGuestCharacter(x, y - 4, c, bonus > 0.25);
   }
 
-  // Grounded contact shadow on isometric floor
+  // Grounded contact shadow on horizontal floor
   ctx.fillStyle = 'rgba(74, 49, 34, 0.16)';
   ctx.beginPath();
-  ctx.ellipse(x, y + 3, 28, 13, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 14.5, 32, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // 3D pedestal base & column
@@ -839,37 +846,39 @@ function drawTable(i, c) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(x, y + 1, 11, 5.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 14.5, 12, 5.2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillRect(x - 3.5, y - 12, 7, 13);
-  ctx.strokeRect(x - 3.5, y - 12, 7, 13);
+  ctx.fillRect(x - 4, y + 5, 8, 10);
+  ctx.strokeRect(x - 4, y + 5, 8, 10);
 
   // Wooden tabletop rim & top with warm ink outline + highlight
-  const ty = y - 13;
+  const ty = y - 10;
   ctx.fillStyle = '#8a593c';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.ellipse(x, ty + 3, 27, 13.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, ty + 3, 34, 15.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = hovered ? '#d19b74' : '#bc8660';
   ctx.beginPath();
-  ctx.ellipse(x, ty, 27, 13, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, ty, 34, 15, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Top-left wood highlight arc
+  // Subtle wood grain & top-left highlight arc
   ctx.strokeStyle = 'rgba(255, 248, 232, 0.35)';
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.ellipse(x - 3, ty - 1.5, 19, 8, 0, Math.PI * 1.05, Math.PI * 1.85);
+  ctx.ellipse(x - 4, ty - 2, 24, 9.5, 0, Math.PI * 1.05, Math.PI * 1.85);
   ctx.stroke();
 
   // Cream table doily
   ctx.fillStyle = 'rgba(255, 250, 242, 0.72)';
   ctx.beginPath();
-  ctx.ellipse(x, ty, 15, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, ty, 19, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (!c) {
@@ -884,13 +893,13 @@ function drawTable(i, c) {
   if (c.state === 'eating') {
     const prog = 1 - Math.max(0, c.eat) / EAT_TIME;
     ctx.strokeStyle = 'rgba(138, 89, 60, 0.24)';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(x, ty - 1, 13.5, 0, Math.PI * 2);
+    ctx.arc(x, ty - 1, 14.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#5c915b';
     ctx.beginPath();
-    ctx.arc(x, ty - 1, 13.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+    ctx.arc(x, ty - 1, 14.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
     ctx.stroke();
 
     const steamY = (s.time * 12 + c.id * 5) % 10;
@@ -901,13 +910,13 @@ function drawTable(i, c) {
     ctx.quadraticCurveTo(x, ty - 13 - steamY, x + 2, ty - 17 - steamY);
     ctx.stroke();
 
-    drawDrinkIcon(c.item, x, ty - 1, 0.85);
+    drawDrinkIcon(c.item, x, ty - 1, 0.9);
   }
 }
 
 function drawOrderOverlay(i, c) {
   if (!c) return;
-  const [x, y] = toIso(TABLE_SPOTS[i][0], TABLE_SPOTS[i][1], 0);
+  const [x, y] = TABLE_SPOTS[i];
   const hovered = hoverTarget && hoverTarget.type === 'customer' && hoverTarget.entity === c;
 
   if (c.state === 'waiting') {
@@ -953,14 +962,14 @@ function drawOrderOverlay(i, c) {
       ctx.strokeStyle = '#d9952a';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(x + 17, y - 43, 42, 18, 9);
+      ctx.roundRect(x + 17, y - 46, 42, 18, 9);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#8a5607';
       ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`+${tipPct}%`, x + 38, y - 34);
+      ctx.fillText(`+${tipPct}%`, x + 38, y - 37);
     }
   }
 }
@@ -968,7 +977,6 @@ function drawOrderOverlay(i, c) {
 function drawCat(c, isBoosting) {
   const b = getBreed(c);
   const v = getCatVisual(c);
-  const [cx, cy] = toIso(c.x, c.y, 4);
   const hovered = hoverTarget && hoverTarget.type === 'cat' && hoverTarget.entity === c;
   const dist = Math.hypot(c.tx - c.x, c.ty - c.y);
   const walking = dist > 3 && c.pause <= 0;
@@ -980,7 +988,7 @@ function drawCat(c, isBoosting) {
   const earTwitch = ((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0;
 
   ctx.save();
-  ctx.translate(cx, cy - bob + (loafing ? 2 : 0));
+  ctx.translate(c.x, c.y - bob + (loafing ? 2 : 0));
 
   // Soft shadow
   ctx.fillStyle = 'rgba(60, 38, 27, 0.14)';
@@ -1185,7 +1193,6 @@ function drawCat(c, isBoosting) {
 
 function drawCatOverlay(c) {
   const v = getCatVisual(c);
-  const [cx, cy] = toIso(c.x, c.y, 4);
 
   // Nameplate (rendered above Y-sorted furniture so it is never clipped)
   ctx.font = '700 10px system-ui';
@@ -1193,19 +1200,19 @@ function drawCatOverlay(c) {
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = 'rgba(255, 250, 242, 0.85)';
-  ctx.strokeText(c.name, cx, cy + 23);
+  ctx.strokeText(c.name, c.x, c.y + 23);
   ctx.fillStyle = '#4a3224';
-  ctx.fillText(c.name, cx, cy + 23);
+  ctx.fillText(c.name, c.x, c.y + 23);
 
   // Purr musical note when happy, zZz when low mood
   if (v.squish > 0.15) {
     ctx.fillStyle = '#d0407a';
     ctx.font = 'bold 11px system-ui';
-    ctx.fillText('♪', cx + 17, cy - 18 - v.squish * 6);
+    ctx.fillText('♪', c.x + 17, c.y - 18 - v.squish * 6);
   } else if (c.mood < 25) {
     ctx.fillStyle = '#785b49';
     ctx.font = 'bold 9px system-ui';
-    ctx.fillText('zZz', cx + 16, cy - 20 - Math.sin(s.time * 2 + c.id) * 2);
+    ctx.fillText('zZz', c.x + 16, c.y - 20 - Math.sin(s.time * 2 + c.id) * 2);
   }
 
   // Transient affection milestone pill right after petting
@@ -1218,12 +1225,12 @@ function drawCatOverlay(c) {
     ctx.strokeStyle = '#e05a7a';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(cx - 19, cy - 40, 38, 16, 8);
+    ctx.roundRect(c.x - 19, c.y - 40, 38, 16, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#a63452';
     ctx.font = 'bold 9px system-ui';
-    ctx.fillText(`${rem === 0 ? 10 : rem}/10 ♥`, cx, cy - 32);
+    ctx.fillText(`${rem === 0 ? 10 : rem}/10 ♥`, c.x, c.y - 32);
     ctx.restore();
   }
 }
@@ -1232,17 +1239,15 @@ function render() {
   drawRoom();
   const boostingCats = drawTipAuras();
 
-  // True isometric painter's-algorithm Y-sorting using projected screen Y
+  // True Y-sorted depth pass across tables/guests and roaming cats
   const count = tableCount(s);
   const drawables = [];
   for (let i = 0; i < count; i++) {
     const cust = s.customers.find(c => c.table === i);
-    const [, sy] = toIso(TABLE_SPOTS[i][0], TABLE_SPOTS[i][1], 0);
-    drawables.push({ y: sy, fn: () => drawTable(i, cust) });
+    drawables.push({ y: TABLE_SPOTS[i][1], fn: () => drawTable(i, cust) });
   }
   for (const cat of s.cats) {
-    const [, sy] = toIso(cat.x, cat.y, 0);
-    drawables.push({ y: sy, fn: () => drawCat(cat, boostingCats.has(cat.id)) });
+    drawables.push({ y: cat.y, fn: () => drawCat(cat, boostingCats.has(cat.id)) });
   }
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
 
@@ -1273,11 +1278,10 @@ function render() {
     drawDrinkIcon(d.item, x, y, 1.05);
   }
 
-  // Simulation floating FX (projected from sim coordinates to isometric screen)
+  // Simulation floating FX (hearts, payouts, lost guest)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const f of s.fx) {
-    const [fx, fy] = toIso(f.x, f.y, 12);
     const alpha = Math.max(0, 1 - f.age / 1.2);
     const isCoin = f.text.startsWith('+');
     ctx.save();
@@ -1285,9 +1289,9 @@ function render() {
     ctx.font = isCoin ? 'bold 14px system-ui' : '17px sans-serif';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255, 250, 242, 0.9)';
-    ctx.strokeText(f.text, fx, fy - f.age * 30);
+    ctx.strokeText(f.text, f.x, f.y - f.age * 30);
     ctx.fillStyle = isCoin ? '#8a5607' : '#d0407a';
-    ctx.fillText(f.text, fx, fy - f.age * 30);
+    ctx.fillText(f.text, f.x, f.y - f.age * 30);
     ctx.restore();
   }
 
@@ -1341,23 +1345,45 @@ function updateTabBadges() {
   badgeCats.classList.toggle('hidden', !canAdopt);
 }
 
+const DRAWER_TITLES = {
+  upgrades: 'Upgrades',
+  menu: 'Menu',
+  cats: 'Cats',
+};
+
+function setDrawerOpen(open, tabName = activeTab) {
+  drawerOpen = open;
+  activeTab = tabName;
+  shopDrawer.classList.toggle('is-collapsed', !drawerOpen);
+  drawerTitle.textContent = DRAWER_TITLES[activeTab] || 'Upgrades';
+  drawerTabs.forEach(t => {
+    const active = drawerOpen && t.dataset.tab === activeTab;
+    t.classList.toggle('is-active', active);
+    t.setAttribute('aria-selected', String(active));
+    t.setAttribute('aria-expanded', String(active));
+  });
+  panel.setAttribute('aria-labelledby', `tab-${activeTab}`);
+  previewNextTable = false;
+  panelSig = '';
+  if (drawerOpen) buildPanel();
+}
+
 drawerTabs.forEach(tab => {
   tab.addEventListener('click', () => {
-    activeTab = tab.dataset.tab;
-    drawerTabs.forEach(t => {
-      const active = t.dataset.tab === activeTab;
-      t.classList.toggle('is-active', active);
-      t.setAttribute('aria-selected', String(active));
-    });
-    panel.setAttribute('aria-labelledby', `tab-${activeTab}`);
-    panelSig = '';
-    previewNextTable = false;
-    buildPanel();
+    const target = tab.dataset.tab;
+    if (drawerOpen && activeTab === target) {
+      setDrawerOpen(false);
+    } else {
+      setDrawerOpen(true, target);
+    }
   });
 });
 
+btnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
+
 function buildPanel() {
   updateTabBadges();
+  if (!drawerOpen) return;
 
   const rosterBucket = activeTab === 'cats' ? Math.floor(s.time * 2) : -1;
   const sig = JSON.stringify([activeTab, s.coins, s.up, s.menu, s.cats.length, rosterBucket]);
@@ -1517,6 +1543,7 @@ panel.addEventListener('click', e => {
 // MAIN LOOP
 // ============================================================================
 updateHUD();
+setDrawerOpen(false, 'upgrades');
 buildPanel();
 
 let last = performance.now();
