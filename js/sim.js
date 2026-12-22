@@ -7,6 +7,8 @@ export const MENU = [
   { id: 'tea', name: 'Tea', icon: '🍵', price: 7, cost: 40 },
   { id: 'cake', name: 'Cake', icon: '🍰', price: 12, cost: 120 },
   { id: 'latte', name: 'Cat latte', icon: '🥛', price: 18, cost: 300 },
+  { id: 'boba', name: 'Brown sugar boba', icon: '🧋', price: 24, cost: 480 },
+  { id: 'parfait', name: 'Berry parfait', icon: '🍨', price: 32, cost: 750 },
 ];
 
 export const CAT_NAMES = ['Mochi', 'Biscuit', 'Pudding', 'Miso', 'Tofu', 'Nori', 'Waffles', 'Bean'];
@@ -23,6 +25,9 @@ export const UPGRADES = {
   chairs: { name: 'Comfy chairs', max: 5, cost: n => 50 + n * 60, desc: 'Customers wait longer' },
   barista: { name: 'Barista', max: 5, cost: n => 100 + n * 100, desc: 'Serves orders for you' },
   toys: { name: 'Cat toys', max: 5, cost: n => 40 + n * 50, desc: 'Cats stay happy longer' },
+  decor: { name: 'Cozy decor', max: 5, cost: n => 70 + n * 80, desc: 'Guests arrive faster & tip more' },
+  treats: { name: 'Cat treats', max: 5, cost: n => 65 + n * 75, desc: 'Bigger mood & affection bonuses' },
+  espresso: { name: 'Espresso pro', max: 5, cost: n => 90 + n * 95, desc: 'Higher-value craft drinks' },
 };
 
 export function rng(state) {
@@ -36,7 +41,7 @@ export function rng(state) {
 export function newGame(seed = 1) {
   const s = {
     seed, time: 0, coins: 20, rep: 0, served: 0, lost: 0, nextId: 1,
-    up: { tables: 0, chairs: 0, barista: 0, toys: 0 },
+    up: { tables: 0, chairs: 0, barista: 0, toys: 0, decor: 0, treats: 0, espresso: 0 },
     menu: ['coffee'], customers: [], cats: [], fx: [], spawn: 3, baristaClock: 0,
   };
   addCat(s);
@@ -104,12 +109,17 @@ export function serve(s, id) {
 export function pet(s, id) {
   const cat = s.cats.find(k => k.id === id);
   if (!cat) return false;
-  cat.mood = Math.min(100, cat.mood + 12);
+  const treatsLv = s.up.treats || 0;
+  cat.mood = Math.min(100, cat.mood + 12 + treatsLv * 3);
   cat.affection++;
   cat.pause = 1.5;
   const [px, py] = [cat.x, cat.y - 22];
   say(s, px, py, '♥');
-  if (cat.affection % 10 === 0) { s.coins += 3; say(s, px, py - 14, '+3'); }
+  if (cat.affection % 10 === 0) {
+    const bonus = 3 + treatsLv;
+    s.coins += bonus;
+    say(s, px, py - 14, '+' + bonus);
+  }
   return true;
 }
 
@@ -120,7 +130,8 @@ export function catBonus(s, table) {
   for (const c of s.cats) {
     if (Math.hypot(c.x - tx, c.y - ty) < PET_REACH + 10) b += c.mood / 100;
   }
-  return Math.min(b, 2.5);
+  const decorMult = 1 + (s.up.decor || 0) * 0.1;
+  return Math.min(b * decorMult, 3.0);
 }
 
 export function tick(s, dt) {
@@ -153,7 +164,7 @@ export function tick(s, dt) {
       const item = s.menu[Math.floor(rng(s) * s.menu.length)];
       s.customers.push({ id: s.nextId++, table: t, state: 'waiting', item, patience: patienceMax(s), eat: 0 });
     }
-    const pace = Math.max(2.2, 7 - s.rep * 0.05 - tableCount(s) * 0.2);
+    const pace = Math.max(1.8, 7 - s.rep * 0.05 - tableCount(s) * 0.2 - (s.up.decor || 0) * 0.35);
     s.spawn = pace + rng(s) * 3;
   }
 
@@ -182,9 +193,10 @@ export function tick(s, dt) {
       c.eat -= dt;
       if (c.eat <= 0) {
         const m = MENU.find(k => k.id === c.item);
+        const basePrice = m.price + (s.up.espresso || 0) * 2;
         const rush = 0.5 + 0.5 * Math.max(0, c.patience) / patienceMax(s);
-        const tip = Math.round(m.price * catBonus(s, c.table) * 0.5 * rush);
-        const pay = m.price + tip;
+        const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * rush);
+        const pay = basePrice + tip;
         s.coins += pay;
         s.served++;
         s.rep++;

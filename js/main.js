@@ -34,6 +34,9 @@ const UPGRADE_META = {
   chairs: { icon: '🛋️', delta: n => `${22 + n * 5}s → ${27 + n * 5}s patience` },
   barista: { icon: '👩‍🍳', delta: n => (n === 0 ? 'Auto-serves every 6s' : `Every ${7 - n}s → ${6 - n}s`) },
   toys: { icon: '🧶', delta: n => `Mood lasts ${Math.round(15 * (n + 1))}% longer` },
+  decor: { icon: '🪴', delta: n => `+${(n + 1) * 10}% tip aura & faster guests` },
+  treats: { icon: '🐟', delta: n => `+${12 + (n + 1) * 3} mood & +${3 + n + 1} 🪙 / 10 ♥` },
+  espresso: { icon: '✨', delta: n => `+${(n + 1) * 2} 🪙 per drink served` },
 };
 
 // DOM elements
@@ -96,6 +99,7 @@ if (!s || !Array.isArray(s.cats)) {
   s = newGame(Date.now() % 100000 || 1);
   hadExistingSave = false;
 }
+s.up = { tables: 0, chairs: 0, barista: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
 
 let meta = { savedAt: Date.now(), didServe: false, didPet: false };
 try {
@@ -521,6 +525,63 @@ function drawDrinkIcon(itemId, x, y, scale = 1) {
     ctx.lineTo(2.6, -7.2);
     ctx.lineTo(0.8, -5.6);
     ctx.fill();
+  } else if (itemId === 'boba') {
+    // Straw
+    ctx.strokeStyle = '#c96d4b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -4);
+    ctx.lineTo(4.5, -11);
+    ctx.stroke();
+    // Cup
+    ctx.fillStyle = '#f5dec0';
+    ctx.strokeStyle = '#8a593c';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-6, -4);
+    ctx.lineTo(6, -4);
+    ctx.lineTo(4.5, 8);
+    ctx.lineTo(-4.5, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Brown sugar swirl & tapioca pearls
+    ctx.fillStyle = '#4a3122';
+    for (const [px, py] of [[-2.5, 5.5], [0, 6], [2.5, 5.5], [-1.2, 3.8], [1.5, 3.8]]) {
+      ctx.beginPath();
+      ctx.arc(px, py, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fffaf4';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 6, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (itemId === 'parfait') {
+    // Parfait glass base
+    ctx.fillStyle = '#e8f4f8';
+    ctx.strokeStyle = '#9db5c0';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-6.5, -3);
+    ctx.lineTo(6.5, -3);
+    ctx.lineTo(3.5, 6);
+    ctx.lineTo(-3.5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(-1.5, 6, 3, 2.5);
+    ctx.fillRect(-4.5, 8.2, 9, 1.5);
+    // Berry layer + whipped cream + strawberry
+    ctx.fillStyle = '#f29aa8';
+    ctx.fillRect(-4.5, 0, 9, 3);
+    ctx.fillStyle = '#fffaf4';
+    ctx.beginPath();
+    ctx.arc(0, -4, 5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#d9485b';
+    ctx.beginPath();
+    ctx.arc(0, -7.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   ctx.restore();
@@ -830,16 +891,59 @@ function drawRoom() {
     ctx.fill();
   }
 
-  // Espresso Machine + Grinder + Steam
-  ctx.fillStyle = '#dcd2c6';
+  // Warm fairy string lights when Cozy Decor >= 1
+  if ((s.up.decor || 0) >= 1) {
+    ctx.strokeStyle = 'rgba(138, 89, 60, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(212, 4);
+    ctx.quadraticCurveTo(325, 16, 444, 4);
+    ctx.stroke();
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const fx = 212 + t * 232;
+      const fy = 4 + Math.sin(t * Math.PI) * 6;
+      const glow = 0.65 + 0.35 * Math.sin(s.time * 3 + i);
+      ctx.fillStyle = `rgba(255, 224, 130, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy + 2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Cozy sage curtains when Cozy Decor >= 2
+  if ((s.up.decor || 0) >= 2) {
+    ctx.fillStyle = '#7ea37d';
+    ctx.beginPath();
+    ctx.roundRect(444, 8, 14, 48, 3);
+    ctx.roundRect(554, 8, 14, 48, 3);
+    ctx.fill();
+  }
+
+  // A-frame menu sign when Cozy Decor >= 3
+  if ((s.up.decor || 0) >= 3) {
+    ctx.fillStyle = '#8a593c';
+    ctx.beginPath();
+    ctx.roundRect(24, 344, 24, 32, 3);
+    ctx.fill();
+    ctx.fillStyle = '#3b423d';
+    ctx.fillRect(27, 348, 18, 22);
+    ctx.fillStyle = '#fffaf2';
+    ctx.fillRect(30, 353, 12, 2);
+    ctx.fillRect(30, 358, 9, 2);
+  }
+
+  // Espresso Machine + Grinder + Steam (upgrades to brass dual-group with Espresso Pro >= 1)
+  const proMachine = (s.up.espresso || 0) >= 1;
+  ctx.fillStyle = proMachine ? '#e0b368' : '#dcd2c6';
   ctx.beginPath();
-  ctx.roundRect(28, 15, 34, 18, 4);
+  ctx.roundRect(28, 15, proMachine ? 38 : 34, 18, 4);
   ctx.fill();
   ctx.fillStyle = '#5a4940';
-  ctx.fillRect(32, 25, 26, 6);
+  ctx.fillRect(32, 25, proMachine ? 30 : 26, 6);
   ctx.fillStyle = '#6e5c52';
   ctx.beginPath();
-  ctx.roundRect(66, 19, 12, 14, 3);
+  ctx.roundRect(proMachine ? 69 : 66, 19, 12, 14, 3);
   ctx.fill();
   const machSteam = (s.time * 14) % 10;
   ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 * (1 - machSteam / 10)})`;
@@ -848,6 +952,21 @@ function drawRoom() {
   ctx.moveTo(45, 14 - machSteam);
   ctx.quadraticCurveTo(48, 10 - machSteam, 44, 6 - machSteam);
   ctx.stroke();
+
+  // Glass Cat Treat Jar on counter when Cat Treats >= 1
+  if ((s.up.treats || 0) >= 1) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.strokeStyle = '#9c6e4c';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(126, 19, 12, 13, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d98a54';
+    ctx.fillRect(128, 25, 8, 5);
+    ctx.fillStyle = '#c46c49';
+    ctx.fillRect(127, 17, 10, 3);
+  }
 
   // Tiered Pastry Cloche + POS Register
   ctx.fillStyle = '#e8dfd3';
@@ -1696,6 +1815,7 @@ function buildPanel() {
       `;
     }
   } else if (activeTab === 'menu') {
+    const extraPrice = (s.up.espresso || 0) * 2;
     for (const m of MENU) {
       const unlocked = s.menu.includes(m.id);
       const ok = !unlocked && s.coins >= m.cost;
@@ -1706,7 +1826,7 @@ function buildPanel() {
               <div class="card-icon" aria-hidden="true">${m.icon}</div>
               <div class="card-text">
                 <div class="card-title">${m.name}</div>
-                <div class="card-desc">Sells for 🪙 ${m.price} + tips</div>
+                <div class="card-desc">Sells for 🪙 ${m.price + extraPrice} + tips</div>
               </div>
             </div>
             ${unlocked
@@ -1723,6 +1843,7 @@ function buildPanel() {
     const ok = !full && s.coins >= cost;
     const nextName = full ? '' : CAT_NAMES[s.cats.length];
     const nextBreed = full ? null : CAT_BREEDS[s.cats.length % CAT_BREEDS.length];
+    const petCoinBonus = 3 + (s.up.treats || 0);
     html += `
       <div class="shop-card is-adopt${ok ? ' is-affordable' : ''}">
         <div class="card-row">
@@ -1738,7 +1859,7 @@ function buildPanel() {
           </button>
         </div>
       </div>
-      <div class="roster-heading">Your Cats (${s.cats.length}/${MAX_CATS}) · 10 ♥ = +3 🪙</div>
+      <div class="roster-heading">Your Cats (${s.cats.length}/${MAX_CATS}) · 10 ♥ = +${petCoinBonus} 🪙</div>
     `;
 
     for (const c of s.cats) {

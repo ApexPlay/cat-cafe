@@ -48,4 +48,13 @@ s.up.barista = 5;
 for (let i = 0; i < 300; i++) tick(s, 0.1);
 assert.ok(s.served > 0 && s.lost === 0);
 
+// new upgrades and menu items work deterministically
+s = newGame(4);
+s.coins = 5000;
+assert.ok(buy(s, 'decor') && buy(s, 'treats') && buy(s, 'espresso'));
+assert.ok(buyMenu(s, 'boba') && buyMenu(s, 'parfait'));
+s.cats[0].mood = 10;
+pet(s, s.cats[0].id);
+assert.equal(s.cats[0].mood, 25); // +12 base + 3 from treats Lv.1
+
 console.log('sim tests passed');
