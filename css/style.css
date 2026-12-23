@@ -929,3 +929,44 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .tab-badge:not(.hidden) { animation: none; }
 }
+
+/* Home screen */
+.home-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #fff3dc, #f0d9b8 70%);
+}
+.home-screen.hidden { display: none; }
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 44px;
+  text-align: center;
+  color: var(--ink);
+}
+.home-card h1 { margin: 0; font-size: 2.6rem; }
+.home-cat { font-size: 4rem; animation: home-bob 2.4s ease-in-out infinite; }
+.home-sub { margin: 0; color: var(--muted); font-weight: 700; letter-spacing: 0.06em; }
+.home-stats { margin: 4px 0 8px; color: var(--gold-ink); font-weight: 700; }
+.home-keys { margin: 10px 0 0; color: var(--muted); font-size: 0.8rem; }
+.home-card .primary-btn, .home-card .ghost-btn, .pause-card .ghost-btn { min-width: 160px; }
+@keyframes home-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .home-cat { animation: none; } }
+
+.ghost-btn {
+  padding: 8px 18px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ghost-btn:hover { background: rgba(201, 109, 75, 0.12); }

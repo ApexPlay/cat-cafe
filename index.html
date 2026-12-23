@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <div class="app-shell">
@@ -79,6 +79,7 @@
                 <h2 id="pause-title">Cafe Paused</h2>
                 <p>Your cats and guests are taking a quick catnap.</p>
                 <button id="btn-resume" type="button" class="primary-btn">Resume Service</button>
+                <button id="btn-home" type="button" class="ghost-btn">Main menu</button>
               </div>
             </div>
           </div>
@@ -134,6 +135,17 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <div id="home-screen" class="home-screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
+    <div class="home-card">
+      <div class="home-cat" aria-hidden="true">🐱</div>
+      <h1 id="home-title">Cat Cafe</h1>
+      <p class="home-sub">Cozy Corner</p>
+      <p id="home-stats" class="home-stats"></p>
+      <button id="btn-play" type="button" class="primary-btn">Play</button>
+      <button id="btn-home-new" type="button" class="ghost-btn">New Cafe</button>
+      <p class="home-keys">Keys: 1–8 serve · Space pause · M audio</p>
+    </div>
+  </div>
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

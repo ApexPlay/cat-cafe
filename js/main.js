@@ -33,6 +33,7 @@ const GUEST_PALETTES = [
 const UPGRADE_META = {
   tables: { icon: '🪑', delta: n => `${4 + n} → ${5 + n} tables` },
   chairs: { icon: '🛋️', delta: n => `${22 + n * 5}s → ${27 + n * 5}s patience` },
+  server: { icon: '🧑‍🍳', delta: n => (n === 0 ? 'Waiter delivers orders & +1 🪙 tips' : `Faster walking, +${n} → +${n + 1} 🪙 per order`) },
   barista: { icon: '👩‍🍳', delta: n => (n === 0 ? 'Auto-serves every 6s' : `Every ${7 - n}s → ${6 - n}s`) },
   toys: { icon: '🧶', delta: n => `Mood lasts ${Math.round(15 * (n + 1))}% longer` },
   decor: { icon: '🪴', delta: n => `+${(n + 1) * 10}% tip aura & faster guests` },
@@ -78,6 +79,10 @@ const badgeCats = document.getElementById('badge-cats');
 let activeTab = 'upgrades';
 let drawerOpen = false;
 let paused = false;
+const homeScreen = document.getElementById('home-screen');
+const btnPlay = document.getElementById('btn-play');
+const btnHomeNew = document.getElementById('btn-home-new');
+const btnHome = document.getElementById('btn-home');
 let hoverTarget = null;
 let previewNextTable = false;
 let panelSig = '';
@@ -104,7 +109,7 @@ if (!s || !Array.isArray(s.cats)) {
   s = newGame(Date.now() % 100000 || 1);
   hadExistingSave = false;
 }
-s.up = { tables: 0, chairs: 0, barista: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
+s.up = { tables: 0, chairs: 0, barista: 0, server: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
 
 let meta = { savedAt: Date.now(), didServe: false, didPet: false };
 try {
@@ -189,11 +194,11 @@ function addUiFx(x, y, text, color = '#5c915b', big = false) {
   uiFx.push({ x, y, text, color, big, age: 0 });
 }
 
-function launchDrink(tableIdx, itemId, fromBarista) {
+function launchDrink(tableIdx, itemId, fromBarista, waiter = null) {
   const [tx, ty] = TABLE_SPOTS[tableIdx];
-  const sx = fromBarista ? 112 : 96;
-  const sy = 52;
-  if (fromBarista) baristaWave = 0.7;
+  const sx = waiter ? waiter.x : fromBarista ? 112 : 96;
+  const sy = waiter ? waiter.y - 14 : 52;
+  if (fromBarista && !waiter) baristaWave = 0.7;
   flyingDrinks.push({
     sx,
     sy,
@@ -250,6 +255,26 @@ function setPaused(next) {
   pauseOverlay.classList.toggle('hidden', !paused);
 }
 btnPause.addEventListener('click', () => setPaused(!paused));
+
+// Home screen: the game waits here until the player presses Play
+function showHome() {
+  setPaused(false);
+  paused = true;
+  btnPlay.textContent = s.served > 0 || s.coins > 20 ? 'Continue' : 'Play';
+  document.getElementById('home-stats').textContent = s.served > 0
+    ? `${s.served} served · ${s.cats.length} ${s.cats.length === 1 ? 'cat' : 'cats'} · ${Math.floor(s.coins)} coins`
+    : 'Your cozy corner is waiting.';
+  homeScreen.classList.remove('hidden');
+  btnPlay.focus();
+}
+function hideHome() {
+  homeScreen.classList.add('hidden');
+  setPaused(false);
+}
+btnPlay.addEventListener('click', hideHome);
+btnHomeNew.addEventListener('click', openResetModal);
+btnHome.addEventListener('click', showHome);
+
 btnResume.addEventListener('click', () => setPaused(false));
 
 btnDismissCatchup.addEventListener('click', () => {
@@ -285,6 +310,7 @@ btnConfirmReset.addEventListener('click', () => {
   updateHUD();
   buildPanel();
   closeResetModal();
+  hideHome();
 });
 
 // Pointer interaction on Canvas
@@ -1055,6 +1081,53 @@ function drawOrderOverlay(i, c) {
   }
 }
 
+function drawWaiter(w) {
+  const moving = Math.hypot(w.x - 150, w.y - 80) > 2 && s.customers.some(c => c.id === w.target);
+  const bob = moving ? Math.abs(Math.sin(s.time * 11)) * 2.2 : Math.sin(s.time * 3) * 0.8;
+  const x = w.x, y = w.y - bob;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = CAST_SHADOW;
+  ctx.beginPath();
+  ctx.ellipse(x - 3, w.y + 9, 11, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = washGrad(x, y - 12, 18, '#e59a7b', '#c96d4b');
+  ctx.beginPath();
+  ctx.roundRect(x - 8, y - 12, 16, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff6e3';
+  ctx.beginPath();
+  ctx.roundRect(x - 5, y - 6, 10, 11, 3);
+  ctx.fill();
+  ctx.fillStyle = '#e8b896';
+  ctx.beginPath();
+  ctx.arc(x, y - 19, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#593d2b';
+  ctx.beginPath();
+  ctx.arc(x, y - 22, 7, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  const dir = w.dir || 1;
+  ctx.beginPath();
+  ctx.arc(x + dir * 2.5 - 2, y - 19, 0.9, 0, Math.PI * 2);
+  ctx.arc(x + dir * 2.5 + 2, y - 19, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+  if (moving) {
+    ctx.fillStyle = '#f2e6d4';
+    ctx.beginPath();
+    ctx.ellipse(x + dir * 11, y - 8, 8, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawCat(c, isBoosting) {
   const b = getBreed(c);
   const v = getCatVisual(c);
@@ -1385,6 +1458,7 @@ function render() {
   for (const cat of s.cats) {
     drawables.push({ y: cat.y, fn: () => drawCat(cat, boostingCats.has(cat.id)) });
   }
+  if (s.up.server > 0 && s.waiter) drawables.push({ y: s.waiter.y, fn: () => drawWaiter(s.waiter) });
   drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
 
   // Subtle ~3.2% watercolor paper grain across the painted scene (before crisp UI overlays)
@@ -1686,6 +1760,8 @@ setDrawerOpen(false, 'upgrades');
 buildPanel();
 
 let last = performance.now();
+showHome();
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -1702,7 +1778,7 @@ function frame(now) {
 
     for (const c of s.customers) {
       if (c.state === 'eating' && prevWaiting.has(c.id)) {
-        launchDrink(c.table, c.item, true);
+        launchDrink(c.table, c.item, true, c.by === 'waiter' ? s.waiter : null);
         playServe();
       }
     }

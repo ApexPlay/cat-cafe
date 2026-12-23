@@ -48,6 +48,12 @@ s.up.barista = 5;
 for (let i = 0; i < 300; i++) tick(s, 0.1);
 assert.ok(s.served > 0 && s.lost === 0);
 
+// server (waiter) walks orders to tables on its own
+s = newGame(5);
+s.up.server = 3;
+for (let i = 0; i < 300; i++) tick(s, 0.1);
+assert.ok(s.served > 0 && s.waiter && s.coins > 20);
+
 // new upgrades and menu items work deterministically
 s = newGame(4);
 s.coins = 5000;

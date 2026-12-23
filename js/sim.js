@@ -19,11 +19,13 @@ export const TABLE_SPOTS = [
 ];
 export const EAT_TIME = 5;
 export const PET_REACH = 90;
+export const WAITER_HOME = [150, 80];
 
 export const UPGRADES = {
   tables: { name: 'More tables', max: 4, cost: n => 60 + n * 70, desc: 'Seat more customers' },
   chairs: { name: 'Comfy chairs', max: 5, cost: n => 50 + n * 60, desc: 'Customers wait longer' },
   barista: { name: 'Barista', max: 5, cost: n => 100 + n * 100, desc: 'Serves orders for you' },
+  server: { name: 'Server', max: 5, cost: n => 80 + n * 90, desc: 'A waiter walks orders to tables & earns tips' },
   toys: { name: 'Cat toys', max: 5, cost: n => 40 + n * 50, desc: 'Cats stay happy longer' },
   decor: { name: 'Cozy decor', max: 5, cost: n => 70 + n * 80, desc: 'Guests arrive faster & tip more' },
   treats: { name: 'Cat treats', max: 5, cost: n => 65 + n * 75, desc: 'Bigger mood & affection bonuses' },
@@ -41,7 +43,7 @@ export function rng(state) {
 export function newGame(seed = 1) {
   const s = {
     seed, time: 0, coins: 20, rep: 0, served: 0, lost: 0, nextId: 1,
-    up: { tables: 0, chairs: 0, barista: 0, toys: 0, decor: 0, treats: 0, espresso: 0 },
+    up: { tables: 0, chairs: 0, barista: 0, server: 0, toys: 0, decor: 0, treats: 0, espresso: 0 },
     menu: ['coffee'], customers: [], cats: [], fx: [], spawn: 3, baristaClock: 0,
   };
   addCat(s);
@@ -175,6 +177,30 @@ export function tick(s, dt) {
     if (s.baristaClock >= every) {
       const w = s.customers.filter(c => c.state === 'waiting').sort((a, b) => a.patience - b.patience)[0];
       if (w) { serve(s, w.id); s.baristaClock = 0; } else s.baristaClock = every;
+    }
+  }
+
+  // server (waiter) walks to the longest-waiting guest, serves them and earns a small tip
+  if (s.up.server > 0) {
+    const w = s.waiter || (s.waiter = { x: WAITER_HOME[0], y: WAITER_HOME[1], target: 0 });
+    let t = s.customers.find(c => c.id === w.target && c.state === 'waiting');
+    if (!t) {
+      t = s.customers.filter(c => c.state === 'waiting').sort((a, b) => a.patience - b.patience)[0];
+      w.target = t ? t.id : 0;
+    }
+    const [gx, gy] = t ? [TABLE_SPOTS[t.table][0] + 34, TABLE_SPOTS[t.table][1] + 6] : WAITER_HOME;
+    const d = Math.hypot(gx - w.x, gy - w.y);
+    const step = (60 + s.up.server * 18) * dt;
+    if (d > 1) {
+      w.x += (gx - w.x) / d * Math.min(step, d);
+      w.y += (gy - w.y) / d * Math.min(step, d);
+      w.dir = gx >= w.x ? 1 : -1;
+    }
+    if (t && d <= 4 && serve(s, t.id)) {
+      t.by = 'waiter';
+      s.coins += s.up.server;
+      say(s, w.x, w.y - 30, '+' + s.up.server);
+      w.target = 0;
     }
   }
 
