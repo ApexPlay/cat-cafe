@@ -987,12 +987,22 @@ function drawTable(i, c) {
   // Warm chestnut tabletop rim & top with 1.8px espresso ink outline + sunlit wash
   const ty = y - 10;
   // Table shapes vary by seat: oval, rounded rectangle, small round
-  const shape = ['oval', 'rect', 'round'][[0, 1, 2, 1, 0, 2, 1, 0][i % 8]];
-  const tw = shape === 'round' ? 26 : 34;
+  const shape = ['oval', 'rect', 'round', 'hex', 'square', 'round', 'hex', 'rect'][i % 8];
+  const tw = shape === 'round' ? 26 : shape === 'square' ? 28 : 34;
   const th = shape === 'round' ? 14 : 15;
   const topPath = (off, h) => {
     ctx.beginPath();
-    if (shape === 'rect') ctx.roundRect(x - tw, ty + off - h + 1, tw * 2, h * 2 - 2, 9);
+    if (shape === 'hex') {
+      const hh = h - 0.5;
+      ctx.moveTo(x - tw, ty + off);
+      ctx.lineTo(x - tw * 0.55, ty + off - hh);
+      ctx.lineTo(x + tw * 0.55, ty + off - hh);
+      ctx.lineTo(x + tw, ty + off);
+      ctx.lineTo(x + tw * 0.55, ty + off + hh);
+      ctx.lineTo(x - tw * 0.55, ty + off + hh);
+      ctx.closePath();
+    } else if (shape === 'square') ctx.roundRect(x - tw, ty + off - h + 1, tw * 2, h * 2 - 2, 4);
+    else if (shape === 'rect') ctx.roundRect(x - tw, ty + off - h + 1, tw * 2, h * 2 - 2, 9);
     else ctx.ellipse(x, ty + off, tw, h + (off ? 0.5 : 0), 0, 0, Math.PI * 2);
   };
   ctx.fillStyle = washGrad(x, ty - 12.5, 31, '#946346', '#7c4f36');
