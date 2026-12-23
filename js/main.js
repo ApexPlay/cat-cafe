@@ -711,7 +711,7 @@ function drawTipAuras() {
       }
     }
   }
-  tipReadout.textContent = maxPct > 0 ? `Active Tip Boost: +${maxPct}%` : 'Tip boost: +0%';
+  tipReadout.textContent = maxPct > 0 ? `Tip +${maxPct}%` : 'Tip +0%';
   return boostingCats;
 }
 
@@ -947,8 +947,8 @@ function drawTable(i, c) {
   ctx.fill();
 
   if (!c) {
-    ctx.fillStyle = 'rgba(110, 80, 58, 0.45)';
-    ctx.font = 'bold 9px system-ui';
+    ctx.fillStyle = 'rgba(74, 53, 42, 0.85)';
+    ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(i + 1), x, ty);
@@ -999,6 +999,12 @@ function drawOrderOverlay(i, c) {
     const by = y - 75 + Math.sin(s.time * 3 + c.id) * 1.4;
 
     ctx.save();
+    if (f < 0.5) {
+      const pulse = 1 + Math.sin(s.time * (f < 0.25 ? 10 : 5)) * (f < 0.25 ? 0.06 : 0.035);
+      ctx.translate(bx, by);
+      ctx.scale(pulse, pulse);
+      ctx.translate(-bx, -by);
+    }
     ctx.shadowColor = 'rgba(60, 38, 27, 0.16)';
     ctx.shadowBlur = hovered ? 10 : 5;
     ctx.fillStyle = hovered ? '#fff6e3' : '#ffffff';
@@ -1008,7 +1014,8 @@ function drawOrderOverlay(i, c) {
     ctx.roundRect(bx - 24, by - 18, 48, 35, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
 
     ctx.fillStyle = hovered ? '#fff6e3' : '#ffffff';
     ctx.beginPath();
@@ -1027,6 +1034,7 @@ function drawOrderOverlay(i, c) {
     ctx.beginPath();
     ctx.roundRect(bx - 18, by + 9.5, Math.max(2, 36 * f), 4.5, 2);
     ctx.fill();
+    ctx.restore();
   } else if (c.state === 'eating') {
     const bonus = catBonus(s, c.table);
     if (bonus > 0) {

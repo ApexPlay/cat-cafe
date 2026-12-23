@@ -646,6 +646,23 @@ function drawCounter(g, up) {
 }
 
 function drawLoungeProps(g, up) {
+  // Soft seating-area runners under each table row to warm the open floor
+  for (const [ry, a, b] of [[128, '#e6c9a4', '#d9b68c'], [248, '#dfc7a8', '#cfae86']]) {
+    g.fillStyle = washGrad(g, 62, ry, 74, a, b);
+    g.globalAlpha = 0.55;
+    g.beginPath();
+    g.roundRect(62, ry, 536, 74, 22);
+    g.fill();
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(145, 102, 68, 0.22)';
+    g.lineWidth = 1.2;
+    g.setLineDash([5, 4]);
+    g.beginPath();
+    g.roundRect(68, ry + 6, 524, 62, 17);
+    g.stroke();
+    g.setLineDash([]);
+  }
+
   // Woven rug — flat background surface: soft painted watercolor wash, NO heavy dark INK outline
   g.fillStyle = washGrad(g, 156, 330, 70, '#ebd5b7', '#dfc19c');
   g.beginPath();
@@ -826,7 +843,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v1',
+    'inkwash-v2',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,

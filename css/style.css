@@ -917,3 +917,15 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Glow and bounce on shop tabs when something is affordable */
+.tab-badge:not(.hidden) {
+  animation: badge-glow 1.8s ease-in-out infinite;
+}
+@keyframes badge-glow {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 149, 42, 0); }
+  50% { transform: scale(1.12); box-shadow: 0 0 8px 3px rgba(217, 149, 42, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-badge:not(.hidden) { animation: none; }
+}
