@@ -92,6 +92,14 @@ const catVisuals = new Map();
 const flyingDrinks = [];
 const tapRipples = [];
 const uiFx = [];
+const hearts = [];
+function burstHearts(x, y) {
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.42;
+    const sp = 34 + (i % 3) * 12;
+    hearts.push({ x: x + (i - 2.5) * 3, y: y - 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 9 + (i % 3) * 3, age: -i * 0.05, life: 1.1 });
+  }
+}
 
 // Load game state & meta
 let s = null;
@@ -300,6 +308,7 @@ btnConfirmReset.addEventListener('click', () => {
   flyingDrinks.length = 0;
   tapRipples.length = 0;
   uiFx.length = 0;
+  hearts.length = 0;
   baristaWave = 0;
   catchupBanner.classList.add('hidden');
   setPaused(false);
@@ -361,6 +370,7 @@ function handlePet(catObj) {
   v.squish = 1;
   v.showRing = 2.0;
   addTapRipple(catObj.x, catObj.y, '#e05a7a');
+  burstHearts(catObj.x, catObj.y);
   if (s.coins > beforeCoins) {
     popCoins();
     playCoin();
@@ -1491,6 +1501,20 @@ function render() {
     drawDrinkIcon(d.item, x, y, 1.05);
   }
 
+  // Heart particles rising from petted cats
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const h of hearts) {
+    if (h.age < 0) continue;
+    const k = h.age / h.life;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - k * k);
+    ctx.fillStyle = '#e05a7a';
+    ctx.font = `${h.size * (0.7 + 0.5 * Math.min(1, k * 4))}px system-ui`;
+    ctx.fillText('♥', h.x + h.vx * h.age + Math.sin(h.age * 9 + h.size) * 3, h.y + h.vy * h.age - 10 * h.age * h.age * 8);
+    ctx.restore();
+  }
+
   // Simulation floating FX (hearts, payouts, lost guest)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1807,6 +1831,10 @@ function frame(now) {
     for (let i = tapRipples.length - 1; i >= 0; i--) {
       tapRipples[i].age += dt;
       if (tapRipples[i].age >= tapRipples[i].dur) tapRipples.splice(i, 1);
+    }
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      hearts[i].age += dt;
+      if (hearts[i].age >= hearts[i].life) hearts.splice(i, 1);
     }
     for (let i = uiFx.length - 1; i >= 0; i--) {
       uiFx[i].age += dt;
