@@ -986,19 +986,26 @@ function drawTable(i, c) {
 
   // Warm chestnut tabletop rim & top with 1.8px espresso ink outline + sunlit wash
   const ty = y - 10;
+  // Table shapes vary by seat: oval, rounded rectangle, small round
+  const shape = ['oval', 'rect', 'round'][[0, 1, 2, 1, 0, 2, 1, 0][i % 8]];
+  const tw = shape === 'round' ? 26 : 34;
+  const th = shape === 'round' ? 14 : 15;
+  const topPath = (off, h) => {
+    ctx.beginPath();
+    if (shape === 'rect') ctx.roundRect(x - tw, ty + off - h + 1, tw * 2, h * 2 - 2, 9);
+    else ctx.ellipse(x, ty + off, tw, h + (off ? 0.5 : 0), 0, 0, Math.PI * 2);
+  };
   ctx.fillStyle = washGrad(x, ty - 12.5, 31, '#946346', '#7c4f36');
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.ellipse(x, ty + 3, 34, 15.5, 0, 0, Math.PI * 2);
+  topPath(3, th);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = hovered
     ? washGrad(x, ty - 15, 30, '#c89473', '#ac7959')
     : washGrad(x, ty - 15, 30, '#b58262', '#9c6b4e');
-  ctx.beginPath();
-  ctx.ellipse(x, ty, 34, 15, 0, 0, Math.PI * 2);
+  topPath(0, th);
   ctx.fill();
   ctx.stroke();
 
@@ -1006,7 +1013,7 @@ function drawTable(i, c) {
   ctx.strokeStyle = 'rgba(255, 250, 238, 0.36)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(x - 4, ty - 2, 24, 9.5, 0, Math.PI * 1.05, Math.PI * 1.85);
+  ctx.ellipse(x - 4, ty - 2, tw - 10, 9.5, 0, Math.PI * 1.05, Math.PI * 1.85);
   ctx.stroke();
 
   // Delicate doily (soft translucent wash, NO harsh ink outline)
@@ -1019,12 +1026,12 @@ function drawTable(i, c) {
   ctx.strokeStyle = 'rgba(255, 244, 225, 0.4)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.ellipse(x, ty + 0.8, 32, 13.8, 0, Math.PI * 0.18, Math.PI * 0.62);
+  ctx.ellipse(x, ty + 0.8, tw - 2, 13.8, 0, Math.PI * 0.18, Math.PI * 0.62);
   ctx.stroke();
 
   if (!c) {
     // Tiny table prop, varied per table
-    const px = x + 18, py = ty - 1;
+    const px = x + tw - 16, py = ty - 1;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.2;
     const kind = i % 3;
