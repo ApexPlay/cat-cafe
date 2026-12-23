@@ -147,8 +147,12 @@ export function tick(s, dt) {
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
     if (d < 3) {
       if (c.pause <= 0) {
-        c.tx = 40 + rng(s) * (W - 80);
-        c.ty = 90 + rng(s) * (H - 140);
+        // pick a wander spot, preferring open floor away from the tables
+        for (let tries = 0; tries < 5; tries++) {
+          c.tx = 40 + rng(s) * (W - 80);
+          c.ty = 90 + rng(s) * (H - 140);
+          if (!TABLE_SPOTS.some(([x, y]) => Math.abs(c.tx - x) < 52 && Math.abs(c.ty - y) < 34)) break;
+        }
         c.pause = 1 + rng(s) * 4;
       }
     } else if (c.pause <= 0 || d > 3) {

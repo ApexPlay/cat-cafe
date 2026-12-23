@@ -1652,7 +1652,7 @@ function buildPanel() {
             <div class="card-main">
               <div class="card-icon" aria-hidden="true">${um.icon}</div>
               <div class="card-text">
-                <div class="card-title">${u.name}</div>
+                <div class="card-title">${u.name} <span class="lv-tag">Lv ${n}/${u.max}</span></div>
                 <div class="card-desc">${maxed ? 'Fully upgraded!' : um.delta(n)}</div>
               </div>
             </div>

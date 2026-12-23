@@ -467,7 +467,7 @@ body {
   right: 12px;
   bottom: 58px;
   z-index: 20;
-  width: min(336px, calc(100% - 24px));
+  width: min(292px, calc(100% - 24px));
   max-height: calc(100% - 72px);
   background: rgba(255, 250, 240, 0.97);
   backdrop-filter: blur(8px);
@@ -980,3 +980,11 @@ button:focus-visible {
   50% { box-shadow: 0 0 0 3px rgba(217, 149, 42, 0.45), var(--shadow-sm); }
 }
 @media (prefers-reduced-motion: reduce) { .shop-dock.has-affordable { animation: none; } }
+
+/* Upgrade cards: level tag, unaffordable cost, handcrafted scrollbar */
+.lv-tag { margin-left: 4px; font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+.buy-btn:disabled:not(.is-max) { color: #b8412f; }
+.drawer-body { scrollbar-width: thin; scrollbar-color: #c9a27e transparent; }
+.drawer-body::-webkit-scrollbar { width: 6px; }
+.drawer-body::-webkit-scrollbar-track { background: transparent; }
+.drawer-body::-webkit-scrollbar-thumb { background: #c9a27e; border-radius: 999px; }
