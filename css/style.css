@@ -994,3 +994,9 @@ button:focus-visible {
 
 .gain-tag { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--sage-soft); color: #366435; font-size: 0.64rem; font-weight: 800; }
 .shop-card .card-icon { font-size: 1.3rem; }
+
+.rec-tag { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #fff0cf; color: #8a5607; font-size: 0.62rem; font-weight: 800; }
+/* On wide screens keep the drawer low so tables 1-8 stay visible and clickable */
+@media (min-width: 700px) {
+  .shop-drawer { max-height: 38%; }
+}

@@ -1638,6 +1638,11 @@ function buildPanel() {
   let html = '';
 
   if (activeTab === 'upgrades') {
+    // cheapest unmaxed upgrade is the suggested next buy
+    let recKey = null;
+    for (const [k, u] of Object.entries(UPGRADES)) {
+      if (s.up[k] < u.max && (recKey === null || u.cost(s.up[k]) < UPGRADES[recKey].cost(s.up[recKey]))) recKey = k;
+    }
     for (const [k, u] of Object.entries(UPGRADES)) {
       const n = s.up[k];
       const maxed = n >= u.max;
@@ -1654,7 +1659,7 @@ function buildPanel() {
             <div class="card-main">
               <div class="card-icon" aria-hidden="true">${um.icon}</div>
               <div class="card-text">
-                <div class="card-title">${u.name} <span class="lv-tag">Lv ${n}/${u.max}</span></div>
+                <div class="card-title">${u.name} <span class="lv-tag">Lv ${n}/${u.max}</span>${k === recKey ? ' <span class="rec-tag">Best next buy</span>' : ''}</div>
                 <div class="card-desc">${maxed ? 'Fully upgraded!' : um.delta(n)}</div>
               </div>
             </div>
