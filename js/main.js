@@ -1138,6 +1138,10 @@ function drawWaiter(w) {
   const bob = moving ? Math.abs(Math.sin(s.time * 11)) * 2.2 : Math.sin(s.time * 3) * 0.8;
   const x = w.x, y = w.y - bob;
   ctx.save();
+  // draw at guest size, scaled up around the feet
+  ctx.translate(w.x, w.y + 9);
+  ctx.scale(1.45, 1.45);
+  ctx.translate(-w.x, -(w.y + 9));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = INK;
