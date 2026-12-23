@@ -763,6 +763,8 @@ function drawLoungeProps(g, up) {
   g.ellipse(414, 375, 10, 5.5, -0.15, Math.PI * 1.1, Math.PI * 1.9);
   g.stroke();
 
+  g.save();
+  g.translate(-9, -3);
   castEllipse(g, 434, 385, 13, 9, 0.2);
   g.fillStyle = washGrad(g, 438, 373, 18, '#f8bfcc', '#e290a3');
   g.strokeStyle = INK;
@@ -776,6 +778,7 @@ function drawLoungeProps(g, up) {
   g.beginPath();
   g.ellipse(436, 379.5, 8, 4.2, 0.2, Math.PI * 1.1, Math.PI * 1.9);
   g.stroke();
+  g.restore();
   g.restore();
 
   // A-frame menu sign when Cozy Decor >= 3
@@ -864,7 +867,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v3',
+    'inkwash-v4',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,

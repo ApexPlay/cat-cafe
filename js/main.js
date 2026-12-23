@@ -692,6 +692,18 @@ function drawRoom() {
   drawCachedRoom(ctx, W, H, s.up);
   drawRoomAtmosphere(ctx, s.time, s.up, s.baristaClock, baristaWave, drawDrinkIcon);
 
+  // Faint dashed placeholders where the next tables will go
+  ctx.save();
+  ctx.strokeStyle = 'rgba(145, 102, 68, 0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 4]);
+  for (let i = tableCount(s); i < TABLE_SPOTS.length; i++) {
+    ctx.beginPath();
+    ctx.ellipse(TABLE_SPOTS[i][0], TABLE_SPOTS[i][1] + 8, 30, 16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
   // Optional Blueprint preview when hovering "More tables"
   const count = tableCount(s);
   if (previewNextTable && count < TABLE_SPOTS.length) {
@@ -1028,11 +1040,18 @@ function drawTable(i, c) {
 function drawOrderOverlay(i, c) {
   if (!c) return;
   const [x, y] = TABLE_SPOTS[i];
-  ctx.fillStyle = 'rgba(74, 53, 42, 0.7)';
+  ctx.fillStyle = 'rgba(255, 246, 227, 0.92)';
+  ctx.strokeStyle = 'rgba(74, 53, 42, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x - 8, y + 19, 16, 12, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = INK;
   ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(i + 1), x, y + 25);
+  ctx.fillText(String(i + 1), x, y + 25.5);
   const hovered = hoverTarget && hoverTarget.type === 'customer' && hoverTarget.entity === c;
 
   if (c.state === 'waiting') {
@@ -1068,6 +1087,22 @@ function drawOrderOverlay(i, c) {
     ctx.fill();
 
     drawDrinkIcon(c.item, bx, by - 3, 1.0);
+    if (c.item === 'coffee' || c.item === 'tea' || c.item === 'latte') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(120, 100, 88, 0.55)';
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = 'round';
+      for (let w = 0; w < 2; w++) {
+        const ph = (s.time * 0.9 + w * 0.5 + c.id * 0.3) % 1;
+        ctx.globalAlpha = 0.7 * (1 - ph);
+        const sx = bx - 4 + w * 8 + Math.sin(ph * 6 + w) * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, by - 8 - ph * 7);
+        ctx.quadraticCurveTo(sx + 2, by - 11 - ph * 7, sx, by - 14 - ph * 7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     ctx.fillStyle = '#efe3d4';
     ctx.beginPath();
