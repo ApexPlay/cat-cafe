@@ -269,6 +269,9 @@ function setPaused(next) {
 btnPause.addEventListener('click', () => setPaused(!paused));
 
 // Home screen: the game waits here until the player presses Play
+// The version is the ?v= number this script was loaded with, so it never drifts from index.html
+document.getElementById('home-version').textContent = `Version ${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
+
 function showHome() {
   setPaused(false);
   paused = true;

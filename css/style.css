@@ -1028,3 +1028,5 @@ button:focus-visible {
   z-index: 60;
 }
 .has-tip:hover::after, .has-tip:focus-visible::after { opacity: 1; transform: translateY(0); }
+
+.home-version { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; opacity: 0.8; }
