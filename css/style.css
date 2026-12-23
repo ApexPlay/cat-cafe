@@ -972,3 +972,11 @@ button:focus-visible {
   cursor: pointer;
 }
 .ghost-btn:hover { background: rgba(201, 109, 75, 0.12); }
+
+/* Warm pulse on the shop dock when something is affordable */
+.shop-dock.has-affordable { animation: dock-pulse 2.4s ease-in-out infinite; }
+@keyframes dock-pulse {
+  0%, 100% { box-shadow: var(--shadow-sm); }
+  50% { box-shadow: 0 0 0 3px rgba(217, 149, 42, 0.45), var(--shadow-sm); }
+}
+@media (prefers-reduced-motion: reduce) { .shop-dock.has-affordable { animation: none; } }

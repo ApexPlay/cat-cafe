@@ -1026,6 +1026,11 @@ function drawTable(i, c) {
 function drawOrderOverlay(i, c) {
   if (!c) return;
   const [x, y] = TABLE_SPOTS[i];
+  ctx.fillStyle = 'rgba(74, 53, 42, 0.7)';
+  ctx.font = 'bold 10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(i + 1), x, y + 25);
   const hovered = hoverTarget && hoverTarget.type === 'customer' && hoverTarget.entity === c;
 
   if (c.state === 'waiting') {
@@ -1580,6 +1585,7 @@ function updateTabBadges() {
   badgeMenu.classList.toggle('hidden', menuAvail === 0);
 
   badgeCats.classList.toggle('hidden', !canAdopt);
+  document.querySelector('.shop-dock').classList.toggle('has-affordable', upAvail + menuAvail > 0 || canAdopt);
 }
 
 const DRAWER_TITLES = {

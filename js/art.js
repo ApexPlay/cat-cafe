@@ -646,6 +646,24 @@ function drawCounter(g, up) {
 }
 
 function drawLoungeProps(g, up) {
+  // Mochi's play spot between the rows: small cushion and a toy mouse
+  castEllipse(g, 318, 273, 15, 8, 0.1);
+  g.fillStyle = washGrad(g, 322, 262, 18, '#cfe0c0', '#9fbf8e');
+  g.strokeStyle = INK;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(322, 270, 15, 9, 0.1, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#c9c2bb';
+  g.beginPath();
+  g.ellipse(332, 268, 5, 3.4, -0.3, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(327, 270);
+  g.quadraticCurveTo(318, 276, 312, 272);
+  g.stroke();
   // Soft seating-area runners under each table row to warm the open floor
   for (const [ry, a, b] of [[128, '#e6c9a4', '#d9b68c'], [248, '#dfc7a8', '#cfae86']]) {
     g.fillStyle = washGrad(g, 62, ry, 74, a, b);
@@ -729,6 +747,8 @@ function drawLoungeProps(g, up) {
   g.fill();
 
   // Plush floor cushions (soft honey & blush watercolor washes + 1.5px ink + down-left cast shadow)
+  g.save();
+  g.translate(-32, -6);
   castEllipse(g, 412, 381, 16, 11, -0.15);
   g.fillStyle = washGrad(g, 416, 367, 22, '#f3cfa0', '#d9a772');
   g.strokeStyle = INK;
@@ -756,6 +776,7 @@ function drawLoungeProps(g, up) {
   g.beginPath();
   g.ellipse(436, 379.5, 8, 4.2, 0.2, Math.PI * 1.1, Math.PI * 1.9);
   g.stroke();
+  g.restore();
 
   // A-frame menu sign when Cozy Decor >= 3
   if ((up.decor || 0) >= 3) {
@@ -843,7 +864,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v2',
+    'inkwash-v3',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
