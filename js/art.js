@@ -700,7 +700,10 @@ function drawLoungeProps(g, up) {
     g.stroke();
   }
   inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
-  // Cat bed: round basket with a pillow and a folded blanket
+  // Two cat beds: one on the lounge floor, one by the window
+  for (const [bx, by] of [[0, 0], [15, -280]]) {
+    g.save();
+    g.translate(bx, by);
   castEllipse(g, 438, 390, 27, 8, 0.1);
   g.strokeStyle = INK;
   g.lineWidth = 1.5;
@@ -745,6 +748,8 @@ function drawLoungeProps(g, up) {
     g.moveTo(443 + k * 4, 376 + k * 1.5);
     g.lineTo(442 + k * 4, 387 + k * 0.5);
     g.stroke();
+  }
+    g.restore();
   }
   // Mochi's play spot between the rows: small cushion and a toy mouse
   castEllipse(g, 318, 273, 15, 8, 0.1);
@@ -967,7 +972,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v7',
+    'inkwash-v8',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,

@@ -1260,9 +1260,9 @@ function drawCat(c, isBoosting) {
   const breath = (loafing || c.mood < 25) ? Math.sin(s.time * 2.5 + c.id) * 0.035 : 0;
   const sx = 1 + v.squish * 0.16 + breath * 0.6;
   const sy = 1 - v.squish * 0.14 - breath;
-  const blinking = (c.spot === 'bed' && dist <= 3) || ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
+  const blinking = (!!c.spot && c.spot.startsWith('bed') && dist <= 3) || ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
   // Resting pose: 0 loaf, 1 curled ball, 2 belly-up stretch (by cat id + mood)
-  const sleeping = c.spot === 'bed' && !walking;
+  const sleeping = !!c.spot && c.spot.startsWith('bed') && !walking;
   const pose = sleeping ? 1 : loafing && !c.spot ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
   const earTwitch = (((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0) + v.squish * 3;
 
