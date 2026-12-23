@@ -1196,7 +1196,9 @@ function drawCat(c, isBoosting) {
   const sx = 1 + v.squish * 0.16 + breath * 0.6;
   const sy = 1 - v.squish * 0.14 - breath;
   const blinking = ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
-  const earTwitch = ((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0;
+  // Resting pose: 0 loaf, 1 curled ball, 2 belly-up stretch (by cat id + mood)
+  const pose = loafing ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
+  const earTwitch = (((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0) + v.squish * 3;
 
   ctx.save();
   ctx.translate(c.x, c.y - bob + (loafing ? 2 : 0));
@@ -1232,9 +1234,13 @@ function drawCat(c, isBoosting) {
   const wagSpeed = c.mood > 60 ? 5.5 : 2.2;
   const tailCol = b.pattern === 'siamese' ? b.accent : b.body;
   ctx.beginPath();
-  if (loafing) {
+  const flick = ((s.time * 0.9 + c.id * 1.7) % 6) > 5.6 ? Math.sin(s.time * 30) * 2.5 : 0;
+  if (loafing && pose === 1) {
+    ctx.moveTo(-12, 8);
+    ctx.quadraticCurveTo(-8, 17, 6, 15 + flick * 0.4);
+  } else if (loafing) {
     ctx.moveTo(-13, 6);
-    ctx.quadraticCurveTo(-20, 10, -14, 13 + Math.sin(s.time * wagSpeed + c.id) * 1.5);
+    ctx.quadraticCurveTo(-20, 10 + flick * 0.5, -14 + flick * 0.3, 13 + Math.sin(s.time * wagSpeed + c.id) * 1.5 + flick);
   } else {
     ctx.moveTo(-13, 2);
     ctx.quadraticCurveTo(-24, -4 + Math.sin(s.time * wagSpeed + c.id) * 5, -20, -15);
@@ -1265,8 +1271,8 @@ function drawCat(c, isBoosting) {
 
   // Body with top-to-bottom watercolor coat shading + crisp 1.6px INK outline
   const bodyY = loafing ? 6 : 4;
-  const bodyRx = loafing ? 16.5 : 15;
-  const bodyRy = loafing ? 9.5 : 10.5;
+  const bodyRx = loafing ? (pose === 1 ? 14 : pose === 2 ? 18 : 16.5) : 15;
+  const bodyRy = loafing ? (pose === 1 ? 11.5 : pose === 2 ? 7.5 : 9.5) : 10.5;
   ctx.fillStyle = b.body;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6;
@@ -1317,6 +1323,19 @@ function drawCat(c, isBoosting) {
   ctx.ellipse(0, bodyY, bodyRx, bodyRy, 0, 0, Math.PI * 2);
   ctx.stroke();
 
+  // Belly-up stretch: little paws in the air
+  if (loafing && pose === 2) {
+    ctx.fillStyle = b.pattern === 'tuxedo' ? '#f7f3ee' : b.body;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    for (const px of [-6, 3]) {
+      ctx.beginPath();
+      ctx.ellipse(px, 0 + Math.sin(s.time * 2 + c.id) * 0.6, 2.6, 3.4, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   // Collar + tiny gold bell
   ctx.strokeStyle = b.collar;
   ctx.lineWidth = 2.2;
@@ -1332,7 +1351,7 @@ function drawCat(c, isBoosting) {
   ctx.stroke();
 
   // Head with gentle watercolor coat wash + crisp 1.6px INK outline
-  const hy = loafing ? -4 : -6;
+  const hy = loafing ? (pose === 1 ? -1 : pose === 2 ? -2 : -4) : -6;
   ctx.fillStyle = b.body;
   ctx.beginPath();
   ctx.arc(10, hy, 9.2, 0, Math.PI * 2);
