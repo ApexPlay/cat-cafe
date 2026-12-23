@@ -701,7 +701,7 @@ function drawLoungeProps(g, up) {
   }
   inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
   // Two cat beds: one on the lounge floor, one by the window
-  for (const [bx, by] of [[0, 0], [15, -280]]) {
+  for (const [bx, by, bl1, bl2] of [[0, 0, '#b9d3a6', '#8fb07c'], [15, -280, '#bcd2e8', '#88a8c8']]) {
     g.save();
     g.translate(bx, by);
   castEllipse(g, 438, 390, 27, 8, 0.1);
@@ -732,7 +732,7 @@ function drawLoungeProps(g, up) {
   // Blanket (sage, striped) draped over the right side
   g.strokeStyle = INK;
   g.lineWidth = 1.4;
-  g.fillStyle = washGrad(g, 440, 376, 12, '#b9d3a6', '#8fb07c');
+  g.fillStyle = washGrad(g, 440, 376, 12, bl1, bl2);
   g.beginPath();
   g.moveTo(440, 377);
   g.quadraticCurveTo(452, 373, 459, 380);
@@ -972,7 +972,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v8',
+    'inkwash-v9',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
