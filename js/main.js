@@ -28,6 +28,10 @@ const GUEST_PALETTES = [
   { hair: '#b86f38', shirt: '#5b7699', skin: '#f7d4b6', style: 'bun', accessory: 'none' },
   { hair: '#8f8782', shirt: '#8f6b99', skin: '#ebc09b', style: 'puff', accessory: 'scarf' },
   { hair: '#593d2b', shirt: '#d49a42', skin: '#c68d63', style: 'part', accessory: 'glasses' },
+  { hair: '#6a4a2a', shirt: '#d9a93c', skin: '#f0c19a', style: 'wavy', accessory: 'none' },
+  { hair: '#2f2a30', shirt: '#9bb89a', skin: '#d9a77d', style: 'bun', accessory: 'glasses' },
+  { hair: '#a8643a', shirt: '#7d98b3', skin: '#f5ccaa', style: 'wavy', accessory: 'scarf', scarf: '#f3e8cf' },
+  { hair: '#3a2a22', shirt: '#d9a93c', skin: '#b9825a', style: 'crop', accessory: 'beanie' },
 ];
 
 const UPGRADE_META = {
@@ -770,6 +774,9 @@ function drawGuestCharacter(x, y, c, isCharmed) {
   const f = c.state === 'waiting' ? Math.max(0, c.patience) / patienceMax(s) : 1;
   const urgent = c.state === 'waiting' && f < 0.25;
   const happy = c.state === 'eating' || isCharmed;
+  const tms = performance.now();
+  if (c.state === 'eating') y += Math.max(0, Math.sin(tms / 450 + c.id)) * -1.6; // sip bob
+  const look = f < 0.5 && !urgent ? Math.sin(tms / 700 + c.id) * 1.4 : 0; // glancing around
 
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -805,7 +812,7 @@ function drawGuestCharacter(x, y, c, isCharmed) {
 
   // Optional cozy scarf
   if (p.accessory === 'scarf') {
-    ctx.fillStyle = washGrad(x, y - 27, 6, '#ec947a', '#ca674c');
+    ctx.fillStyle = washGrad(x, y - 27, 6, p.scarf || '#ec947a', p.scarf ? shadeHex(p.scarf, -22) : '#ca674c');
     ctx.beginPath();
     ctx.roundRect(x - 10, y - 27, 20, 6, 3);
     ctx.fill();
@@ -827,6 +834,12 @@ function drawGuestCharacter(x, y, c, isCharmed) {
   ctx.arc(x, y - 37, 11.2, Math.PI * 0.92, Math.PI * 0.08);
   ctx.fill();
   ctx.stroke();
+  if (p.style === 'wavy') {
+    ctx.beginPath();
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) ctx.arc(x + sx * 10.2, y - 36 + k * 3.8, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   if (p.style === 'bob') {
     ctx.fillRect(x - 11.2, y - 37, 3.2, 11);
     ctx.fillRect(x + 8, y - 37, 3.2, 11);
@@ -886,19 +899,22 @@ function drawGuestCharacter(x, y, c, isCharmed) {
     ctx.arc(x + 4, y - 32.5, 1.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x, y - 28.5, 1.6, 0, Math.PI * 2);
+    ctx.arc(x, y - 27.5, 2.4, 1.2 * Math.PI, 1.8 * Math.PI);
     ctx.stroke();
     ctx.fillStyle = '#89cbe3';
     ctx.beginPath();
-    ctx.arc(x + 11, y - 39, 2, 0, Math.PI * 2);
+    ctx.moveTo(x + 11, y - 42);
+    ctx.quadraticCurveTo(x + 14, y - 38, x + 11, y - 36);
+    ctx.quadraticCurveTo(x + 8, y - 38, x + 11, y - 42);
     ctx.fill();
   } else {
     ctx.beginPath();
-    ctx.arc(x - 4, y - 33, 1.4, 0, Math.PI * 2);
-    ctx.arc(x + 4, y - 33, 1.4, 0, Math.PI * 2);
+    ctx.arc(x - 4 + look, y - 33, 1.4, 0, Math.PI * 2);
+    ctx.arc(x + 4 + look, y - 33, 1.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x, y - 30.5, 2, 0.2 * Math.PI, 0.8 * Math.PI);
+    if (f < 0.5) { ctx.moveTo(x - 2, y - 29.8); ctx.lineTo(x + 2, y - 29.8); }
+    else ctx.arc(x, y - 30.5, 2, 0.2 * Math.PI, 0.8 * Math.PI);
     ctx.stroke();
   }
 
