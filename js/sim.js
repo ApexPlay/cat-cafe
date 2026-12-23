@@ -19,6 +19,8 @@ export const TABLE_SPOTS = [
 ];
 export const EAT_TIME = 5;
 export const PET_REACH = 90;
+// Spots cats climb to: on the windowsill, or behind the corner plant
+export const PERCH_SPOTS = { sill: [[490, 58], [522, 58]], plant: [[562, 78]] };
 export const WAITER_HOME = [150, 80];
 
 export const UPGRADES = {
@@ -147,13 +149,26 @@ export function tick(s, dt) {
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
     if (d < 3) {
       if (c.pause <= 0) {
-        // pick a wander spot, preferring open floor away from the tables
-        for (let tries = 0; tries < 5; tries++) {
-          c.tx = 40 + rng(s) * (W - 80);
-          c.ty = 90 + rng(s) * (H - 140);
-          if (!TABLE_SPOTS.some(([x, y]) => Math.abs(c.tx - x) < 52 && Math.abs(c.ty - y) < 34)) break;
+        // sometimes climb to the windowsill or peek out from behind the corner plant
+        const roll = rng(s);
+        const taken = k => s.cats.some(o => o !== c && o.spot === k);
+        const spotRoll = roll < 0.12 && !taken('sill') ? 'sill' : roll < 0.22 && !taken('plant') ? 'plant' : null;
+        c.spot = spotRoll;
+        if (spotRoll) {
+          const [sx, sy] = PERCH_SPOTS[spotRoll][Math.floor(rng(s) * PERCH_SPOTS[spotRoll].length)];
+          c.tx = sx;
+          c.ty = sy;
+          // long enough to walk there (about 34px/s) and then stay a while
+          c.pause = Math.hypot(sx - c.x, sy - c.y) / 30 + 6 + rng(s) * 6;
+        } else {
+          // pick a wander spot, preferring open floor away from the tables
+          for (let tries = 0; tries < 5; tries++) {
+            c.tx = 40 + rng(s) * (W - 80);
+            c.ty = 90 + rng(s) * (H - 140);
+            if (!TABLE_SPOTS.some(([x, y]) => Math.abs(c.tx - x) < 52 && Math.abs(c.ty - y) < 34)) break;
+          }
+          c.pause = 1 + rng(s) * 4;
         }
-        c.pause = 1 + rng(s) * 4;
       }
     } else if (c.pause <= 0 || d > 3) {
       const sp = (c.mood > 20 ? 34 : 18) * dt;

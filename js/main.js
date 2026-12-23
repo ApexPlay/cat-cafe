@@ -1245,17 +1245,26 @@ function drawCat(c, isBoosting) {
   const sy = 1 - v.squish * 0.14 - breath;
   const blinking = ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
   // Resting pose: 0 loaf, 1 curled ball, 2 belly-up stretch (by cat id + mood)
-  const pose = loafing ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
+  const pose = loafing && !c.spot ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
   const earTwitch = (((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0) + v.squish * 3;
 
   ctx.save();
+  const perched = c.spot === 'sill' && !walking;
+  if (c.spot === 'plant' && !walking) {
+    // peeking out from behind the plant: hide the half of the cat behind its pot
+    ctx.beginPath();
+    ctx.rect(0, 0, 573, H);
+    ctx.clip();
+  }
   ctx.translate(c.x, c.y - bob + (loafing ? 2 : 0));
 
   // Warm directional down-left cast shadow
-  ctx.fillStyle = CAST_SHADOW;
-  ctx.beginPath();
-  ctx.ellipse(-3, 15.5 + bob - (loafing ? 2 : 0), loafing ? 18.5 : 16.5, 5.2, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!perched) {
+    ctx.fillStyle = CAST_SHADOW;
+    ctx.beginPath();
+    ctx.ellipse(-3, 15.5 + bob - (loafing ? 2 : 0), loafing ? 18.5 : 16.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Warm golden aura under cat when boosting a table's tip
   if (isBoosting) {

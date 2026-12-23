@@ -63,4 +63,15 @@ s.cats[0].mood = 10;
 pet(s, s.cats[0].id);
 assert.equal(s.cats[0].mood, 25); // +12 base + 3 from treats Lv.1
 
+// cats sometimes perch on the windowsill or peek from behind the plant, never two on one spot
+s = newGame(6);
+while (adopt(s) || s.coins < 1000) s.coins = 1000;
+const seen = new Set();
+for (let i = 0; i < 6000; i++) {
+  tick(s, 0.1);
+  for (const k of ['sill', 'plant']) assert.ok(s.cats.filter(c => c.spot === k).length <= 1);
+  for (const c of s.cats) if (c.spot) seen.add(c.spot);
+}
+assert.ok(seen.has('sill') && seen.has('plant'));
+
 console.log('sim tests passed');
