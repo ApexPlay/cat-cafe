@@ -700,6 +700,26 @@ function drawLoungeProps(g, up) {
     g.stroke();
   }
   inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
+  // Cat bed placeholder: dashed outline of a bed to come, with a faint paw mark
+  g.save();
+  g.strokeStyle = 'rgba(120, 85, 50, 0.55)';
+  g.fillStyle = 'rgba(230, 201, 164, 0.35)';
+  g.lineWidth = 1.5;
+  g.setLineDash([5, 4]);
+  g.beginPath();
+  g.ellipse(440, 384, 24, 11, 0, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(120, 85, 50, 0.4)';
+  g.beginPath();
+  g.ellipse(440, 386, 4, 3, 0, 0, Math.PI * 2);
+  for (const [dx, dy] of [[-5, -2], [-2, -5], [2, -5], [5, -2]]) {
+    g.moveTo(440 + dx + 1.5, 384 + dy);
+    g.arc(440 + dx, 384 + dy, 1.5, 0, Math.PI * 2);
+  }
+  g.fill();
+  g.restore();
   // Mochi's play spot between the rows: small cushion and a toy mouse
   castEllipse(g, 318, 273, 15, 8, 0.1);
   g.fillStyle = washGrad(g, 322, 262, 18, '#cfe0c0', '#9fbf8e');
@@ -921,7 +941,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v5',
+    'inkwash-v6',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
