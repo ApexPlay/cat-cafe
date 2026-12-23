@@ -700,26 +700,52 @@ function drawLoungeProps(g, up) {
     g.stroke();
   }
   inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
-  // Cat bed placeholder: dashed outline of a bed to come, with a faint paw mark
-  g.save();
-  g.strokeStyle = 'rgba(120, 85, 50, 0.55)';
-  g.fillStyle = 'rgba(230, 201, 164, 0.35)';
+  // Cat bed: round basket with a pillow and a folded blanket
+  castEllipse(g, 438, 390, 27, 8, 0.1);
+  g.strokeStyle = INK;
   g.lineWidth = 1.5;
-  g.setLineDash([5, 4]);
+  g.fillStyle = washGrad(g, 416, 372, 20, '#d9b68c', '#b08756');
   g.beginPath();
-  g.ellipse(440, 384, 24, 11, 0, 0, Math.PI * 2);
+  g.ellipse(440, 384, 26, 12, 0, 0, Math.PI * 2);
   g.fill();
   g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = 'rgba(120, 85, 50, 0.4)';
+  g.fillStyle = washGrad(g, 418, 372, 14, '#f2dfc2', '#dcc09a');
   g.beginPath();
-  g.ellipse(440, 386, 4, 3, 0, 0, Math.PI * 2);
-  for (const [dx, dy] of [[-5, -2], [-2, -5], [2, -5], [5, -2]]) {
-    g.moveTo(440 + dx + 1.5, 384 + dy);
-    g.arc(440 + dx, 384 + dy, 1.5, 0, Math.PI * 2);
-  }
+  g.ellipse(440, 382, 21, 8.5, 0, 0, Math.PI * 2);
   g.fill();
-  g.restore();
+  g.stroke();
+  // Pillow (blush) at the back-left
+  g.fillStyle = washGrad(g, 424, 374, 10, '#f7c3cc', '#e59aa8');
+  g.beginPath();
+  g.roundRect(424, 374, 14, 9, 4);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 245, 240, 0.6)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(427, 377);
+  g.quadraticCurveTo(431, 375.5, 435, 377);
+  g.stroke();
+  // Blanket (sage, striped) draped over the right side
+  g.strokeStyle = INK;
+  g.lineWidth = 1.4;
+  g.fillStyle = washGrad(g, 440, 376, 12, '#b9d3a6', '#8fb07c');
+  g.beginPath();
+  g.moveTo(440, 377);
+  g.quadraticCurveTo(452, 373, 459, 380);
+  g.quadraticCurveTo(455, 391, 444, 390);
+  g.quadraticCurveTo(438, 384, 440, 377);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 252, 240, 0.65)';
+  g.lineWidth = 1.2;
+  for (const k of [0, 1, 2]) {
+    g.beginPath();
+    g.moveTo(443 + k * 4, 376 + k * 1.5);
+    g.lineTo(442 + k * 4, 387 + k * 0.5);
+    g.stroke();
+  }
   // Mochi's play spot between the rows: small cushion and a toy mouse
   castEllipse(g, 318, 273, 15, 8, 0.1);
   g.fillStyle = washGrad(g, 322, 262, 18, '#cfe0c0', '#9fbf8e');
@@ -941,7 +967,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v6',
+    'inkwash-v7',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
