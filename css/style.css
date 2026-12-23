@@ -1002,3 +1002,29 @@ button:focus-visible {
 }
 
 .shop-card .card-icon { border: 1.5px solid #4a352a; }
+
+/* Hover / focus tooltip for HUD pills */
+.has-tip { position: relative; cursor: help; }
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: 230px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(60, 38, 27, 0.95);
+  color: #fffaf2;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 60;
+}
+.has-tip:hover::after, .has-tip:focus-visible::after { opacity: 1; transform: translateY(0); }

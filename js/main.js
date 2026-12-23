@@ -1560,6 +1560,9 @@ function updateHUD() {
   statCoins.textContent = String(s.coins);
   statRep.textContent = String(s.rep);
   statCats.textContent = `${s.cats.length}/${MAX_CATS}`;
+  document.getElementById('pill-cats').dataset.tip = s.cats.length >= MAX_CATS
+    ? 'All 8 cats adopted. Happy cats near a table raise its tips.'
+    : `Cats adopted: ${s.cats.length} of ${MAX_CATS}. Happy cats near a table raise its tips. Next cat costs 🪙 ${adoptCost(s)}.`;
   statServed.textContent = String(s.served);
 
   let rank = 'Cozy Corner';
