@@ -645,7 +645,61 @@ function drawCounter(g, up) {
   g.fillRect(177, 23, 12, 5);
 }
 
+function drawCounterProps(g) {
+  // Stacked mugs
+  for (let k = 0; k < 3; k++) {
+    const mx = k === 2 ? 87 : 84 + k * 7;
+    const my = k === 2 ? 17 : 24;
+    inkRoundRect(g, mx, my, 8, 7, 2, washGrad(g, mx, my, 7, k === 1 ? '#f4c6c0' : '#fffdf9', k === 1 ? '#d9908a' : '#e3d8ca'), 1.2);
+  }
+  // Tip jar
+  castRoundRect(g, 100, 29, 12, 4, 2);
+  inkRoundRect(g, 102, 20, 12, 12, 3, 'rgba(255, 252, 245, 0.78)', 1.4);
+  g.fillStyle = '#e0b23c';
+  g.beginPath();
+  g.arc(105, 29, 1.7, 0, Math.PI * 2);
+  g.arc(110, 28.5, 1.7, 0, Math.PI * 2);
+  g.arc(107.5, 26, 1.7, 0, Math.PI * 2);
+  g.fill();
+  inkRoundRect(g, 101, 18, 14, 3, 1.2, washGrad(g, 101, 18, 3, '#d98962', '#b5613e'), 1.2);
+}
+
 function drawLoungeProps(g, up) {
+  drawCounterProps(g);
+  // Mini lounge nook: yarn ball and scratching post beside the cushions
+  castEllipse(g, 368, 388, 7, 3.5);
+  g.fillStyle = washGrad(g, 364, 378, 12, '#f7a1ae', '#d96f7d');
+  g.strokeStyle = INK;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.arc(368, 383, 6.5, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 245, 240, 0.55)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(368, 383, 4, 0.3, 2.4);
+  g.moveTo(364, 387);
+  g.quadraticCurveTo(368, 380, 373, 381);
+  g.stroke();
+  g.strokeStyle = '#d98962';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(374, 386);
+  g.quadraticCurveTo(384, 392, 392, 389);
+  g.stroke();
+  castEllipse(g, 330, 396, 12, 4);
+  inkRoundRect(g, 318, 391, 16, 5, 2.5, washGrad(g, 318, 391, 5, '#c29068', '#986a46'), 1.4);
+  inkRoundRect(g, 323, 370, 6, 22, 1.5, washGrad(g, 323, 370, 22, '#e4cfa0', '#c9ac74'), 1.4);
+  g.strokeStyle = 'rgba(120, 85, 50, 0.45)';
+  g.lineWidth = 1;
+  for (let y = 374; y < 391; y += 3.5) {
+    g.beginPath();
+    g.moveTo(323.5, y);
+    g.lineTo(328.5, y + 1.5);
+    g.stroke();
+  }
+  inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
   // Mochi's play spot between the rows: small cushion and a toy mouse
   castEllipse(g, 318, 273, 15, 8, 0.1);
   g.fillStyle = washGrad(g, 322, 262, 18, '#cfe0c0', '#9fbf8e');
@@ -867,7 +921,7 @@ function drawLoungeProps(g, up) {
 
 export function drawCachedRoom(ctx, W, H, up) {
   const key = JSON.stringify([
-    'inkwash-v4',
+    'inkwash-v5',
     up.decor || 0,
     up.treats || 0,
     up.espresso || 0,
@@ -955,6 +1009,18 @@ export function drawRoomAtmosphere(ctx, time, up, baristaClock, baristaWave, dra
     }
   }
 
+  // Wavy steam wisps rising from the tip-jar-side mugs and espresso spout
+  ctx.lineCap = 'round';
+  for (let w = 0; w < 3; w++) {
+    const t = (time * 9 + w * 7) % 22;
+    const sx = 56 + w * 3 + Math.sin(time * 2 + w * 1.7 + t * 0.35) * 2.5;
+    ctx.strokeStyle = `rgba(255, 253, 248, ${0.38 * (1 - t / 22)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(sx, 8 - t);
+    ctx.quadraticCurveTo(sx + 3, 3 - t, sx - 1, -2 - t);
+    ctx.stroke();
+  }
   // Delicate double-wisp steam from espresso machine
   ctx.lineCap = 'round';
   for (let w = 0; w < 2; w++) {
