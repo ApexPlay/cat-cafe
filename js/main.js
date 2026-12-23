@@ -1250,13 +1250,14 @@ function drawCat(c, isBoosting) {
   const breath = (loafing || c.mood < 25) ? Math.sin(s.time * 2.5 + c.id) * 0.035 : 0;
   const sx = 1 + v.squish * 0.16 + breath * 0.6;
   const sy = 1 - v.squish * 0.14 - breath;
-  const blinking = ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
+  const blinking = (c.spot === 'bed' && dist <= 3) || ((s.time * 1.3 + c.id * 2.1) % 4.3) > 4.12;
   // Resting pose: 0 loaf, 1 curled ball, 2 belly-up stretch (by cat id + mood)
-  const pose = loafing && !c.spot ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
+  const sleeping = c.spot === 'bed' && !walking;
+  const pose = sleeping ? 1 : loafing && !c.spot ? (c.id + (c.mood > 60 ? 1 : 0)) % 3 : 0;
   const earTwitch = (((s.time * 1.7 + c.id * 1.4) % 5.1) > 4.92 ? 1.8 : 0) + v.squish * 3;
 
   ctx.save();
-  const perched = c.spot === 'sill' && !walking;
+  const perched = (c.spot === 'sill' || sleeping) && !walking;
   if (c.spot === 'plant' && !walking) {
     // peeking out from behind the plant: hide the half of the cat behind its pot
     ctx.beginPath();
@@ -1521,6 +1522,19 @@ function drawCat(c, isBoosting) {
   ctx.arc(6, hy + 2, 1.7, 0, Math.PI * 2);
   ctx.arc(16, hy + 2, 1.7, 0, Math.PI * 2);
   ctx.fill();
+
+  if (sleeping) {
+    // drifting Zzz
+    ctx.fillStyle = 'rgba(90, 80, 120, 0.7)';
+    ctx.font = 'bold 9px system-ui';
+    ctx.textAlign = 'center';
+    for (let k = 0; k < 2; k++) {
+      const t = (s.time * 0.5 + k * 0.5) % 1;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillText('z', 20 + t * 8, hy - 8 - t * 14);
+    }
+    ctx.globalAlpha = 1;
+  }
 
   ctx.restore();
 }
