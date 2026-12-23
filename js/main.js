@@ -996,7 +996,36 @@ function drawTable(i, c) {
   ctx.ellipse(x, ty, 19, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Soft rim highlight arc along the front edge of the tabletop
+  ctx.strokeStyle = 'rgba(255, 244, 225, 0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(x, ty + 0.8, 32, 13.8, 0, Math.PI * 0.18, Math.PI * 0.62);
+  ctx.stroke();
+
   if (!c) {
+    // Tiny table prop, varied per table
+    const px = x + 18, py = ty - 1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    const kind = i % 3;
+    if (kind === 0) { // sugar jar
+      ctx.fillStyle = '#fffdf9';
+      ctx.beginPath(); ctx.roundRect(px - 3, py - 5, 6, 6, 1.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d98962';
+      ctx.beginPath(); ctx.roundRect(px - 3.5, py - 7, 7, 2.5, 1); ctx.fill(); ctx.stroke();
+    } else if (kind === 1) { // napkin holder
+      ctx.fillStyle = '#e8dfd3';
+      ctx.beginPath(); ctx.roundRect(px - 4, py - 4, 8, 5, 1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fffdf9';
+      ctx.beginPath(); ctx.moveTo(px - 3, py - 4); ctx.lineTo(px - 1, py - 8); ctx.lineTo(px + 3, py - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else { // mini vase with a flower
+      ctx.fillStyle = '#a7d9ef';
+      ctx.beginPath(); ctx.roundRect(px - 2.5, py - 4, 5, 5, 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px, py - 8); ctx.stroke();
+      ctx.fillStyle = i % 2 ? '#f08aa0' : '#f4c24a';
+      ctx.beginPath(); ctx.arc(px, py - 9, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(74, 53, 42, 0.85)';
     ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
