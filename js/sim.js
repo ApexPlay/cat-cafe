@@ -14,8 +14,8 @@ export const MENU = [
 export const CAT_NAMES = ['Mochi', 'Biscuit', 'Pudding', 'Miso', 'Tofu', 'Nori', 'Waffles', 'Bean'];
 export const MAX_CATS = CAT_NAMES.length;
 export const TABLE_SPOTS = [
-  [110, 150], [250, 150], [390, 150], [530, 150],
-  [110, 270], [250, 270], [390, 270], [530, 270],
+  [110, 144], [250, 156], [390, 144], [530, 156],
+  [110, 276], [250, 264], [390, 276], [530, 264],
 ];
 export const EAT_TIME = 5;
 export const PET_REACH = 90;

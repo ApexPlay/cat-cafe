@@ -287,8 +287,9 @@ body {
 
 .onboarding-toast {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 50%;
+  top: 72%;
+  transform: translateX(-50%);
   max-width: 310px;
   padding: 6px 12px;
   border-radius: 12px;
@@ -862,6 +863,7 @@ button:focus-visible {
 
   .onboarding-toast {
     left: 50%;
+    top: auto;
     bottom: 6px;
     transform: translateX(-50%);
     max-width: calc(100% - 16px);
