@@ -988,3 +988,9 @@ button:focus-visible {
 .drawer-body::-webkit-scrollbar { width: 6px; }
 .drawer-body::-webkit-scrollbar-track { background: transparent; }
 .drawer-body::-webkit-scrollbar-thumb { background: #c9a27e; border-radius: 999px; }
+
+.buy-btn .need { display: block; font-size: 0.62rem; font-weight: 700; color: #b8412f; line-height: 1.1; }
+.tip-readout.is-idle { opacity: 0.45; }
+
+.gain-tag { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--sage-soft); color: #366435; font-size: 0.64rem; font-weight: 800; }
+.shop-card .card-icon { font-size: 1.3rem; }

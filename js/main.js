@@ -426,6 +426,7 @@ addEventListener('keydown', e => {
       setDrawerOpen(false);
       return;
     }
+    if (!homeScreen.classList.contains('hidden')) return;
     if (paused) {
       setPaused(false);
       return;
@@ -747,6 +748,7 @@ function drawTipAuras() {
       }
     }
   }
+  tipReadout.classList.toggle('is-idle', maxPct === 0);
   tipReadout.textContent = maxPct > 0 ? `Tip +${maxPct}%` : 'Tip +0%';
   return boostingCats;
 }
@@ -1657,7 +1659,7 @@ function buildPanel() {
               </div>
             </div>
             <button type="button" class="buy-btn${maxed ? ' is-max' : ''}" data-id="up:${k}" ${ok ? '' : 'disabled'}>
-              ${maxed ? 'Max' : `🪙 ${cost}`}
+              ${maxed ? 'Max' : `🪙 ${cost}${ok ? '' : `<small class="need">need ${cost - s.coins} more</small>`}`}
             </button>
           </div>
           <div class="pip-bar" aria-label="Level ${n} of ${u.max}">${pips}</div>
@@ -1666,9 +1668,13 @@ function buildPanel() {
     }
   } else if (activeTab === 'menu') {
     const extraPrice = (s.up.espresso || 0) * 2;
+    const owned = MENU.filter(x => s.menu.includes(x.id));
+    const avgNow = owned.reduce((a, x) => a + x.price + extraPrice, 0) / Math.max(1, owned.length);
     for (const m of MENU) {
       const unlocked = s.menu.includes(m.id);
       const ok = !unlocked && s.coins >= m.cost;
+      const gain = ((avgNow * owned.length + m.price + extraPrice) / (owned.length + 1)) - avgNow;
+      const gainTag = !unlocked && gain > 0.05 ? ` <span class="gain-tag">+${gain.toFixed(1)}/order</span>` : '';
       html += `
         <div class="shop-card${unlocked ? ' is-unlocked' : ok ? ' is-affordable' : ''}">
           <div class="card-row">
@@ -1676,12 +1682,12 @@ function buildPanel() {
               <div class="card-icon" aria-hidden="true">${m.icon}</div>
               <div class="card-text">
                 <div class="card-title">${m.name}</div>
-                <div class="card-desc">Sells for 🪙 ${m.price + extraPrice} + tips</div>
+                <div class="card-desc">Sells for 🪙 ${m.price + extraPrice} + tips${gainTag}</div>
               </div>
             </div>
             ${unlocked
               ? '<span class="unlocked-pill">✓ On Menu</span>'
-              : `<button type="button" class="buy-btn" data-id="menu:${m.id}" ${ok ? '' : 'disabled'}>🪙 ${m.cost}</button>`
+              : `<button type="button" class="buy-btn" data-id="menu:${m.id}" ${ok ? '' : 'disabled'}>🪙 ${m.cost}${ok ? '' : `<small class="need">need ${m.cost - s.coins} more</small>`}</button>`
             }
           </div>
         </div>
@@ -1705,7 +1711,7 @@ function buildPanel() {
             </div>
           </div>
           <button type="button" class="buy-btn${full ? ' is-max' : ''}" data-id="adopt" ${ok ? '' : 'disabled'}>
-            ${full ? 'Max' : `🪙 ${cost}`}
+            ${full ? 'Max' : `🪙 ${cost}${ok ? '' : `<small class="need">need ${cost - s.coins} more</small>`}`}
           </button>
         </div>
       </div>

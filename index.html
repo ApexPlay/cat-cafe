@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <div class="app-shell">
@@ -35,7 +35,7 @@
             <span aria-hidden="true">⭐</span>
             <span id="stat-rep" class="stat-val">0</span>
           </div>
-          <div class="stat-pill" title="Adopted Cats">
+          <div class="stat-pill" title="Adopted cats: more cats near a table means bigger tips, and each new cat costs more">
             <span aria-hidden="true">🐱</span>
             <span id="stat-cats" class="stat-val">1/8</span>
           </div>
@@ -87,7 +87,7 @@
           <aside id="shop-drawer" class="shop-drawer is-collapsed" aria-label="Cafe Management">
             <div class="drawer-header">
               <h2 id="drawer-title">Upgrades</h2>
-              <button id="btn-close-drawer" type="button" class="drawer-close" aria-label="Close panel">✕</button>
+              <button id="btn-close-drawer" type="button" class="drawer-close" aria-label="Close panel" title="Close (Esc)">✕</button>
             </div>
             <div id="panel" class="drawer-body" role="tabpanel" aria-labelledby="tab-upgrades"></div>
           </aside>
@@ -146,6 +146,6 @@
       <p class="home-keys">Keys: 1–8 serve · Space pause · M audio</p>
     </div>
   </div>
-  <script type="module" src="js/main.js?v=9"></script>
+  <script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>
