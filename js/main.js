@@ -33,7 +33,7 @@ const GUEST_PALETTES = [
 const UPGRADE_META = {
   tables: { icon: '🪑', delta: n => `${4 + n} → ${5 + n} tables` },
   chairs: { icon: '🛋️', delta: n => `${22 + n * 5}s → ${27 + n * 5}s patience` },
-  server: { icon: '🧑‍🍳', delta: n => (n === 0 ? 'Waiter delivers orders & +1 🪙 tips' : `Faster walking, +${n} → +${n + 1} 🪙 per order`) },
+  server: { icon: '🧑‍🍳', delta: n => (n === 0 ? 'Waiter delivers orders & +1 🪙 tips' : `+${n + 1} 🪙/order · +${Math.round(18 / (60 + 18 * n) * 100)}% walk speed`) },
   barista: { icon: '👩‍🍳', delta: n => (n === 0 ? 'Auto-serves every 6s' : `Every ${7 - n}s → ${6 - n}s`) },
   toys: { icon: '🧶', delta: n => `Mood lasts ${Math.round(15 * (n + 1))}% longer` },
   decor: { icon: '🪴', delta: n => `+${(n + 1) * 10}% tip aura & faster guests` },
@@ -1099,7 +1099,7 @@ function drawOrderOverlay(i, c) {
 }
 
 function drawWaiter(w) {
-  const moving = Math.hypot(w.x - 150, w.y - 80) > 2 && s.customers.some(c => c.id === w.target);
+  const moving = Boolean(w.moving);
   const bob = moving ? Math.abs(Math.sin(s.time * 11)) * 2.2 : Math.sin(s.time * 3) * 0.8;
   const x = w.x, y = w.y - bob;
   ctx.save();
@@ -1135,7 +1135,7 @@ function drawWaiter(w) {
   ctx.arc(x + dir * 2.5 - 2, y - 19, 0.9, 0, Math.PI * 2);
   ctx.arc(x + dir * 2.5 + 2, y - 19, 0.9, 0, Math.PI * 2);
   ctx.fill();
-  if (moving) {
+  {
     ctx.fillStyle = '#f2e6d4';
     ctx.beginPath();
     ctx.ellipse(x + dir * 11, y - 8, 8, 2.5, 0, 0, Math.PI * 2);

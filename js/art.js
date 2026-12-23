@@ -1035,13 +1035,13 @@ export function drawRoomAtmosphere(ctx, time, up, baristaClock, baristaWave, dra
     ctx.strokeStyle = 'rgba(255, 252, 245, 0.48)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(bx + 24, 26, 9, 0, Math.PI * 2);
+    ctx.arc(bx + 24, 26, 14, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#ffd166';
     ctx.beginPath();
-    ctx.arc(bx + 24, 26, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+    ctx.arc(bx + 24, 26, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
     ctx.stroke();
-    drawDrinkIcon('coffee', bx + 24, 26, 0.52);
+    drawDrinkIcon('coffee', bx + 24, 26, 0.44);
     ctx.restore();
   }
 }

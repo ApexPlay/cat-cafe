@@ -1000,3 +1000,5 @@ button:focus-visible {
 @media (min-width: 700px) {
   .shop-drawer { max-height: 38%; }
 }
+
+.shop-card .card-icon { border: 1.5px solid #4a352a; }

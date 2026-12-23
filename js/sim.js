@@ -192,9 +192,11 @@ export function tick(s, dt) {
       t = s.customers.filter(c => c.state === 'waiting').sort((a, b) => a.patience - b.patience)[0];
       w.target = t ? t.id : 0;
     }
-    const [gx, gy] = t ? [TABLE_SPOTS[t.table][0] + 34, TABLE_SPOTS[t.table][1] + 6] : WAITER_HOME;
+    // with no order to deliver, pace slowly along the aisle between the table rows
+    const [gx, gy] = t ? [TABLE_SPOTS[t.table][0] + 34, TABLE_SPOTS[t.table][1] + 6] : [320 + Math.sin(s.time * 0.35) * 190, 208];
     const d = Math.hypot(gx - w.x, gy - w.y);
-    const step = (60 + s.up.server * 18) * dt;
+    const step = (60 + s.up.server * 18) * dt * (t ? 1 : 0.5);
+    w.moving = d > 1;
     if (d > 1) {
       w.x += (gx - w.x) / d * Math.min(step, d);
       w.y += (gy - w.y) / d * Math.min(step, d);
