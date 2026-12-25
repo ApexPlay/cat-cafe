@@ -5,9 +5,12 @@ at https://apexplay.github.io/cat-cafe/.
 
 ## Finding your way around
 
-- `js/sim.js` rules, `js/art.js` room and furniture drawing, `js/main.js` game loop, characters and HUD,
-  `js/audio.js` sound, `css/style.css` styles, `tests/sim.test.js` checks.
-- `js/main.js` and `js/art.js` are large. Find with `grep -n`, then read 120 lines or fewer.
+- `js/sim.js` rules, `js/main.js` game loop, input and HUD, `js/art.js` room, `js/props.js`
+  furniture, drinks and bubbles, `js/people.js` guests and staff, `js/cats.js` cats, `js/actors.js`
+  walking in and out, `js/fx.js` effects, `js/icons.js` icons, `js/ink.js` palette and sprite cache,
+  `js/audio.js` sound, `css/style.css` styles, `tests/sim.test.js` checks. `DESIGN.md` has the look.
+- `js/main.js`, `js/art.js`, `js/people.js` and `js/cats.js` are large. Find with `grep -n`, then read
+  120 lines or fewer.
 - Run independent commands in one message. For changes use `git diff --stat`, then `git diff -- <file>`.
 - `npm start` serves the game at http://localhost:8080.
 
@@ -18,8 +21,8 @@ at https://apexplay.github.io/cat-cafe/.
 - When the work is committed and `npm test` passes, push `main` without asking.
 - Then wait until the live site serves the change, and report what was pushed.
 - When `css/` or `js/` changes, bump the `?v=` numbers in `index.html`. The home screen shows the
-  `main.js` number as the game's version. `main.js` imports the other modules without `?v=`, so
-  a browser can keep an old copy of those for a few minutes.
+  `main.js` number as the game's version. The other modules get their `?v=` from the import map in
+  `index.html`; bump the map and `main.js` together.
 
 ## Testing
 
@@ -53,7 +56,9 @@ at https://apexplay.github.io/cat-cafe/.
   `list_artifacts`). Each task is a document in its `tasks` collection with `project: "cat-cafe"`,
   an id starting `cc-`, and `group` (`now`, `wait` or `live`), `name`, `state` (`DESIGN NEXT`,
   `DESIGNING`, `DESIGNED`, `BUILDING`, `TESTING`, `RELEASING` or `LIVE`), `note`, `order`,
-  `updated` (milliseconds), and optionally `steps` (a list of `{text, state}` with state `done`,
-  `now` or `todo`), `model` and `details` (a list of strings). A finish estimate is the document
+  `updated` (milliseconds), and optionally `details` (a list of strings), `steps` (a list of
+  `'done'`, `'now'` or `'todo'`) and `model`. A finish estimate is the document
   `eta-cat-cafe`: `{project: "cat-cafe", group: "eta", at: <milliseconds>}`.
+- Show a % complete only on in-progress steps, never on done or pending ones.
+- While agents are building, check them every 3 minutes and update the dashboard.
 - When asked how it is going, answer with what is done, what is in progress and a time estimate.
