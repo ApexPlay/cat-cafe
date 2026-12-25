@@ -292,7 +292,7 @@ function readSimFx() {
       addFx(fx, 'text', f.x, f.y, { text: amount, big: true });
     } else if (f.text !== '♥') {
       addFx(fx, 'puff', f.x, f.y);
-      addFx(fx, 'text', f.x, f.y - 14, { text: '-1', color: PAL.berryDeep, big: true, star: true });
+      addFx(fx, 'text', f.x, f.y - 14, { text: '-1', color: PAL.roseDeep, big: true, star: true });
     }
   }
 }
@@ -560,7 +560,7 @@ function handlePet(catObj) {
   v.squish = 1;
   v.showRing = 2.0;
   const bonus = s.coins > beforeCoins;
-  addFx(fx, 'ripple', catObj.x, catObj.y, { color: PAL.berry });
+  addFx(fx, 'ripple', catObj.x, catObj.y, { color: PAL.rose });
   addFx(fx, 'hearts', catObj.x, catObj.y, { n: bonus ? 8 : 1 });
   if (bonus) {
     popCoins();

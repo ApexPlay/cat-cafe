@@ -1,6 +1,6 @@
 // The teahouse room: one cached layer covering all of WORLD, plus a few live extras.
 // Light comes from the window at the upper right.
-import { PAL, WORLD, CAST_SHADOW as SHADOW, shade, inkPath, heartPath, sprite } from './ink.js';
+import { PAL, WORLD, CAST_SHADOW as SHADOW, shade, washGrad, inkPath, heartPath, sprite } from './ink.js';
 import { drawDrinkIcon } from './props.js';
 
 export const INK = PAL.ink;
@@ -128,54 +128,28 @@ function paintWall(g, rng) {
   g.fillStyle = wash;
   g.fillRect(0, WORLD.y, 640, 72 - WORLD.y);
 
-  // soft brush patches and a pale leaf stencil
+  // soft limewash blooms
   g.save();
-  for (let i = 0; i < 70; i++) {
-    g.globalAlpha = 0.07;
-    blob(g, rng() * 640, WORLD.y + rng() * 168, 22 + rng() * 40, 9 + rng() * 16,
-      i % 2 ? '#fff3df' : '#e3aa8c', 0, rng() - 0.5);
-  }
-  g.globalAlpha = 0.09;
-  for (let row = 0; row < 5; row++) {
-    for (let x = (row % 2) * 24 + 10; x < 660; x += 48) {
-      const y = WORLD.y + 12 + row * 32;
-      line(g, [x, y + 9, x + 3, y, x, y - 7], PAL.leafInk, 1.4);
-      for (const s of [-1, 1]) leaf(g, x + 1, y + 1, 9, -Math.PI / 2 + s * 0.9, PAL.leafInk, 0);
-      leaf(g, x, y - 6, 8, -Math.PI / 2, PAL.leafInk, 0);
-    }
+  for (let i = 0; i < 46; i++) {
+    g.globalAlpha = 0.14;
+    blob(g, rng() * 640, WORLD.y + rng() * 168, 24 + rng() * 44, 10 + rng() * 18,
+      ['#fffcf4', '#e8d4b8', '#fffae8'][i % 3], 0, rng() - 0.5);
   }
   g.restore();
 
-  // picture rail
-  box(g, -6, RAIL - 2.5, 652, 5, 2, PAL.walnut, 1.4, 0.5);
-  line(g, [0, RAIL - 1, 640, RAIL - 1], light(PAL.walnut), 1);
+  // slim picture rail
+  box(g, -6, RAIL - 2, 652, 4, 2, '#dec4a2', 1, 0.5);
 
-  // bunting hanging from the rail
-  const flags = [PAL.berry, PAL.gold, PAL.teal, PAL.paper];
-  for (let s = 0; s < 8; s++) {
-    const x0 = s * 80, y0 = RAIL + 2;
-    line(g, [x0, y0, x0 + 40, y0 + 17, x0 + 80, y0], PAL.inkSoft, 1);
-    for (let k = 0; k < 4; k++) {
-      const t = (k + 0.5) / 4, x = x0 + 80 * t, y = y0 + 34 * t * (1 - t);
-      g.beginPath();
-      g.moveTo(x - 6, y - 0.5);
-      g.quadraticCurveTo(x, y + 2, x + 6, y - 0.5);
-      g.quadraticCurveTo(x + 2, y + 7, x, y + 11);
-      g.quadraticCurveTo(x - 2, y + 7, x - 6, y - 0.5);
-      inkPath(g, flags[(s * 4 + k) % 4], 1.2);
-    }
-  }
-
-  // bowed teal wainscot with a walnut cap
-  g.fillStyle = PAL.teal;
+  // pale wood wainscot
+  g.fillStyle = washGrad(g, 0, 46, 27, '#dec4a2', '#cca87e');
   g.fillRect(0, 46, 640, 27);
-  for (let x = 4; x < 640; x += 26) {
-    box(g, x, 51, 19, 17, 6, shade(PAL.teal, -12), 0, 1.5);
-    line(g, [x + 3, 66, x + 2, 54, x + 8, 53], light(PAL.teal), 1.2);
+  for (let x = 6; x < 640; x += 44) {
+    soft(g, x, 54, 34, 12, 4, 1);
+    stroke(g, 'rgba(255,252,245,.45)', 1.2);
   }
-  box(g, -6, 42, 652, 6.5, 3, PAL.walnut, 1.6, 0.6);
-  line(g, [0, 44, 640, 44], light(PAL.walnut), 1.2);
-  box(g, -6, 69, 652, 6, 2, PAL.walnutDark, 1.4, 0.4);
+  box(g, -6, 43, 652, 5.5, 3, '#d9bb94', 1.2, 0.6);
+  line(g, [0, 45, 640, 45], 'rgba(255,252,245,.6)', 1);
+  box(g, -6, 69, 652, 5.5, 2, '#c8a780', 1, 0.4);
 }
 
 function paintDoor(g, decor) {
@@ -188,15 +162,15 @@ function paintDoor(g, decor) {
     g.closePath();
   };
   arch(222, -18, 56, 92); inkPath(g, PAL.walnut, 2);
-  arch(227, -12, 46, 86); inkPath(g, PAL.tealDeep, 1.6);
-  line(g, [231, 68, 231, 20, 232, 0], light(PAL.tealDeep), 2);
+  arch(227, -12, 46, 86); inkPath(g, PAL.caramel, 1.6);
+  line(g, [231, 68, 231, 20, 232, 0], light(PAL.caramel), 2);
   // round window with warm light
   blob(g, 250, 14, 13, 13, PAL.walnut, 1.6);
   blob(g, 250, 14, 9.5, 9.5, PAL.goldPale, 1);
   blob(g, 253, 11, 4, 4, '#fff6d8', 0);
   line(g, [240.5, 14, 259.5, 14], PAL.walnut, 1.6);
   line(g, [250, 4.5, 250, 23.5], PAL.walnut, 1.6);
-  box(g, 234, 45, 32, 20, 6, shade(PAL.tealDeep, -10), 1, 1.5);
+  box(g, 234, 45, 32, 20, 6, shade(PAL.caramel, -10), 1, 1.5);
   // cat-eared OPEN sign
   line(g, [242, 29, 250, 25, 258, 29], PAL.ink, 1);
   for (const s of [-1, 1]) {
@@ -206,7 +180,7 @@ function paintDoor(g, decor) {
     inkPath(g, PAL.paper, 1.4);
   }
   box(g, 235, 29, 30, 14, 6, PAL.paper, 1.4, 1);
-  g.fillStyle = PAL.berryDeep;
+  g.fillStyle = PAL.roseDeep;
   g.font = 'bold 8.5px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -239,7 +213,7 @@ function flowerGarland(g) {
     leaf(g, x, y, 11, 2.4, PAL.leaf);
     leaf(g, x, y, 11, 0.4, PAL.leaf);
   }
-  pts.forEach(([x, y], i) => flower(g, x, y, 3.8, i % 2 ? PAL.blush : PAL.berry));
+  pts.forEach(([x, y], i) => flower(g, x, y, 3.8, i % 2 ? PAL.blush : PAL.rose));
 }
 
 function paintCounter(g, up, menu) {
@@ -250,13 +224,13 @@ function paintCounter(g, up, menu) {
   line(g, [26, 0, 210, 0], light(PAL.walnut), 1.2);
   for (const x of [38, 196]) line(g, [x - 6, 5, x - 4, 14, x + 6, 5], PAL.walnutDark, 2.4);
   // jars
-  [[30, '#e4f1ee', PAL.walnut], [46, PAL.goldPale, PAL.berry], [62, '#e4f1ee', PAL.leaf]].forEach(([x, c, lid], i) => {
+  [[30, '#e4f1ee', PAL.walnut], [46, PAL.goldPale, PAL.rose], [62, '#e4f1ee', PAL.leaf]].forEach(([x, c, lid], i) => {
     box(g, x - 6, -18 + i % 2 * 3, 12, 16 - i % 2 * 3, 4, c, 1.4, 0.8);
     blob(g, x, -8, 3.6, 4, lid, 0);
     box(g, x - 5, -21 + i % 2 * 3, 10, 4, 1.5, PAL.walnut, 1.2, 0.3);
   });
   // cups
-  [[78, PAL.berry], [91, PAL.teal]].forEach(([x, c]) => {
+  [[78, PAL.rose], [91, PAL.honey]].forEach(([x, c]) => {
     oval(g, x + 5.5, -8, 3, 3); stroke(g, PAL.ink, 1.4);
     box(g, x - 5, -12, 10, 10, 4, c, 1.4, 0.5);
     line(g, [x - 2.5, -9, x - 2.5, -6], light(c), 1.4);
@@ -264,7 +238,7 @@ function paintCounter(g, up, menu) {
   // menu board with the unlocked drinks
   line(g, [130, -26, 141, RAIL, 152, -26], PAL.ink, 1);
   box(g, 104, -28, 74, 26, 6, PAL.walnut, 2, 1.4);
-  box(g, 108, -25, 66, 20, 4, '#3f5a52', 1, 0.8);
+  box(g, 108, -25, 66, 20, 4, '#48524b', 1, 0.8);
   g.fillStyle = PAL.paper;
   g.font = 'italic bold 6.5px Georgia, serif';
   g.textAlign = 'center';
@@ -304,7 +278,7 @@ function paintCounter(g, up, menu) {
 
   paintEspresso(g, esp);
   // grinder
-  const grind = esp >= 2 ? PAL.gold : PAL.teal;
+  const grind = esp >= 2 ? PAL.gold : PAL.honey;
   box(g, 61, 18, 14, 16, 4, grind, 1.6, 0.8);
   g.beginPath();
   g.moveTo(60, 7); g.quadraticCurveTo(68, 5, 76, 7); g.lineTo(72, 18); g.lineTo(64, 18); g.closePath();
@@ -313,13 +287,13 @@ function paintCounter(g, up, menu) {
   blob(g, 68, 6.5, 8.5, 2.4, PAL.walnutDark, 1.2);
   blob(g, 68, 27, 2.6, 2.6, PAL.paper, 1);
   // mugs
-  for (const [x, c] of [[86, PAL.berry], [100, PAL.paper]]) {
+  for (const [x, c] of [[86, PAL.rose], [100, PAL.paper]]) {
     oval(g, x + 5.5, 31, 2.6, 3); stroke(g, PAL.ink, 1.4);
     box(g, x - 5, 27, 10, 9, 3.5, c, 1.4, 0.5);
     blob(g, x, 27.5, 4.4, 1.4, '#6b3a22', 1);
   }
   if (esp >= 4) { // syrup bottles
-    [PAL.berry, PAL.gold, PAL.leaf].forEach((c, i) => {
+    [PAL.rose, PAL.gold, PAL.leaf].forEach((c, i) => {
       const x = 113 + i * 7;
       box(g, x - 3, 24, 6, 12, 2.5, c, 1.2, 0.3);
       box(g, x - 1.5, 19, 3, 5, 1, PAL.paper, 1, 0.2);
@@ -332,7 +306,7 @@ function paintCounter(g, up, menu) {
   if (treats >= 1) { // treat jar with a fish label
     box(g, 150, 17, 15, 19, 6, '#e4f1ee', 1.6, 1);
     for (const [x, y] of [[154, 31], [160, 32], [157, 27]]) blob(g, x, y, 3, 2.2, PAL.gold, 0.8);
-    box(g, 151, 13, 13, 5, 2, PAL.berry, 1.4, 0.4);
+    box(g, 151, 13, 13, 5, 2, PAL.rose, 1.4, 0.4);
   }
   if (treats >= 3) { // tiered cake stand
     line(g, [179, 34, 179, 12], PAL.ink, 1.8);
@@ -340,7 +314,7 @@ function paintCounter(g, up, menu) {
     for (const [y, w] of [[32, 14], [21, 10]]) {
       blob(g, 179, y, w, 3, PAL.paper, 1.4);
       for (let i = -1; i <= 1; i++) {
-        blob(g, 179 + i * w * 0.55, y - 3, 3.2, 3, [PAL.berry, PAL.goldPale, PAL.leafPale][i + 1], 1);
+        blob(g, 179 + i * w * 0.55, y - 3, 3.2, 3, [PAL.rose, PAL.goldPale, PAL.leafPale][i + 1], 1);
       }
     }
   } else if (treats >= 2) { // pastry cloche
@@ -355,7 +329,7 @@ function paintCounter(g, up, menu) {
     blob(g, 179, 18, 2.4, 2.4, PAL.walnut, 1);
   }
   // register
-  box(g, 196, 24, 17, 12, 4, PAL.berry, 1.6, 0.6);
+  box(g, 196, 24, 17, 12, 4, PAL.rose, 1.6, 0.6);
   box(g, 199, 18, 11, 7, 2, PAL.paper, 1.2, 0.4);
   for (const x of [200, 204.5, 209]) blob(g, x, 30, 1.5, 1.5, PAL.goldPale, 0.7);
 
@@ -393,16 +367,16 @@ function paintEspresso(g, esp) {
   line(g, [54, 25, 59, 28], PAL.ink, 2);
   box(g, 45, 28, 7, 6, 2.5, PAL.paper, 1.2, 0.3);
   if (esp >= 3) { // cups warming on top
-    for (const [x, c] of [[50, PAL.paper], [50, PAL.tealPale]].map((v, i) => [v[0], v[1], i])) {
+    for (const [x, c] of [[50, PAL.paper], [50, PAL.cream]].map((v, i) => [v[0], v[1], i])) {
       const i = c === PAL.paper ? 0 : 1;
       box(g, x - 4.5, 10 - i * 5, 9, 5, 2, c, 1.1, 0.3);
     }
   }
   if (esp >= 5) { // award rosette
-    line(g, [18, 18, 14, 30], PAL.berry, 3.4);
-    line(g, [20, 18, 23, 30], PAL.berry, 3.4);
+    line(g, [18, 18, 14, 30], PAL.rose, 3.4);
+    line(g, [20, 18, 23, 30], PAL.rose, 3.4);
     flower(g, 19, 15, 6, PAL.gold);
-    heartPath(g, 19, 15, 4); fill(g, PAL.berryDeep);
+    heartPath(g, 19, 15, 4); fill(g, PAL.roseDeep);
   }
 }
 
@@ -428,8 +402,8 @@ function portrait(g, x, kind) {
     }
     g.closePath();
   };
-  frame(0); inkPath(g, [PAL.gold, PAL.walnut, PAL.teal][kind], 1.8);
-  frame(3.6); inkPath(g, [PAL.tealPale, PAL.blush, PAL.goldPale][kind], 1.1);
+  frame(0); inkPath(g, [PAL.gold, PAL.walnut, PAL.honey][kind], 1.8);
+  frame(3.6); inkPath(g, [PAL.cream, PAL.blush, PAL.goldPale][kind], 1.1);
   // Mochi (calico), Nori (black), Biscuit (ginger)
   const fur = ['#fff3e2', '#4d3d3a', '#eaa25a'][kind];
   for (const s of [-1, 1]) {
@@ -443,9 +417,9 @@ function portrait(g, x, kind) {
   if (kind === 2) for (const d of [-2.5, 0, 2.5]) line(g, [x + d, y + 11.5, x + d * 0.8, y + 14.5], '#c2702f', 1.2);
   const eye = kind === 1 ? PAL.goldPale : PAL.ink;
   for (const s of [-1, 1]) blob(g, x + s * 3.6, y + 18.5, 1.4, 1.7, eye, 0);
-  blob(g, x, y + 21.5, 1.3, 0.9, PAL.berry, 0);
+  blob(g, x, y + 21.5, 1.3, 0.9, PAL.rose, 0);
   line(g, [x - 2.5, y + 23.5, x, y + 25, x + 2.5, y + 23.5], kind === 1 ? PAL.goldPale : PAL.ink, 0.8);
-  box(g, x - 6, y + 27.5, 12, 3.5, 1.7, [PAL.berry, PAL.gold, PAL.teal][kind], 0.9, 0.3);
+  box(g, x - 6, y + 27.5, 12, 3.5, 1.7, [PAL.rose, PAL.gold, PAL.honey][kind], 0.9, 0.3);
 }
 
 function paintWindow(g, decor, treats) {
@@ -468,7 +442,7 @@ function paintWindow(g, decor, treats) {
   blob(g, 478, 58, 52, 33, '#a9cfa4', 0);
   blob(g, 548, 60, 48, 30, '#93c194', 0);
   // small town
-  for (const [x, y, w, h, roof] of [[486, 30, 11, 14, PAL.berry], [500, 24, 9, 22, PAL.terracotta], [512, 31, 13, 14, PAL.teal], [528, 35, 9, 10, PAL.gold]]) {
+  for (const [x, y, w, h, roof] of [[486, 30, 11, 14, PAL.rose], [500, 24, 9, 22, PAL.terracotta], [512, 31, 13, 14, PAL.honey], [528, 35, 9, 10, PAL.gold]]) {
     box(g, x, y, w, h, 1.5, PAL.paper, 0.8, 0.2);
     g.beginPath(); g.moveTo(x - 2, y + 1); g.lineTo(x + w / 2, y - 7); g.lineTo(x + w + 2, y + 1); g.closePath();
     inkPath(g, roof, 0.8);
@@ -485,8 +459,8 @@ function paintWindow(g, decor, treats) {
   line(g, [460, -2, 462, -18, 478, -25], '#ffffff', 1.8);
   // sill and berry cushion
   box(g, 442, 55, 128, 8, 4, PAL.walnut, 1.8, 0.8);
-  box(g, 472, 48, 68, 10, 5, PAL.berry, 1.6, 1.6);
-  line(g, [478, 51.5, 506, 50, 532, 51.5], light(PAL.berry), 1.4);
+  box(g, 472, 48, 68, 10, 5, PAL.rose, 1.6, 1.6);
+  line(g, [478, 51.5, 506, 50, 532, 51.5], light(PAL.rose), 1.4);
   line(g, [478, 55, 506, 56.5, 534, 55], PAL.gold, 1);
 
   if (decor >= 2) {
@@ -501,16 +475,16 @@ function paintWindow(g, decor, treats) {
       g.bezierCurveTo(x - s * 8, 34, x - s * 10, 46, x - s * 8, 52);
       g.quadraticCurveTo(x, 55, x + s * 9, 52);
       g.closePath();
-      inkPath(g, PAL.berry, 1.6);
-      line(g, [x - s * 14, -27, x - s * 8, 0, x + s * 2, 18], dark(PAL.berry), 1.4);
-      line(g, [x - s * 2, -27, x + s * 3, -4, x + s * 6, 18], light(PAL.berry), 1.6);
+      inkPath(g, PAL.rose, 1.6);
+      line(g, [x - s * 14, -27, x - s * 8, 0, x + s * 2, 18], dark(PAL.rose), 1.4);
+      line(g, [x - s * 2, -27, x + s * 3, -4, x + s * 6, 18], light(PAL.rose), 1.6);
       box(g, x - 5, 19, 11, 5, 2.5, PAL.gold, 1.2, 0.3);
     }
   }
   if (decor >= 4) { // flower box under the sill
     for (let i = 0; i < 7; i++) {
       leaf(g, 462 + i * 6, 68, 9, -2.2, PAL.leaf, 0.8);
-      flower(g, 461 + i * 7, 65 + i % 2 * 2, 3, i % 2 ? PAL.blush : PAL.berry);
+      flower(g, 461 + i * 7, 65 + i % 2 * 2, 3, i % 2 ? PAL.blush : PAL.rose);
     }
     box(g, 455, 68, 52, 9, 4, PAL.terracotta, 1.4, 0.6);
   }
@@ -532,19 +506,17 @@ function paintWallDecor(g, up) {
   portrait(g, 334, 0);
   portrait(g, 373, 1);
   portrait(g, 412, 2);
-  hangingPlant(g, 299);
   hangingPlant(g, 620);
-  if (decor >= 5) { // hanging star lanterns
-    for (const [x, y] of [[80, -68], [190, -58], [300, -70], [420, -60], [585, -66]]) {
+  if (decor >= 5) { // little paper stars
+    for (const [x, y] of [[80, -68], [240, -66], [585, -66]]) {
       line(g, [x, WORLD.y, x, y - 9], PAL.inkSoft, 1);
       g.beginPath();
       for (let k = 0; k < 10; k++) {
-        const a = k / 10 * TAU - Math.PI / 2, r = k % 2 ? 5.5 : 11;
+        const a = k / 10 * TAU - Math.PI / 2, r = k % 2 ? 4.5 : 9;
         g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
       }
       g.closePath();
-      inkPath(g, PAL.gold, 1.4);
-      blob(g, x, y, 3.4, 3.4, PAL.goldPale, 0);
+      inkPath(g, PAL.goldPale, 1.2);
     }
   }
 }
@@ -553,41 +525,49 @@ function paintWallDecor(g, up) {
 
 function paintFloor(g, rng) {
   g.save();
-  g.beginPath();
-  g.rect(0, 72, 640, WORLD.y + WORLD.h - 72);
-  g.clip();
-  g.fillStyle = PAL.floor;
+  g.fillStyle = washGrad(g, 0, 72, 432, '#f1e3ce', '#e8d5b8');
   g.fillRect(0, 72, 640, 440);
-  // herringbone: 33 x 11 planks, turned 45 degrees
-  g.translate(320, 288);
-  g.rotate(Math.PI / 4);
-  const u = 11;
-  for (let i = -40; i <= 40; i++) {
-    for (let j = -40; j <= 40; j++) {
-      const k = (((i - j) % 6) + 6) % 6;
-      if (k !== 0 && k !== 5) continue;
-      g.fillStyle = shade(PAL.floor, Math.round((rng() - 0.5) * 18));
-      if (k === 0) g.fillRect(i * u + 0.35, j * u + 0.35, u * 3 - 0.7, u - 0.7);
-      else g.fillRect(i * u + 0.35, j * u + 0.35, u - 0.7, u * 3 - 0.7);
+  // soft sun wash from the window
+  const sun = g.createRadialGradient(488, 124, 18, 438, 168, 260);
+  sun.addColorStop(0, 'rgba(247,236,218,.92)');
+  sun.addColorStop(0.55, 'rgba(247,236,218,.36)');
+  sun.addColorStop(1, 'rgba(247,236,218,0)');
+  g.fillStyle = sun;
+  g.fillRect(0, 72, 640, 440);
+  // long pale planks with soft seams and a little grain
+  for (let row = 0, y = 72; y < 504; row++, y += 26) {
+    for (let x = (row % 2) * 56 - 112; x < 640; x += 112) {
+      const v = rng();
+      g.fillStyle = v > 0.45 ? `rgba(176,134,92,${0.025 + (v - 0.45) * 0.06})`
+        : `rgba(255,249,236,${0.04 + (0.45 - v) * 0.09})`;
+      g.fillRect(x, y, 112, 26);
+      g.fillStyle = 'rgba(150,112,76,.14)';
+      g.fillRect(x, y, 1.1, 26);
+      g.fillStyle = 'rgba(255,252,245,.24)';
+      g.fillRect(x + 1.1, y, 0.8, 26);
+      const gx = x + 12 + rng() * 20, gw = 38 + rng() * 44, gy = y + 6 + rng() * 14, bend = (rng() - 0.5) * 5;
+      g.strokeStyle = `rgba(150,112,76,${0.08 + rng() * 0.06})`;
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(gx, gy);
+      g.quadraticCurveTo(gx + gw / 2, gy + bend, gx + gw, gy + bend * 0.25);
+      g.stroke();
     }
+    g.fillStyle = 'rgba(150,112,76,.14)';
+    g.fillRect(0, y, 640, 1.1);
+    g.fillStyle = 'rgba(255,252,245,.28)';
+    g.fillRect(0, y + 1.1, 640, 0.9);
   }
   g.restore();
-  // shade under the wall and toward the lower corners
-  const top = g.createLinearGradient(0, 74, 0, 100);
-  top.addColorStop(0, 'rgba(111,63,40,0.22)');
-  top.addColorStop(1, 'rgba(111,63,40,0)');
+  // gentle shade under the wall
+  const top = g.createLinearGradient(0, 74, 0, 96);
+  top.addColorStop(0, 'rgba(140,102,68,.18)');
+  top.addColorStop(1, 'rgba(140,102,68,0)');
   g.fillStyle = top;
-  g.fillRect(0, 74, 640, 28);
-  for (const x of [0, 640]) {
-    const v = g.createRadialGradient(x, 504, 30, x, 504, 280);
-    v.addColorStop(0, 'rgba(111,63,40,0.32)');
-    v.addColorStop(1, 'rgba(111,63,40,0)');
-    g.fillStyle = v;
-    g.fillRect(0, 72, 640, 440);
-  }
+  g.fillRect(0, 74, 640, 24);
 }
 
-// teal table runner with scalloped ends
+// quiet beige table runner with scalloped ends
 function runner(g, y) {
   const x = 62, w = 516, h = 70;
   const shape = () => {
@@ -600,30 +580,28 @@ function runner(g, y) {
     g.closePath();
   };
   g.save();
-  g.globalAlpha = 0.62;
-  shape(); fill(g, PAL.teal);
+  g.globalAlpha = 0.55;
+  shape(); fill(g, washGrad(g, 0, y, h, '#e6c9a4', '#d9b68c'));
   g.globalAlpha = 0.9;
+  g.setLineDash([5, 4]);
   soft(g, x + 9, y + 8, w - 18, h - 16, 16, 2);
-  stroke(g, PAL.paper, 1.8);
-  g.globalAlpha = 0.3;
-  for (let px = x + 68; px < x + w - 40; px += 76) {
-    heartPath(g, px, y + h / 2 + 18, 8);
-    fill(g, PAL.paper);
-  }
+  stroke(g, 'rgba(145,102,68,.28)', 1.2);
   g.restore();
 }
 
 function paintRugs(g) {
   runner(g, 130);
   runner(g, 250);
-  // oval berry lounge rug with a paw motif
+  // oval beige lounge rug with a paw motif
   g.save();
-  g.globalAlpha = 0.72;
-  blob(g, 320, 366, 168, 40, PAL.berry, 0);
-  oval(g, 320, 366, 155, 33); stroke(g, PAL.paper, 2);
-  oval(g, 320, 366, 148, 28.5); stroke(g, PAL.paper, 0.8);
-  blob(g, 250, 372, 14, 10, PAL.paper, 0);
-  for (const [dx, dy] of [[-16, -9], [-6, -16], [6, -16], [16, -9]]) blob(g, 250 + dx, 372 + dy, 5, 6, PAL.paper, 0);
+  g.globalAlpha = 0.85;
+  blob(g, 320, 366, 168, 40, washGrad(g, 0, 326, 80, '#ebd5b7', '#dfc19c'), 0);
+  oval(g, 320, 366, 155, 33); stroke(g, '#fffaf0', 2);
+  g.setLineDash([4, 3]);
+  oval(g, 320, 366, 148, 28.5); stroke(g, 'rgba(145,102,68,.4)', 0.9);
+  g.setLineDash([]);
+  blob(g, 250, 372, 14, 10, '#fffaf0', 0);
+  for (const [dx, dy] of [[-16, -9], [-6, -16], [6, -16], [16, -9]]) blob(g, 250 + dx, 372 + dy, 5, 6, '#fffaf0', 0);
   g.restore();
 }
 
@@ -652,9 +630,9 @@ function paintFurniture(g, up) {
   paintPlantCorner(g, 624, 196, 0.9);
 
   // perch beds under the window and by the corner (cats sleep on these)
-  catBed(g, 455, 104, '#93b583');
+  catBed(g, 455, 104, '#c3d0a8');
   catBed(g, 595, 115, '#f0ab86');
-  catBed(g, 440, 385, '#8fb6c4');
+  catBed(g, 440, 385, '#e3c597');
 
   // Mochi's play cushion and toy mouse
   cushion(g, 322, 272, 17, 9, PAL.gold);
@@ -667,19 +645,19 @@ function paintFurniture(g, up) {
   blob(g, 326, 394, 15, 5.5, PAL.walnut, 1.6);
   box(g, 320.5, 368, 11, 26, 3, '#dcc090', 1.6, 0.6);
   for (let y = 373; y < 393; y += 4.5) line(g, [321, y, 326, y + 2, 331, y], PAL.walnut, 1);
-  blob(g, 326, 367, 11, 4.5, PAL.berry, 1.6);
+  blob(g, 326, 367, 11, 4.5, PAL.rose, 1.6);
 
-  yarn(g, 368, 383, 7, PAL.berry);
+  yarn(g, 368, 383, 7, PAL.rose);
 
   // food and water bowls
   shadow(g, 114, 378, 26, 8);
   box(g, 90, 368, 48, 17, 8, PAL.walnut, 1.6, 1);
-  for (const [x, c, inside] of [[102, PAL.teal, '#a9713f'], [125, PAL.berry, PAL.sky]]) {
+  for (const [x, c, inside] of [[102, PAL.honey, '#a9713f'], [125, PAL.rose, PAL.sky]]) {
     blob(g, x, 374, 9.5, 6, c, 1.4);
     blob(g, x, 372.5, 7, 3.6, inside, 1);
   }
 
-  cushion(g, 386, 376, 15, 8, PAL.teal);
+  cushion(g, 386, 376, 15, 8, PAL.honey);
   cushion(g, 404, 388, 13, 7, PAL.gold);
 
   if (decor >= 3) { // A-frame sign
@@ -687,13 +665,13 @@ function paintFurniture(g, up) {
     line(g, [28, 344, 20, 374], PAL.walnutDark, 3.4);
     line(g, [46, 344, 54, 374], PAL.walnutDark, 3.4);
     box(g, 22, 340, 30, 29, 6, PAL.walnut, 1.8, 1);
-    box(g, 25.5, 344, 23, 21, 3, '#3f5a52', 1, 0.5);
-    heartPath(g, 37, 352, 8); fill(g, PAL.berry);
+    box(g, 25.5, 344, 23, 21, 3, '#48524b', 1, 0.5);
+    heartPath(g, 37, 352, 8); fill(g, PAL.rose);
     line(g, [30, 359, 37, 357, 44, 359], PAL.paper, 1.2);
     line(g, [32, 362.5, 37, 361.5, 42, 362.5], PAL.paper, 1);
   }
   if (toys >= 1) {
-    yarn(g, 505, 360, 8, PAL.teal);
+    yarn(g, 505, 360, 8, PAL.honey);
     yarn(g, 520, 367, 5.5, PAL.gold);
   }
   if (toys >= 2) { // cat tree
@@ -703,21 +681,21 @@ function paintFurniture(g, up) {
       box(g, x - 4, y, 8, h, 2, '#dcc090', 1.6, 0.4);
       for (let k = y + 6; k < y + h - 3; k += 6) line(g, [x - 3.5, k, x + 3.5, k + 2], PAL.walnut, 1);
     }
-    box(g, 573, 316, 30, 9, 4.5, PAL.teal, 1.8, 0.8);
-    box(g, 592, 296, 33, 10, 5, PAL.berry, 1.8, 0.8);
-    blob(g, 617, 345, 11, 12, PAL.teal, 1.8);
+    box(g, 573, 316, 30, 9, 4.5, PAL.honey, 1.8, 0.8);
+    box(g, 592, 296, 33, 10, 5, PAL.rose, 1.8, 0.8);
+    blob(g, 617, 345, 11, 12, PAL.honey, 1.8);
     blob(g, 615, 346, 6, 7, PAL.ink, 0);
     line(g, [578, 325, 576, 334], PAL.ink, 1);
     blob(g, 576, 337, 3.4, 3.4, PAL.gold, 1.2);
   }
-  if (toys >= 3) catBed(g, 54, 372, '#c9a0c8');
+  if (toys >= 3) catBed(g, 54, 372, '#eab9ad');
   if (toys >= 4) { // feather wand
     shadow(g, 538, 364, 16, 3);
     line(g, [526, 362, 536, 352, 550, 348], PAL.walnutDark, 2.6);
     line(g, [550, 348, 556, 352, 552, 360], PAL.ink, 0.9);
-    leaf(g, 552, 359, 13, 0.3, PAL.berry, 1);
+    leaf(g, 552, 359, 13, 0.3, PAL.rose, 1);
     leaf(g, 552, 359, 12, 1.2, PAL.gold, 1);
-    leaf(g, 552, 359, 11, 2.2, PAL.teal, 1);
+    leaf(g, 552, 359, 11, 2.2, PAL.honey, 1);
   }
   if (toys >= 5) { // wall perch
     line(g, [292, 48, 296, 58, 304, 48], PAL.walnutDark, 2.4);
@@ -729,7 +707,7 @@ function paintFurniture(g, up) {
   shadow(g, 86, 482, 66, 8);
   box(g, 24, 438, 120, 46, 9, PAL.walnut, 2, 1);
   box(g, 31, 445, 106, 32, 4, PAL.walnutDark, 1.2, 0.5);
-  const spines = [PAL.berry, PAL.teal, PAL.gold, PAL.paper, PAL.leaf, PAL.terracotta, PAL.tealPale];
+  const spines = [PAL.rose, PAL.honey, PAL.gold, PAL.paper, PAL.leaf, PAL.terracotta, PAL.cream];
   for (let i = 0, x = 34; x < 128; i++) {
     const w = 7 + (i * 5) % 4, h = 22 + (i * 7) % 9;
     box(g, x, 477 - h, w, h, 2, spines[i % 7], 1, 0.3);
@@ -737,24 +715,8 @@ function paintFurniture(g, up) {
     x += w + 0.6;
   }
   box(g, 20, 434, 128, 8, 4, light(PAL.walnut), 1.8, 0.8);
-  pot(g, 44, 424, 15, PAL.teal);
+  pot(g, 44, 424, 15, PAL.honey);
   for (const a of [-2.5, -1.9, -1.2, -0.6]) leaf(g, 44, 423, 13, a, PAL.leaf);
-
-  cushion(g, 196, 470, 30, 15, PAL.berry);
-  cushion(g, 244, 484, 25, 12, PAL.gold);
-  cushion(g, 420, 478, 29, 14, PAL.teal);
-
-  // yarn basket
-  yarn(g, 492, 456, 10, PAL.berry);
-  yarn(g, 512, 452, 11, PAL.teal);
-  yarn(g, 527, 461, 9, PAL.gold);
-  shadow(g, 510, 486, 34, 7);
-  g.beginPath();
-  g.moveTo(478, 460); g.quadraticCurveTo(510, 468, 542, 460);
-  g.quadraticCurveTo(536, 488, 525, 488); g.quadraticCurveTo(510, 491, 495, 488);
-  g.quadraticCurveTo(484, 488, 478, 460);
-  inkPath(g, '#c99a62', 2);
-  for (const y of [470, 479]) line(g, [483, y, 510, y + 6, 537, y], PAL.walnut, 1.4);
 
   // big fern
   shadow(g, 592, 488, 34, 9);
@@ -782,7 +744,7 @@ function paintLight(g, rng) {
   g.moveTo(456, 58); g.lineTo(556, 58); g.lineTo(458, 268); g.lineTo(314, 262);
   g.closePath();
   g.fill();
-  for (const [x, y, r] of [[46, 12, 46], [188, 12, 46], [250, 14, 36], [506, 10, 80]]) {
+  for (const [x, y, r] of [[250, 14, 36], [506, 10, 80]]) {
     const glow = g.createRadialGradient(x, y, 2, x, y, r);
     glow.addColorStop(0, 'rgba(255,226,150,0.24)');
     glow.addColorStop(1, 'rgba(255,226,150,0)');
@@ -790,17 +752,6 @@ function paintLight(g, rng) {
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   g.restore();
-  // pendant lamps
-  for (const x of [46, 188]) {
-    line(g, [x, WORLD.y, x, -58], PAL.ink, 1.2);
-    blob(g, x, -45, 4.5, 4.5, PAL.goldPale, 1.2);
-    g.beginPath();
-    g.moveTo(x - 14, -47);
-    g.bezierCurveTo(x - 13, -64, x + 13, -64, x + 14, -47);
-    g.quadraticCurveTo(x, -44, x - 14, -47);
-    inkPath(g, PAL.tealDeep, 1.8);
-    line(g, [x - 9, -51, x - 8, -57, x - 2, -59], light(PAL.tealDeep), 1.6);
-  }
   // paper grain
   for (let i = 0; i < 5200; i++) {
     g.fillStyle = i % 2 ? 'rgba(255,255,255,0.09)' : 'rgba(92,60,40,0.06)';
@@ -821,7 +772,7 @@ function paintRoom(g, up, menu) {
   g.beginPath();
   g.moveTo(224, 75); g.quadraticCurveTo(226, 92, 250, 92); g.quadraticCurveTo(274, 92, 276, 75);
   g.closePath();
-  inkPath(g, PAL.berry, 1.6);
+  inkPath(g, '#dfc19c', 1.4);
   line(g, [231, 77, 235, 86, 250, 86.5, 269, 77], PAL.paper, 1.2);
   paintCounter(g, up, menu);
   paintFurniture(g, up);
@@ -860,7 +811,7 @@ function fairyFrame(n) {
       const x = x0 + 116 * t, y = 4 + 31 * t * (1 - t) + 4;
       const on = i % 2 === n;
       if (on) blob(g, x, y, 6.5, 6.5, 'rgba(255,224,130,0.42)', 0);
-      blob(g, x, y, 2.6, 3.4, on ? '#fff2b8' : [PAL.gold, PAL.berry, PAL.teal][i % 3], 0.9);
+      blob(g, x, y, 2.6, 3.4, on ? '#fff2b8' : [PAL.gold, PAL.rose, PAL.honey][i % 3], 0.9);
     }
   });
 }

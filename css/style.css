@@ -1,28 +1,29 @@
-/* Cat Cafe: paper cards, ink outlines, warm wood. Phone <=640, drawer 641-1099, docked shop >=1100. */
+/* Cat Cafe: cream cards, soft borders, pale wood. Phone <=640, drawer 641-1099, docked shop >=1100. */
 :root {
-  --ink: #3b2a24;
-  --ink-soft: #6d4f3f;
-  --paper: #fff8ea;
-  --page: #f3e2c4;
-  --teal-deep: #2f625d;
-  --teal: #4f857f;
-  --teal-pale: #cfe3dc;
-  --berry-deep: #9c2f4c;
-  --berry: #d9607a;
-  --blush: #ffe3e8;
+  --ink: #463227;
+  --ink-soft: #785b49;
+  --paper: #fffaf0;
+  --page: #f6ecdc;
+  --caramel: #8c5533;
+  --honey: #d3a466;
+  --cream: #f5e6cc;
+  --rose-deep: #a34a34;
+  --rose: #e09a86;
+  --blush: #fbe4da;
+  --border: #d4c3aa;
   --terracotta: #a8482a;
   --terracotta-edge: #7f321b;
-  --walnut: #a5683f;
-  --walnut-dark: #6f3f28;
+  --walnut: #b07b5a;
+  --walnut-dark: #754932;
   --gold: #eab04a;
   --gold-ink: #7a4a00;
   --gold-pale: #ffe9b8;
-  --leaf: #6fa36a;
-  --leaf-ink: #285a3a;
-  --leaf-pale: #dff0dc;
-  --shadow: rgba(74, 42, 30, 0.2);
+  --leaf: #7ba16b;
+  --leaf-ink: #366435;
+  --leaf-pale: #e9f4e7;
+  --shadow: rgba(70, 50, 39, 0.11);
   --card-radius: 20px 18px 22px 16px;
-  --card-shadow: 0 3px 0 rgba(59, 42, 36, 0.18);
+  --card-shadow: 0 3px 10px rgba(70, 50, 39, 0.09);
   --tabbar: calc(56px + env(safe-area-inset-bottom));
 }
 
@@ -31,7 +32,7 @@
 html, body { height: 100%; overflow: hidden; }
 
 body {
-  background: var(--page);
+  background: radial-gradient(circle at top center, #fffaf0 0%, #f6ecdc 68%, #ede0ca 100%);
   color: var(--ink);
   font: 15px/1.35 ui-rounded, "Segoe UI", system-ui, sans-serif;
 }
@@ -39,7 +40,7 @@ body {
 h1, h2, h3 { line-height: 1.15; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid var(--teal-deep);
+  outline: 3px solid var(--caramel);
   outline-offset: 2px;
 }
 .hidden { display: none !important; }
@@ -83,7 +84,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
 .rank-bar, .goal-bar {
   display: block;
   height: 8px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   background: var(--paper);
   overflow: hidden;
@@ -98,7 +99,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   height: 40px;
   padding: 0 12px;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
   font-variant-numeric: tabular-nums;
@@ -113,7 +114,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   display: grid;
   place-items: center;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: 14px 12px 15px 11px;
   box-shadow: var(--card-shadow);
 }
@@ -126,7 +127,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   font-weight: 700;
 }
@@ -141,7 +142,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   background: none;
   border: 0;
   text-decoration: underline;
-  color: var(--teal-deep);
+  color: var(--caramel);
   font-weight: 700;
 }
 
@@ -169,7 +170,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   position: relative;
   width: min(100cqw, calc(100cqh * var(--ar)));
   aspect-ratio: var(--ar);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
   overflow: hidden;
@@ -185,7 +186,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 8px;
   padding: 4px 6px 4px 14px;
   background: var(--leaf-pale);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
 }
 
@@ -201,7 +202,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 10px;
   padding: 0 8px 0 16px;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
   font-weight: 600;
@@ -226,12 +227,12 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 6px;
   padding: 0 12px;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
   font-weight: 700;
 }
-.drawer-tab.active { background: var(--teal-deep); color: var(--paper); }
+.drawer-tab.active { background: var(--caramel); color: var(--paper); }
 .tab-badge {
   position: absolute;
   top: -6px;
@@ -239,7 +240,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   min-width: 20px;
   height: 20px;
   padding: 0 4px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: 10px;
   background: var(--gold);
   color: var(--ink);
@@ -260,7 +261,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 8px;
   padding: 10px;
   background: var(--page);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: 0 8px 24px var(--shadow);
 }
@@ -277,7 +278,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   padding: 8px 14px;
   text-align: left;
   background: var(--gold-pale);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
 }
@@ -302,7 +303,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 8px;
   padding: 8px 10px;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
 }
@@ -328,7 +329,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   padding: 2px 8px;
   background: var(--terracotta);
   color: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: 14px 12px 15px 11px;
   box-shadow: 0 4px 0 var(--terracotta-edge);
   font-weight: 700;
@@ -360,7 +361,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   display: flex;
   padding: 16px;
   overflow-y: auto;
-  background: rgba(59, 42, 36, 0.5);
+  background: rgba(70, 50, 39, 0.45);
 }
 .sheet {
   margin: auto;
@@ -370,13 +371,13 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 12px;
   padding: 20px;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: 0 6px 0 var(--shadow);
   text-align: center;
 }
 .pause-stat { font-size: 13px; color: var(--ink-soft); }
-.ghost-btn.danger { margin-top: 24px; color: var(--berry-deep); }
+.ghost-btn.danger { margin-top: 24px; color: var(--rose-deep); }
 .sheet-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .sheet.help { width: min(820px, 100%); text-align: left; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -387,7 +388,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   gap: 10px;
   padding: 10px;
   background: var(--page);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
 }
 .help-card svg { flex: none; }
@@ -419,7 +420,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   padding: 14px 20px 16px;
   text-align: center;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: 0 6px 0 var(--shadow);
 }
@@ -439,7 +440,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
 .sign-cat.left { left: 2px; }
 .sign-cat.right { right: 2px; }
 #home-title svg { display: block; width: 100%; height: auto; }
-.home-sub { font-size: 18px; font-weight: 700; color: var(--teal-deep); }
+.home-sub { font-size: 18px; font-weight: 700; color: var(--caramel); }
 .home-stats { font-size: 15px; color: var(--ink-soft); }
 .home-stack > .ghost-btn { min-width: 200px; }
 .home-version, .home-keys {
@@ -518,7 +519,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
     height: var(--tabbar);
     padding: 3px 6px calc(3px + env(safe-area-inset-bottom));
     background: var(--page);
-    border-top: 2px solid var(--ink);
+    border-top: 1.5px solid var(--border);
   }
   .drawer-tab { flex: 1; min-width: 0; min-height: 0; box-shadow: none; }
   .help-list { grid-template-columns: minmax(0, 1fr); }

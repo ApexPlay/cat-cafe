@@ -40,7 +40,7 @@ export function addFx(fx, kind, x, y, data = {}) {
       });
     }
   } else if (kind === 'confetti') {
-    const colors = [PAL.berry, PAL.gold, PAL.leaf, PAL.teal];
+    const colors = [PAL.rose, PAL.gold, PAL.leaf, PAL.honey];
     for (let i = 0; i < 24; i++) {
       push(fx, {
         kind, x: x + (i - 12) * 16, y: y - (i % 3) * 8, vx: ((i * 7) % 11 - 5) * 7,
@@ -127,7 +127,7 @@ const DRAW = {
   },
   splash(ctx, f, p) {
     ctx.globalAlpha = 1 - p;
-    ctx.fillStyle = PAL.tealDeep;
+    ctx.fillStyle = PAL.caramel;
     for (let i = -1; i <= 1; i++) dot(ctx, f.x + i * (8 + p * 9), f.y - 8 - (i ? 0 : 6) - p * 8, 2.4);
   },
   coin(ctx, c, p, ui) {
@@ -151,8 +151,8 @@ const DRAW = {
     const x = h.x + move * (h.vx * h.age + Math.sin(h.age * 9 + h.size) * 3);
     const y = h.y - move * h.age * 34;
     ctx.globalAlpha = 1 - p * p;
-    ctx.fillStyle = PAL.berry;
-    ctx.strokeStyle = PAL.berryDeep;
+    ctx.fillStyle = PAL.rose;
+    ctx.strokeStyle = PAL.roseDeep;
     ctx.lineWidth = 1.5;
     heartPath(ctx, x, y, h.size * (0.7 + 0.3 * Math.min(1, p * 4)));
     ctx.fill();
@@ -198,7 +198,7 @@ const DRAW = {
     ctx.scale(pop, 1);
     ctx.font = 'bold 22px system-ui';
     const w = ctx.measureText(r.text).width / 2 + 24;
-    ctx.fillStyle = PAL.berryDeep;
+    ctx.fillStyle = PAL.roseDeep;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 2;
     for (const s of [-1, 1]) {
@@ -217,7 +217,7 @@ const DRAW = {
     ctx.rect(-w, -20, w * 2, 36);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = PAL.berryDeep;
+    ctx.fillStyle = PAL.roseDeep;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(r.text, 0, -1);

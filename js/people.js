@@ -5,17 +5,17 @@ import { drawDrinkIcon } from './props.js';
 import { squashOf, fadeOf } from './actors.js';
 
 const TAU = Math.PI * 2;
-const SKIN = ['#fbdcc4', '#f0c19c', '#dca377', '#bd7f55', '#935a3b', '#683d2a'];
-const HAIR = ['#2b2120', '#4b2f24', '#7b4a2b', '#b5673a', '#d9a55b', '#b9b2ab', '#8c4a5e'];
+const SKIN = ['#f7d4b6', '#f2c6a0', '#e6b18a', '#c68d63', '#a06c48', '#77503a'];
+const HAIR = ['#2f2a30', '#4a3122', '#6a4a2a', '#a8643a', '#d49a52', '#a9a19a', '#8a5a62'];
 const STYLES = ['bob', 'crop', 'wave', 'bun', 'puffs', 'curls', 'part', 'braids', 'hijab'];
 const OUTFITS = [
-  { kind: 'dungarees', color: '#4f857f' },
-  { kind: 'stripes', color: '#c9566f' },
-  { kind: 'knit', color: '#d99a35' },
-  { kind: 'cardigan', color: '#83a874' },
-  { kind: 'hoodie', color: '#9a86b8' },
-  { kind: 'blouse', color: '#f1dfc2' },
-  { kind: 'scarf', color: '#4b5f80' },
+  { kind: 'dungarees', color: '#8a9db4' },
+  { kind: 'stripes', color: '#d98f84' },
+  { kind: 'knit', color: '#dcae5c' },
+  { kind: 'cardigan', color: '#9bb89a' },
+  { kind: 'hoodie', color: '#b39cb8' },
+  { kind: 'blouse', color: '#f3e3c6' },
+  { kind: 'scarf', color: '#7d98b3' },
 ];
 const ACCESSORIES = ['none', 'glasses', 'beanie', 'none', 'beret', 'headphones', 'flower'];
 const BODY_WIDTH = [0.9, 1, 1.14];
@@ -74,12 +74,12 @@ function tones(g, trace, color, sx, sy, hx, hy, r) {
   g.fill();
   g.save();
   g.clip();
-  g.fillStyle = shade(color, -30);
+  g.fillStyle = shade(color, -16);
   g.beginPath();
   g.arc(sx, sy, r, 0, TAU);
   g.rect(sx - r * 3, sy - r * 3, r * 6, r * 6);
   g.fill('evenodd');
-  g.fillStyle = shade(color, 30);
+  g.fillStyle = shade(color, 20);
   g.beginPath();
   g.ellipse(hx, hy, r * 0.28, r * 0.17, -0.6, 0, TAU);
   g.fill();
@@ -107,7 +107,7 @@ function paintTorso(g, look, top, bottom) {
   const o = OUTFITS[look.outfit];
   const base = o.kind === 'dungarees' ? '#f3dfbd' : o.color;
   const h = bottom - top;
-  if (o.kind === 'hoodie') blob(g, 0, top + 1, 15 * w, 7, shade(o.color, -18), 2);
+  if (o.kind === 'hoodie') blob(g, 0, top + 1, 15 * w, 7, shade(o.color, -18), 1.6);
   const trace = () => torsoPath(g, w, top, bottom);
   tones(g, trace, base, -6, top + 6, -11 * w, top + 9, 27 * w);
   g.save();
@@ -117,7 +117,7 @@ function paintTorso(g, look, top, bottom) {
     g.fillStyle = 'rgba(255, 240, 225, .75)';
     for (let y = top + 5; y < bottom; y += 7) g.fillRect(-26, y, 52, 3);
   } else if (o.kind === 'blouse') {
-    g.fillStyle = PAL.berry;
+    g.fillStyle = PAL.rose;
     for (let row = 0; row < 5; row++) {
       for (let col = -3; col <= 3; col++) {
         g.beginPath();
@@ -176,7 +176,7 @@ function paintTorso(g, look, top, bottom) {
   }
   g.restore();
   trace();
-  inkPath(g, null, 2);
+  inkPath(g, null, 1.6);
 }
 
 function paintNeckline(g, look, top) {
@@ -268,14 +268,14 @@ function hairBack(g, look, color) {
   } else if (s === 'puffs') {
     for (const k of [-1, 1]) {
       scallop(g, k * 15.5, -62, 8, 8, 9, 2);
-      inkPath(g, color, 2);
+      inkPath(g, color, 1.6);
       g.beginPath();
       g.arc(k * 15.5 - 2, -64, 3.5, Math.PI, Math.PI * 1.7);
       stroke(g, lighten(color), 1.4);
     }
   } else if (s === 'curls') {
     scallop(g, 0, -52, 18.5, 15, 13, 3.4);
-    inkPath(g, dark, 2);
+    inkPath(g, dark, 1.6);
   }
 }
 
@@ -346,7 +346,7 @@ function hairFront(g, look, color) {
     g.quadraticCurveTo(-13, side - 3, -16, side);
   }
   g.closePath();
-  inkPath(g, color, 1.8);
+  inkPath(g, color, 1.5);
   shine(g, color);
 }
 
@@ -369,7 +369,7 @@ function hijab(g, color) {
   g.fill('evenodd');
   g.save();
   g.clip('evenodd');
-  g.fillStyle = shade(color, -30);
+  g.fillStyle = shade(color, -16);
   g.beginPath();
   g.moveTo(19, -60);
   g.quadraticCurveTo(10, -36, -14, -28);
@@ -404,7 +404,7 @@ function beard(g, color) {
 
 function accessory(g, look) {
   const a = look.accessory;
-  const tint = [PAL.berry, PAL.teal, '#d99a35'][look.outfit % 3];
+  const tint = [PAL.rose, PAL.honey, '#d99a35'][look.outfit % 3];
   if (a === 'glasses') {
     for (const k of [-1, 1]) {
       g.beginPath();
@@ -426,14 +426,14 @@ function accessory(g, look) {
     g.moveTo(-15.5, -57);
     g.bezierCurveTo(-16, -68, -7, -73, 1, -73);
     g.bezierCurveTo(10, -73, 17, -67, 15.5, -57);
-    inkPath(g, tint, 1.8);
+    inkPath(g, tint, 1.5);
     g.beginPath();
     g.moveTo(-17, -59);
     g.quadraticCurveTo(0, -64, 17, -59);
     g.lineTo(16.5, -54.5);
     g.quadraticCurveTo(0, -59.5, -16.5, -54.5);
     g.closePath();
-    inkPath(g, shade(tint.startsWith('#') ? tint : PAL.teal, 30), 1.6);
+    inkPath(g, shade(tint.startsWith('#') ? tint : PAL.honey, 30), 1.6);
     blob(g, 1, -74, 4, 3.6, CREAM, 1.4);
   } else if (a === 'beret') {
     g.beginPath();
@@ -441,7 +441,7 @@ function accessory(g, look) {
     g.bezierCurveTo(-24, -68, -8, -73, 3, -71);
     g.bezierCurveTo(14, -70, 19, -64, 14, -60);
     g.quadraticCurveTo(-1, -66, -17, -59);
-    inkPath(g, tint, 1.8);
+    inkPath(g, tint, 1.5);
     g.beginPath();
     g.moveTo(0, -71);
     g.quadraticCurveTo(0, -75, 3, -75);
@@ -497,7 +497,7 @@ function paintGuest(g, look, standing) {
     }
     tones(g, () => headPath(g), skin, -3, -53, -8, -55, 17.5);
     headPath(g);
-    inkPath(g, null, 2);
+    inkPath(g, null, 1.6);
     if (veil) {
       // a strip of under cap, then the scarf around the face
       hijab(g, veil);
@@ -561,8 +561,8 @@ function drawFace(ctx, expr, t, phase, look) {
   const lineColor = look.skin >= 4 ? '#24140e' : INK;
   const browColor = look.style === 'hijab' || look.hair === 4 || look.hair === 5 ? PAL.inkSoft : shade(HAIR[look.hair], -20);
 
-  ctx.globalAlpha *= expr === 'eating' ? 0.6 : 0.35;
-  ctx.fillStyle = '#e8806f';
+  ctx.globalAlpha *= expr === 'eating' ? 0.66 : 0.48;
+  ctx.fillStyle = '#e87690';
   for (const k of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(k * 9.5, -43, 3.2, 2, 0, 0, TAU);
@@ -644,7 +644,7 @@ function drawFace(ctx, expr, t, phase, look) {
     ctx.quadraticCurveTo(-3, -37.4, -3.5, -41.6);
     ctx.closePath();
     inkPath(ctx, '#8a2f3c', 1.1);
-    ctx.fillStyle = PAL.berry;
+    ctx.fillStyle = PAL.rose;
     ctx.beginPath();
     ctx.ellipse(0, -38.6, 1.8, 1, 0, 0, TAU);
     ctx.fill();
@@ -664,7 +664,7 @@ function drawSweat(ctx, t) {
 
 function drawHeart(ctx, x, y, size) {
   heartPath(ctx, x, y, size);
-  inkPath(ctx, PAL.berry, 1.2);
+  inkPath(ctx, PAL.rose, 1.2);
 }
 
 function drawPuff(ctx, x, y, t) {
@@ -810,7 +810,7 @@ export function drawGuestWalking(ctx, x, y, guest, dir, mood, ui) {
   ctx.save();
   ctx.translate(x, y);
   floorShadow(ctx, 17 * w);
-  legs(ctx, step * 4.5, look.outfit === 0 ? '#4f857f' : ['#5b4a5e', '#46566e', '#6f5140'][guest.id % 3], '#5a382a');
+  legs(ctx, step * 4.5, look.outfit === 0 ? '#8a9db4' : ['#8c7385', '#77849a', '#8f6f5a'][guest.id % 3], '#5a382a');
   ctx.translate(0, bob);
   if (!still) {
     ctx.translate(0, -16);
@@ -848,13 +848,13 @@ const APRON = '#f8ead0';
 
 function paintServer(g) {
   const skin = SKIN[SERVER_LOOK.skin];
-  const shirt = PAL.tealDeep;
+  const shirt = PAL.caramel;
   g.beginPath();
   g.rect(-3.5, -42, 7, 8);
   inkPath(g, shade(skin, -28), 1.4);
   tones(g, () => torsoPath(g, 0.86, -38, -14), shirt, -5, -32, -10, -30, 24);
   torsoPath(g, 0.86, -38, -14);
-  inkPath(g, null, 2);
+  inkPath(g, null, 1.6);
   // apron with a paw pocket
   g.beginPath();
   g.moveTo(-8, -32);
@@ -887,14 +887,14 @@ function paintServer(g) {
   g.quadraticCurveTo(4, -32.5, 1, -30);
   g.quadraticCurveTo(-4, -33, -8, -38.5);
   g.closePath();
-  inkPath(g, PAL.berryDeep, 1.4);
+  inkPath(g, PAL.gold, 1.4);
 
   g.save();
   g.translate(0, -1);
   for (const k of [-1, 1]) blob(g, k * 14, -47, 3.2, 3.4, skin, 1.4);
   tones(g, () => headPath(g), skin, -3, -53, -8, -55, 17.5);
   headPath(g);
-  inkPath(g, null, 2);
+  inkPath(g, null, 1.6);
   hairFront(g, { style: 'part' }, HAIR[3]);
   g.restore();
 }
@@ -906,8 +906,8 @@ function ponytail(ctx, dir, sway) {
   ctx.bezierCurveTo(s * 25, -57, s * (23 + sway), -38, s * (19 + sway * 1.6), -31);
   ctx.bezierCurveTo(s * (17 + sway), -38, s * 13, -41, s * 11, -44);
   ctx.closePath();
-  inkPath(ctx, HAIR[3], 1.8);
-  blob(ctx, s * 14.5, -51, 2.2, 3.4, PAL.berryDeep, 1, s * -0.5);
+  inkPath(ctx, HAIR[3], 1.5);
+  blob(ctx, s * 14.5, -51, 2.2, 3.4, PAL.gold, 1, s * -0.5);
 }
 
 function tray(ctx, x, y, item) {
@@ -949,7 +949,7 @@ export function drawServer(ctx, waiter, carriedItem, ui) {
   ctx.restore();
 
   const armAt = (s, hx, hy, ex, ey) => {
-    limb(ctx, s * 11, -31, ex, ey, hx, hy, shade(PAL.tealDeep, 14));
+    limb(ctx, s * 11, -31, ex, ey, hx, hy, shade(PAL.caramel, 14));
     hand(ctx, hx, hy, skin);
   };
   if (delivering) {
@@ -972,7 +972,7 @@ export function drawServer(ctx, waiter, carriedItem, ui) {
 // ---------- barista ----------
 
 const BARISTA_LOOK = { skin: 2, hair: 1, style: 'crop', outfit: 2, accessory: 'none', beard: true, body: 2 };
-const CAP = PAL.teal;
+const CAP = PAL.honey;
 
 // drawn around the barista's head centre at (0, -50)
 function paintBarista(g) {
@@ -981,9 +981,9 @@ function paintBarista(g) {
   g.beginPath();
   g.rect(-5, -40, 10, 8);
   inkPath(g, shade(skin, -28), 1.4);
-  tones(g, () => torsoPath(g, 1.14, -36, -10), '#f1dfc2', -6, -30, -13, -28, 30);
+  tones(g, () => torsoPath(g, 1.14, -36, -10), '#f3e3c6', -6, -30, -13, -28, 30);
   torsoPath(g, 1.14, -36, -10);
-  inkPath(g, null, 2);
+  inkPath(g, null, 1.6);
   g.beginPath();
   g.moveTo(-11, -30);
   g.quadraticCurveTo(0, -32, 11, -30);
@@ -1000,7 +1000,7 @@ function paintBarista(g) {
   for (const k of [-1, 1]) blob(g, k * 14, -47, 3.2, 3.4, skin, 1.4);
   tones(g, () => headPath(g), skin, -3, -53, -8, -55, 17.5);
   headPath(g);
-  inkPath(g, null, 2);
+  inkPath(g, null, 1.6);
   beard(g, hair);
   for (const s of [-1, 1]) {
     g.beginPath();
@@ -1017,7 +1017,7 @@ function paintBarista(g) {
     g.lineTo(s * 13.5, -74);
     g.lineTo(s * 15, -60);
     g.closePath();
-    inkPath(g, CAP, 1.8);
+    inkPath(g, CAP, 1.5);
     g.beginPath();
     g.moveTo(s * 9, -65.5);
     g.lineTo(s * 12.5, -70);
@@ -1031,7 +1031,7 @@ function paintBarista(g) {
   g.bezierCurveTo(-18, -66, -8, -69, 0, -69);
   g.bezierCurveTo(8, -69, 18, -66, 16.5, -56);
   g.quadraticCurveTo(0, -63, -16.5, -56);
-  inkPath(g, CAP, 1.8);
+  inkPath(g, CAP, 1.5);
   g.beginPath();
   g.moveTo(-11, -64.5);
   g.quadraticCurveTo(-6, -67, 0, -66.5);
@@ -1042,7 +1042,7 @@ function baristaArm(ctx, s, hx, hy, ex, ey) {
   const skin = SKIN[BARISTA_LOOK.skin];
   const sx = s * 16;
   // rolled sleeve to the elbow, bare forearm to the hand
-  limb(ctx, sx, -29, (sx + ex) / 2 + s * 3, (ey - 29) / 2, ex, ey, '#f1dfc2');
+  limb(ctx, sx, -29, (sx + ex) / 2 + s * 3, (ey - 29) / 2, ex, ey, '#f3e3c6');
   limb(ctx, ex, ey, (ex + hx) / 2, (ey + hy) / 2 + 2, hx, hy, skin);
   hand(ctx, hx, hy, skin);
 }

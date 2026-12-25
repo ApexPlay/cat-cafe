@@ -7,7 +7,7 @@ import { PAL, sprite, inkPath, heartPath } from './ink.js';
 const INK = PAL.ink;
 const SOFT = PAL.inkSoft;
 const WHITE = '#fffaf0';
-const PINK = '#d9607a';
+const PINK = '#e58a94';
 const PAD = '#eb9aa4';
 const TAU = Math.PI * 2;
 const FONT = 'ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif';
@@ -22,21 +22,21 @@ function tone(hex, k) {
 }
 
 export const CAT_BREEDS = [
-  { body: '#f7ebd9', accent: '#e09450', ear: '#eda99a', collar: '#c96d4b', pattern: 'calico', label: 'Cream Calico',
+  { body: '#f7ebd9', accent: '#d98a54', ear: '#e8b496', collar: '#c96d4b', pattern: 'calico', label: 'Cream Calico',
     eyes: ['#d9952a', '#d9952a'], wide: 1.02, tall: 1.05, tail: 'short' },
-  { body: '#e69d55', accent: '#b0602a', ear: '#f4bc94', collar: '#4f8a50', pattern: 'tabby', label: 'Ginger Tabby',
+  { body: '#e69d55', accent: '#b86c2c', ear: '#f2c191', collar: '#7ba16b', pattern: 'tabby', label: 'Ginger Tabby',
     eyes: ['#6f9a4e', '#6f9a4e'], size: 1.08, tail: 'ringed' },
-  { body: '#e8c48b', accent: '#9a6336', ear: '#efb7a0', collar: '#4b6f99', pattern: 'spot', label: 'Caramel Spot',
+  { body: '#e8c48b', accent: '#8f5d38', ear: '#f5dec0', collar: '#8a9db4', pattern: 'spot', label: 'Caramel Spot',
     eyes: ['#a8662a', '#a8662a'], wide: 1.1, tall: 1.03, folded: true },
-  { body: '#f0e4d4', accent: '#6a5042', ear: '#c08a80', collar: '#d9607a', pattern: 'siamese', label: 'Siamese Point',
+  { body: '#f0e4d4', accent: '#5e493d', ear: '#b08478', collar: '#dd8a8c', pattern: 'siamese', label: 'Siamese Point',
     eyes: ['#4e9ccf', '#4e9ccf'], wide: 0.93, tall: 0.92, tail: 'long' },
-  { body: '#fffaf4', accent: '#e9d9c6', ear: '#f5bcc0', collar: '#d9952a', pattern: 'solid', label: 'Snow White',
+  { body: '#fffaf4', accent: '#e5d4c2', ear: '#f3c1c1', collar: '#d9952a', pattern: 'solid', label: 'Snow White',
     eyes: ['#4e9ccf', '#e2a52c'], fluffy: true, tail: 'plume' },
-  { body: '#4a4240', accent: '#fbf6ee', ear: '#b9868a', collar: '#e05a7a', pattern: 'tuxedo', label: 'Tuxedo',
+  { body: '#4a4240', accent: '#f7f3ee', ear: '#b9868a', collar: '#dd8a8c', pattern: 'tuxedo', label: 'Tuxedo',
     eyes: ['#e2c23c', '#e2c23c'], wide: 0.95, tall: 1.04, tallEars: true, dark: true },
-  { body: '#cf7d44', accent: '#8c4820', ear: '#f0b896', collar: '#2f7a76', pattern: 'waffle', label: 'Cinnamon Tabby',
+  { body: '#cf7d44', accent: '#8c4820', ear: '#eab088', collar: '#c96d4b', pattern: 'waffle', label: 'Cinnamon Tabby',
     eyes: ['#5fa08a', '#5fa08a'], size: 0.92, wide: 0.96, tall: 0.96, head: 1.14 },
-  { body: '#8494a4', accent: '#61707e', ear: '#d3a9ae', collar: '#c98f6b', pattern: 'silver', label: 'Russian Blue',
+  { body: '#8e9ba6', accent: '#6b7884', ear: '#d3a9ae', collar: '#c98f6b', pattern: 'silver', label: 'Russian Blue',
     eyes: ['#8cc26a', '#8cc26a'], cheeks: true, tail: 'thick', dark: true },
 ];
 
@@ -66,7 +66,7 @@ function blob(g, x0, y0, segs) {
 }
 
 // Fill a shape in three tones (coat markings go between the base and the shading) and ink it.
-function solid(g, path, fill, marks, lineWidth = 2, drop = 3.4) {
+function solid(g, path, fill, marks, lineWidth = 1.6, drop = 3.4) {
   g.beginPath();
   path(g);
   g.fillStyle = fill;
@@ -79,7 +79,7 @@ function solid(g, path, fill, marks, lineWidth = 2, drop = 3.4) {
   g.beginPath();
   g.rect(-60, -60, 140, 140);
   path(g);
-  g.fillStyle = 'rgba(96,44,30,.17)';
+  g.fillStyle = 'rgba(110,80,55,.11)';
   g.fill('evenodd');
   // highlight crescent on the upper left
   g.translate(drop * 1.6, drop * 2);
@@ -350,7 +350,7 @@ function drawHead(g, b, out) {
       inkPath(g, b.body, 1.6);
     }
   }
-  solid(g, skull(b), b.body, gg => headMarks(gg, b), 2, 3);
+  solid(g, skull(b), b.body, gg => headMarks(gg, b), 1.6, 3);
   oval(g, 1, 13.2, 2.2, 2.2);
   inkPath(g, PAL.gold, 0.9);
   fillOval(g, '#fff6cf', 0.3, 12.5, 0.7, 0.7);
@@ -406,8 +406,8 @@ function drawFace(g, b, eyes, mouth, big = 1) {
       g.stroke();
     }
   }
-  fillOval(g, 'rgba(232,96,110,.28)', -9, 5, 3, 1.9);
-  fillOval(g, 'rgba(232,96,110,.28)', 9, 5, 3, 1.9);
+  fillOval(g, 'rgba(232,118,144,.44)', -9, 5, 3, 1.9);
+  fillOval(g, 'rgba(232,118,144,.44)', 9, 5, 3, 1.9);
   g.fillStyle = b.pattern === 'siamese' ? INK : PINK;
   g.beginPath();
   g.moveTo(-1.6, 3.4);
@@ -425,7 +425,7 @@ function drawFace(g, b, eyes, mouth, big = 1) {
     g.moveTo(-3, 6.4);
     g.quadraticCurveTo(0, 11.4, 3, 6.4);
     g.quadraticCurveTo(0, 7.6, -3, 6.4);
-    g.fillStyle = PAL.berryDeep;
+    g.fillStyle = PAL.roseDeep;
     g.fill();
   } else {
     g.moveTo(0, 5.4);
@@ -564,7 +564,7 @@ export function drawCat(ctx, cat, visual, ui) {
 
   if (!perched) fillOval(ctx, PAL.shadow, -4, 13.5, 20 * size * (pose === 'sit' || pose === 'wash' ? 0.85 : 1), 5);
   if (ui.hovered) {
-    ctx.strokeStyle = PAL.berry;
+    ctx.strokeStyle = PAL.rose;
     ctx.lineWidth = 2;
     oval(ctx, -1, 12.5, 25, 8);
     ctx.stroke();
@@ -726,7 +726,7 @@ function drawSnooze(ctx, x, y, t) {
     ctx.strokeStyle = PAL.paper;
     ctx.lineWidth = 3;
     ctx.strokeText('z', zx, zy);
-    ctx.fillStyle = PAL.tealDeep;
+    ctx.fillStyle = PAL.caramel;
     ctx.fillText('z', zx, zy);
   }
   ctx.restore();
@@ -778,9 +778,9 @@ export function drawCatOverlay(ctx, cat, visual, ui) {
     if (count) {
       const cx = x + 9 + nameW + 9;
       heartPath(ctx, cx, y + 10, 9);
-      ctx.fillStyle = PAL.berry;
+      ctx.fillStyle = PAL.rose;
       ctx.fill();
-      ctx.fillStyle = PAL.berryDeep;
+      ctx.fillStyle = PAL.roseDeep;
       ctx.fillText(count, cx + 7, y + 10.5);
     }
   } else if (rem === 9) {
@@ -791,7 +791,7 @@ export function drawCatOverlay(ctx, cat, visual, ui) {
     ctx.fill();
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = PAL.berry;
+    ctx.fillStyle = PAL.rose;
     ctx.fillRect(c.x - 12, y - 4, 24, 20);
     ctx.restore();
     heartPath(ctx, c.x, y, 14);

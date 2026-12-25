@@ -17,24 +17,25 @@ All canvas sizes are in logical units (the 640x420 sim space). `(0,0)` in a draw
 
 ## 2. Art direction
 
-Hand-inked storybook: warm afternoon light, teal and berry against honey wood, chunky rounded figures with big readable faces.
+Hand-inked storybook, kept airy and soft: warm afternoon light, pale cream and beige, a light plank floor, lots of breathing room, and chunky rounded figures with big readable faces in soft pastels.
 
 ### Palette (`js/ink.js` export `PAL`; the same values become CSS variables)
 
 | Role | Hex | Role | Hex |
 |---|---|---|---|
-| ink (outline, text) | `#3b2a24` | teal deep | `#2f625d` |
-| ink soft (inner lines) | `#6d4f3f` | teal (wainscot, rugs) | `#4f857f` |
-| paper (surfaces) | `#fff8ea` | teal pale | `#cfe3dc` |
-| page background | `#f3e2c4` | berry deep | `#9c2f4c` |
-| plaster wall | `#f8e6cc` to `#f1d3b3` | berry | `#d9607a` |
-| floor light / dark | `#dbad7a` / `#c9955f` | blush | `#ffe3e8` |
-| walnut light / dark | `#a5683f` / `#6f3f28` | gold | `#eab04a` |
-| terracotta (buttons) | `#a8482a` | gold ink / pale | `#7a4a00` / `#ffe9b8` |
-| leaf / leaf ink / pale | `#6fa36a` / `#285a3a` / `#dff0dc` | sky | `#bfe3e6` |
-| calm / wait / urgent rings | `#3f8f5b` / `#b96a00` / `#c0342b` | shadow | `rgba(74,42,30,.20)` |
+| ink (outline, text) | `#4a352a` | caramel (accent) | `#8c5533` |
+| ink soft (inner lines) | `#785b49` | honey | `#d3a466` |
+| paper (surfaces) | `#fffaf0` | cream | `#f5e6cc` |
+| page background | `#f6ecdc` | rose deep | `#a34a34` |
+| plaster wall | `#faf2e4` to `#f0e2cb` | rose | `#e09a86` |
+| floor light / dark | `#ede0c9` / `#d9c29c` | blush | `#fbe4da` |
+| walnut light / dark | `#b07b5a` / `#754932` | soft border (HUD, cards) | `#d4c3aa` |
+| terracotta (buttons) | `#a8482a` | shadow | `rgba(110,80,55,.16)` |
+| leaf / leaf ink / pale | `#7ba16b` / `#366435` / `#e9f4e7` | sky | `#cfe6e6` |
 
-Computed contrast: paper on terracotta 5.6:1, paper on teal deep 6.7:1, ink soft on page 5.8:1, gold ink on gold pale 6.3:1. Text uses only ink, ink soft, the ink/deep tones, or paper on terracotta/teal deep.
+Outlines on characters and props are brown ink at 1.6. Shading is flat and gentle. Teal and berry are not used.
+
+Text uses only ink, ink soft, the deep tones, or paper on terracotta or caramel.
 
 ### Line, light and shape
 
@@ -88,7 +89,7 @@ Eyes at (±5.5,-48): ink ovals 2.1 x 2.9 (half sizes) with a white dot r 0.9 at 
 | Waiting (.25-.5) | pupils glance ±1.4 | one raised 1.5 | flat, slightly skewed | chin on hand |
 | Impatient (< .25) | half lids | inner ends down 2.5 | wavy frown | sweat drop at (13,-58), finger tapping |
 | Eating | closed happy arcs | up 1 | chewing, or "o" when sipping | cheeks 60% |
-| Charmed (cat bonus > .25) | sparkle: 2 white dots | up 1 | open smile, 7x4, berry tongue | small heart by cheek |
+| Charmed (cat bonus > .25) | sparkle: 2 white dots | up 1 | open smile, 7x4, rose tongue | small heart by cheek |
 | Leaving unhappy | half lids | inner ends down | frown | grey scribble puff |
 
 ### Variety: `guestLook(id)`
@@ -98,7 +99,7 @@ Pure function of the id: hash with `Math.imul(id, 2654435761) >>> 0` and take di
 - Skin (6): `#fbdcc4 #f0c19c #dca377 #bd7f55 #935a3b #683d2a`.
 - Hair colour (7): `#2b2120 #4b2f24 #7b4a2b #b5673a #d9a55b #b9b2ab #8c4a5e`.
 - Hair style (9): bob, crop, long wave, high bun, two puffs, curls, side part, twin braids, hijab (uses an outfit colour, no hair drawn).
-- Outfit (7), colour plus pattern: teal dungarees, berry stripes, mustard knit with collar, sage cardigan, lilac hoodie, cream blouse with dots, navy with scarf. Colours `#4f857f #c9566f #d99a35 #83a874 #9a86b8 #f1dfc2 #4b5f80`.
+- Outfit (7), colour plus pattern: blue-grey dungarees, rose stripes, mustard knit with collar, sage cardigan, lilac hoodie, cream blouse with dots, slate with scarf. Colours `#8a9db4 #d98f84 #dcae5c #9bb89a #b39cb8 #f3e3c6 #7d98b3`.
 - Accessory (7): none x2, round glasses, beanie, beret, headphones, flower clip. Hats never go on bun, puffs or hijab: use none.
 - Beard on 1 in 8, only with crop, side part or curls.
 
@@ -106,8 +107,8 @@ Pure function of the id: hash with `Math.imul(id, 2654435761) >>> 0` and take di
 
 Same head and face. **Standing rig:** feet y 0, legs 6-wide strokes to y -16, torso y -16 to -38, head centre y -51, total 66.
 
-- **Server:** auburn hair in a low ponytail that swings, teal deep shirt, cream apron with a paw pocket, berry neckerchief. Carries a round tray (ellipse 13x4) at shoulder height with the ordered drink on it while moving to a table. Walk: legs swing ±6 at 9 rad/s, bob 1.8, lean 4 degrees in `dir`. Idle: weight shift, blink, tray under the arm.
-- **Barista:** behind the counter at (108,29) as the clip line, head centre (108,2), broad build, short beard, rolled sleeves, terracotta apron, flat teal cap with cat ears. Loop from `clock`: 0-40% grinds (hand on lever), 40-80% pours milk, 80-100% lifts the finished cup; a wave when `wave > 0`. The timer ring becomes a r 9 cup icon filling from the bottom at (150,8).
+- **Server:** auburn hair in a low ponytail that swings, caramel shirt, cream apron with a paw pocket, gold neckerchief. Carries a round tray (ellipse 13x4) at shoulder height with the ordered drink on it while moving to a table. Walk: legs swing ±6 at 9 rad/s, bob 1.8, lean 4 degrees in `dir`. Idle: weight shift, blink, tray under the arm.
+- **Barista:** behind the counter at (108,29) as the clip line, head centre (108,2), broad build, short beard, rolled sleeves, terracotta apron, flat cap with cat ears. Loop from `clock`: 0-40% grinds (hand on lever), 40-80% pours milk, 80-100% lifts the finished cup; a wave when `wave > 0`. The timer ring becomes a r 9 cup icon filling from the bottom at (150,8).
 
 ### Arriving and leaving (visual only, `js/actors.js`)
 
@@ -126,7 +127,7 @@ Overall 1.3x today's size. Anchor = `c.x, c.y`; paws rest at y +12. All recipes 
 - Head: centre (11,-10), wide rounded shape 26 x 22, flat on top, cheeks widest at y -7.
 - Ears: curved triangles 9 wide, 10 high at (3,-19) and (18,-19), tip radius 1.5, inner ear in `ear`.
 - Eyes: (6,-10) and (16,-10), ovals 2.9 x 3.5 half size, iris colour, ink pupil 1.7 x 2.8, white dot r 1.1. Dark coats get a 0.8 pale rim.
-- Nose: berry rounded triangle 3 wide at (11.5,-6). Mouth: a "w" 6 wide. Two whiskers each side, 8 long, 0.9 thick. Cheeks 25%.
+- Nose: rose rounded triangle 3 wide at (11.5,-6). Mouth: a "w" 6 wide. Two whiskers each side, 8 long, 0.9 thick. Cheeks 25%.
 - Paws: four, 6x4.5 ovals with two toe ticks. Tail: tapered stroke from 7 to 4 with a curled tip, 24 long.
 - Collar: 2.5 wide in the collar colour with a gold bell r 2.
 
@@ -165,35 +166,35 @@ Overall 1.3x today's size. Anchor = `c.x, c.y`; paws rest at y +12. All recipes 
 
 Static layer covers all of `WORLD`. The wall/floor line stays at y 72, so every perch and bed still lands correctly.
 
-- **Wall (-96 to 72):** blush plaster with soft brush patches; a pale leaf stencil at 8%; a picture rail at y -34; bowed teal wainscot from y 44 with walnut cap; bunting along the rail (berry, gold, teal, cream).
-- **Door (new), x 226-274, y -14 to 74:** arched teal deep door, round window, brass handle, a bell above, "OPEN" cat sign, half-round berry mat at (250,82). It replaces the floor plant there. Warm light glows in the window.
+- **Wall (-96 to 72):** pale cream wash with soft blooms, a slim picture rail at y -34 and a light wood wainscot (`#dec4a2` to `#cca87e`) from y 44. No bunting or stencil.
+- **Door (new), x 226-274, y -14 to 74:** arched door, round window, brass handle, a bell above, "OPEN" cat sign, half-round beige mat at (250,82). It replaces the floor plant there. Warm light glows in the window.
 - **Counter (x 16-212, y 29-70):** walnut with rounded ends and three bowed tongue-and-groove panels, cream marble top. Above it an arched shelf at y -20 with jars, cups and a trailing plant, and a hand-lettered menu board showing the unlocked drinks as small icons. Espresso machine is copper with a round boiler.
-- **Window (450-562):** arched top reaching y -30; layered hills, a small town, two clouds, and a sill cushion in berry. Curtains from decor 2 as now.
+- **Window (450-562):** arched top reaching y -30; layered hills, a small town, two clouds, and a sill cushion in soft rose. Curtains from decor 2 as now.
 - **Portraits:** three different frames (oval, arch, scalloped), Mochi, Nori and Biscuit in the new style.
-- **Floor:** honey herringbone, planks 34x11, tone varied ±4%, no outlines. A darker vignette toward the lower corners.
-- **Rugs:** the two table runners become teal rugs with a cream inner line and scalloped ends; the lounge rug is an oval berry rug with a cream paw motif. The space below y 420 holds a low bookshelf, floor cushions, a big fern and a yarn basket along the lower edge. Nothing there is interactive.
+- **Floor:** long pale wood planks (26 high, 112 long), soft sun wash and a gentle shade at the top. No vignette.
+- **Rugs:** beige runners under the tables and a beige oval lounge rug with a paw motif. The space below y 420 holds a low bookshelf and a big fern, with breathing room around them.
 - **Upgrades must be seen:** keep the current decor, treats, toys, espresso and chairs thresholds; add one visible prop per level, so each purchase changes the room.
 
 **Tables:** keep position and shape order. Half width 38 (round 30, square 31). Walnut top with one grain curve and an edge 5 deep, a turned pedestal (3 curves) and three paw feet. A scalloped cream doily is the centre. Empty table: a small standing card with the number. Occupied: number tag at (0,25), 13px bold.
 
-**Chairs:** rounded bentwood back 40 wide, top y -60, two curved spindles, cushion colour by level: 0 bare wood, 1-2 sage, 3-4 terracotta, 5 berry with gold piping.
+**Chairs:** rounded bentwood back 40 wide, top y -60, two curved spindles, cushion colour by level: 0 bare wood, 1-2 sage, 3-4 terracotta, 5 rose with gold piping.
 
-**Drinks:** redraw all six at 1.25x with ink 1.6: coffee (teal cup, steam), tea (glass pot with leaves), cake (strawberry slice), latte (cup from above, cat latte art), boba (lidded cup, pearls, straw), parfait (tall glass, 3 layers, cherry). Each must read as a silhouette.
+**Drinks:** redraw all six at 1.25x with ink 1.6: coffee (caramel cup, steam), tea (glass pot with leaves), cake (strawberry slice), latte (cup from above, cat latte art), boba (lidded cup, pearls, straw), parfait (tall glass, 3 layers, cherry). Each must read as a silhouette.
 
 **Order bubble:** moved **beside** the head, so nothing behind is covered. Centre `(tx+37, ty-60)`, a soft blob 34x34 with a tail to the left, and the drink icon at 1.1x.
 - The patience ring runs around the edge, 3.5 thick, on a `#e3cfae` track, emptying clockwise.
 - The state has a shape as well as a colour: calm = plain ring; waiting = a badge with three dots at the upper right; impatient = a badge with "!" , a zigzag bubble edge, and a shake of 1.5.
-- Hover or keyboard focus: 1.08x with a 2-unit teal deep outline.
+- Hover or keyboard focus: 1.08x with a 2-unit caramel outline.
 - Hit area in `findTarget`: `dx` -40 to +58, `dy` -84 to +18.
 - Eating: no bubble. A tip badge ("+17%" with a paw) shows at (37,-60) while a cat helps.
 
-**Light:** window beam, lamp glows and vignette are pre-rendered sprites. Live extras: 8 dust motes, 2 steam curls, fairy lights fading between two pre-drawn frames.
+**Light:** window beam is pre-rendered sprites. Live extras: 8 dust motes, 2 steam curls, fairy lights fading between two pre-drawn frames.
 
 ## 7. Interface
 
 ### Style
 
-Paper cards, 2px ink outline, radius `20px 18px 22px 16px`, solid shadow `0 3px 0 rgba(59,42,36,.18)`. Buttons are 48px high, terracotta, with a 4px darker lower edge (`#7f321b`) that presses in. Secondary buttons: paper with ink outline. Focus: 3px teal deep ring, offset 2. Existing rounded font stack; body 15px, minimum 13px. **No emoji in the interface:** use `js/icons.js` SVG (24px grid, 2px ink stroke, one fill colour).
+Cream cards, 1.5px soft border (`#d4c3aa`), radius `20px 18px 22px 16px`, soft shadow `0 3px 10px rgba(70,50,39,.09)`. Buttons are 48px high, terracotta, with a 4px darker lower edge (`#7f321b`) that presses in. Secondary buttons: cream with a soft border. Focus: 3px caramel ring, offset 2. Existing rounded font stack; body 15px, minimum 13px. **No emoji in the interface:** use `js/icons.js` SVG (24px grid, 2px ink stroke, one fill colour).
 
 Icons: coin, star, paw, heart, cup, chair, table, barista, server, yarn, plant, fish, espresso, menu, help, sound-on, sound-off, pause, play, home, restart, close, lock, check, arrow. `icon.svg` becomes Mochi's face in a teacup.
 

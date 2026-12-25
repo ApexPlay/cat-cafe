@@ -43,7 +43,7 @@ function fill(g, colour) {
 function paintChair(g, level) {
   const x = 28, y = 70;
   const wood = PAL.walnut;
-  const cushion = level >= 5 ? PAL.berry : level >= 3 ? '#d0704c' : level >= 1 ? '#93b583' : null;
+  const cushion = level >= 5 ? PAL.rose : level >= 3 ? '#d0704c' : level >= 1 ? '#93b583' : null;
   oval(g, x - 4, y + 8, 21, 6);
   fill(g, CAST_SHADOW);
 
@@ -216,7 +216,7 @@ function paintTable(g, i, occupied, hovered) {
     bowed(g, [[x - 8, ty - 11], [x + 8, ty - 12], [x + 9.5, ty + 5], [x - 9.5, ty + 5]], 3, 0.8);
     inkPath(g, '#fffdf6', 1.6);
     heartPath(g, x + 0.3, ty - 8.6, 4);
-    fill(g, PAL.berry);
+    fill(g, PAL.rose);
     g.fillStyle = PAL.ink;
     g.font = 'bold 11px Georgia, serif';
     g.textAlign = 'center';
@@ -258,8 +258,8 @@ function steam(g, y) {
 
 const DRINKS = {
   coffee(g) {
-    saucer(g, 9, PAL.tealPale);
-    handle(g, 8.5, 1, PAL.teal);
+    saucer(g, 9, PAL.cream);
+    handle(g, 8.5, 1, PAL.honey);
     const cup = () => {
       g.beginPath();
       g.moveTo(-10, -3);
@@ -267,10 +267,10 @@ const DRINKS = {
       g.bezierCurveTo(6, 10, 10, 6, 10, -3);
       g.closePath();
     };
-    cup(); fill(g, PAL.teal);
+    cup(); fill(g, PAL.honey);
     g.save(); cup(); g.clip();
-    oval(g, 9, 7, 8, 11, 0.4); fill(g, PAL.tealDeep);
-    oval(g, -6.5, 0, 1.8, 4.5, 0.25); fill(g, light(PAL.teal));
+    oval(g, 9, 7, 8, 11, 0.4); fill(g, PAL.caramel);
+    oval(g, -6.5, 0, 1.8, 4.5, 0.25); fill(g, light(PAL.honey));
     g.restore();
     cup(); stroke(g, PAL.ink, 1.6);
     oval(g, 0, -3, 10, 3.4); inkPath(g, PAL.paper, 1.6);
@@ -313,7 +313,7 @@ const DRINKS = {
     side(); fill(g, '#f6d49a');
     g.save(); side(); g.clip();
     g.beginPath(); g.moveTo(-13, 3.4); g.lineTo(13, 0.4); stroke(g, PAL.paper, 3.4);
-    g.beginPath(); g.moveTo(-13, 3.8); g.lineTo(13, 0.8); stroke(g, PAL.berry, 1.3);
+    g.beginPath(); g.moveTo(-13, 3.8); g.lineTo(13, 0.8); stroke(g, PAL.rose, 1.3);
     g.restore();
     side(); stroke(g, PAL.ink, 1.6);
     bowed(g, [[-11, -1], [2, -9], [10, -4]], 3, 1); inkPath(g, '#f4a3b4', 1.6);
@@ -329,7 +329,7 @@ const DRINKS = {
   },
   latte(g) {
     // seen from above, with a cat in the foam
-    oval(g, 0, 1.5, 13.5, 12.5); inkPath(g, PAL.tealPale, 1.6);
+    oval(g, 0, 1.5, 13.5, 12.5); inkPath(g, PAL.cream, 1.6);
     handle(g, 9.5, 2, '#f2a58c');
     oval(g, -0.5, 0.5, 11, 10.5); inkPath(g, '#f2a58c', 1.6);
     oval(g, -0.5, 0.5, 8.6, 8.2); inkPath(g, '#b97a4c', 1);
@@ -349,11 +349,11 @@ const DRINKS = {
       g.moveTo(-0.5 + s * 2.6, 3); g.lineTo(-0.5 + s * 6.4, 2.4);
       stroke(g, '#8a5535', 0.8);
     }
-    oval(g, -0.5, 2.9, 1.1, 0.8); fill(g, PAL.berry);
+    oval(g, -0.5, 2.9, 1.1, 0.8); fill(g, PAL.rose);
   },
   boba(g) {
     g.beginPath(); g.moveTo(1, -6); g.lineTo(5.5, -15); stroke(g, PAL.ink, 5.4);
-    stroke(g, PAL.berry, 2.4);
+    stroke(g, PAL.rose, 2.4);
     const cup = () => bowed(g, [[-9, -6], [9, -6], [6.5, 12], [-6.5, 12]], 3, 0.8);
     cup(); fill(g, '#ecc797');
     g.save(); cup(); g.clip();
@@ -370,8 +370,8 @@ const DRINKS = {
     g.closePath();
     inkPath(g, '#e4f1ee', 1.6);
     bowed(g, [[-10.5, -7], [10.5, -7], [10.5, -4.5], [-10.5, -4.5]], 1.2, 0.3);
-    inkPath(g, PAL.teal, 1.2);
-    heartPath(g, -0.3, 0, 6); fill(g, PAL.berry);
+    inkPath(g, PAL.honey, 1.2);
+    heartPath(g, -0.3, 0, 6); fill(g, PAL.rose);
   },
   parfait(g) {
     oval(g, 0, 12.5, 7, 2.2); inkPath(g, '#e4f1ee', 1.4);
@@ -386,7 +386,7 @@ const DRINKS = {
     };
     glass(); fill(g, '#e4f1ee');
     g.save(); glass(); g.clip();
-    g.fillStyle = PAL.berry; g.fillRect(-10, 3, 20, 8);
+    g.fillStyle = PAL.rose; g.fillRect(-10, 3, 20, 8);
     g.fillStyle = PAL.goldPale; g.fillRect(-10, -1, 20, 4.2);
     g.fillStyle = '#8c4a86'; g.fillRect(-10, -4.5, 20, 3.8);
     oval(g, -5, -1, 1.1, 5, -0.15); fill(g, 'rgba(255,255,255,0.7)');
@@ -419,7 +419,7 @@ export function drawDrinkIcon(ctx, itemId, x, y, scale = 1) {
 
 function paintBubble(g, zig, hovered) {
   const x = 30, y = 26;
-  const edge = hovered ? PAL.tealDeep : zig ? PAL.urgent : PAL.ink;
+  const edge = hovered ? PAL.caramel : zig ? PAL.urgent : PAL.ink;
   const body = () => {
     g.beginPath();
     if (zig) {

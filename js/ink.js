@@ -1,14 +1,15 @@
 // Shared colours and drawing helpers.
 export const PAL = {
-  ink: '#3b2a24', inkSoft: '#6d4f3f', paper: '#fff8ea', page: '#f3e2c4',
-  plasterTop: '#f8e6cc', plaster: '#f1d3b3', floor: '#dbad7a', floorDark: '#c9955f',
-  walnut: '#a5683f', walnutDark: '#6f3f28', terracotta: '#a8482a',
-  leaf: '#6fa36a', leafInk: '#285a3a', leafPale: '#dff0dc',
-  tealDeep: '#2f625d', teal: '#4f857f', tealPale: '#cfe3dc',
-  berryDeep: '#9c2f4c', berry: '#d9607a', blush: '#ffe3e8',
+  ink: '#4a352a', inkSoft: '#785b49', paper: '#fffaf0', page: '#f6ecdc',
+  plasterTop: '#faf2e4', plaster: '#f0e2cb', floor: '#ede0c9', floorDark: '#d9c29c',
+  walnut: '#b07b5a', walnutDark: '#754932', terracotta: '#a8482a',
+  leaf: '#7ba16b', leafInk: '#366435', leafPale: '#e9f4e7',
+  // warm accents: caramel, honey, cream, terracotta and soft blush
+  caramel: '#8c5533', honey: '#d3a466', cream: '#f5e6cc',
+  roseDeep: '#a34a34', rose: '#e09a86', blush: '#fbe4da',
   gold: '#eab04a', goldInk: '#7a4a00', goldPale: '#ffe9b8',
-  sky: '#bfe3e6', calm: '#3f8f5b', wait: '#b96a00', urgent: '#c0342b',
-  shadow: 'rgba(74,42,30,.20)',
+  sky: '#cfe6e6', calm: '#3f8f5b', wait: '#b96a00', urgent: '#c0342b',
+  shadow: 'rgba(110,80,55,.16)',
 };
 export const INK = PAL.ink;
 export const CAST_SHADOW = PAL.shadow;
