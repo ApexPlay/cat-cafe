@@ -195,7 +195,7 @@ Icons: coin, star, paw, heart, cup, chair, table, barista, server, yarn, plant, 
 
 ### Layouts
 
-The cafe takes all the space but a slim header and the shop buttons. The shop panel opens and closes (the Open/Close button, or a tab); the choice is remembered in `localStorage` (`cat-cafe-ui`), and it starts closed. The buttons, their affordable badge and the Best next buy card stay visible when it is closed.
+The cafe takes all the space but a slim header and the shop buttons. The shop panel opens and closes (the Open/Close button, or a tab). It is closed on every load, and a tap outside it, Escape or its close button closes it. The buttons, their affordable badge and the Best next buy card stay visible when it is closed.
 
 - **1100px and up:** a rail of buttons on the right; the open panel (320px) sits beside the cafe.
 - **641-1099px:** the same rail; the panel lies over the right of the cafe and closes on Esc or a tap on the cafe.

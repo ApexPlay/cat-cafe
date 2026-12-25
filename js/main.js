@@ -63,7 +63,6 @@ const goalEl = $('goal');
 const panelBtn = $('btn-panel');
 // wide screens have room for the panel beside the cafe; others lay it over
 const dockedMq = matchMedia('(min-width: 1100px)');
-const UI_KEY = 'cat-cafe-ui';
 const goalName = $('goal-name');
 const goalNum = $('goal-num');
 const goalFill = $('goal-fill');
@@ -91,7 +90,6 @@ const setHidden = (el, v) => setOnce(el, 'hidden', !!v, (e, x) => { e.classList.
 // Purely visual UI state (kept out of deterministic sim state)
 let activeTab = 'upgrades';
 let shopOpen = false;
-try { shopOpen = !!JSON.parse(localStorage.getItem(UI_KEY))?.open; } catch { /* first visit */ }
 let hoverTarget = null;
 let previewNextTable = false;
 let panelSig = '';
@@ -596,7 +594,6 @@ cv.addEventListener('pointerleave', () => {
 });
 cv.addEventListener('pointerdown', e => {
   if (layer()) return;
-  if (shopOpen && !dockedMq.matches) setShop(false);
   const [x, y] = toWorld(e.clientX, e.clientY);
   const hit = findTarget(x, y);
   if (!hit) addFx(fx, 'paw', x, y);
@@ -605,13 +602,22 @@ cv.addEventListener('pointerdown', e => {
   updateHUD(performance.now());
 });
 
+// A tap anywhere outside the menu closes it. This runs after the canvas has
+// read the tap, so a tap on the cafe still lands where it was aimed.
+addEventListener('pointerdown', e => {
+  if (shopOpen && !layer() && !e.target.closest('.shop, .dock')) setShop(false);
+});
+
 // 1-8 serve a table, Space pause, M sound, H help, Escape close
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const top = layer();
   if (e.key === 'Escape') {
     if (top && top !== homeScreen) closeLayer(top);
-    else if (!top && shopOpen && !dockedMq.matches) setShop(false);
+    else if (!top && shopOpen) {
+      if (shopDrawer.contains(document.activeElement)) panelBtn.focus();
+      setShop(false);
+    }
     else if (!top) setPaused(true);
     return;
   }
@@ -965,7 +971,6 @@ function syncTabs() {
 function setShop(open, tab = activeTab) {
   shopOpen = open;
   activeTab = tab;
-  try { localStorage.setItem(UI_KEY, JSON.stringify({ open })); } catch { /* private mode */ }
   previewNextTable = false;
   syncShop();
   buildPanel();
