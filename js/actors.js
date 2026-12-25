@@ -1,6 +1,6 @@
 // Where guests are on screen. The sim seats them at once; this only adds the walk in and out,
 // so it never delays play.
-import { TABLE_SPOTS } from './sim.js';
+import { TABLE_SPOTS, W, FEET, PET_TIME, furniture, findPath } from './sim.js';
 
 const DOOR = [250, 84];
 const AISLE_Y = 98;
@@ -10,6 +10,8 @@ const BUBBLE_AT = 0.45;
 const BUBBLE_POP = 0.2;
 const FADE_IN = 0.15;
 const FADE_OUT = 0.2;
+const BESIDE = 31;      // how far from the cat a guest crouches
+const HOME_SPEED = 170; // px/s from the cat to the door
 
 // sit squash and fade-in per guest id, read by people.js while drawing a seated guest
 const effects = new Map();
@@ -25,7 +27,7 @@ export function fadeOf(id) {
 }
 
 export function createActors() {
-  return { seats: new Map(), ghosts: [], primed: false };
+  return { seats: new Map(), ghosts: [], petters: [], seen: new WeakSet(), primed: false };
 }
 
 // door -> along the aisle to the gap beside the table's column -> down the gap -> seat
@@ -35,9 +37,67 @@ export function route(table) {
   return [DOOR, [DOOR[0], AISLE_Y], [gap, AISLE_Y], [gap, y + 8], [x, y]];
 }
 
+const legLengths = points => points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+
+// The way between two spots on the floor, round the furniture
+function walkway(s, [ax, ay], [bx, by]) {
+  return [[ax, ay], ...findPath(s, [ax, ay - FEET], [bx, by - FEET]).map(([x, y]) => [x, y + FEET])];
+}
+
+// A guest leaves the table to stroke a cat: beside it on the near side if there is room there
+function petter(s, seat, id, f, cat) {
+  const [x, y] = TABLE_SPOTS[seat.table];
+  const near = x < cat.x ? -1 : 1;
+  const boxes = furniture(s);
+  const open = side => {
+    const px = cat.x + side * BESIDE;
+    const py = cat.y + FEET;
+    return px > 14 && px < W - 14 && !boxes.some(([a, b, c, d]) => px > a - 8 && px < c + 8 && py > b - 4 && py < d + 4);
+  };
+  const side = open(near) || !open(-near) ? near : -near;
+  return {
+    guest: snapshot({ id, item: seat.item }, 'waiting'), table: seat.table, cat, side,
+    out: walkway(s, [x, y], [cat.x + side * BESIDE, cat.y + FEET]),
+    walk: f.wait, t: 0, x, y, dir: 1, mood: 'arrive', alpha: 1, stroke: 0,
+    leaving: false, happy: true, home: null,
+  };
+}
+
+// where the petter is now; false once they are back in their chair or out of the door
+function movePetter(s, p, dt) {
+  p.t += dt;
+  const done = p.walk + PET_TIME;
+  if (p.t < p.walk) {
+    p.mood = 'arrive';
+    Object.assign(p, along(p.out, p.t / p.walk));
+    return true;
+  }
+  if (p.t < done) {
+    const end = p.out[p.out.length - 1];
+    Object.assign(p, { x: end[0], y: end[1], dir: -p.side, mood: 'pet', stroke: (p.t - p.walk) / PET_TIME });
+    return true;
+  }
+  if (!p.leaving) {
+    const u = (p.t - done) / p.walk;
+    p.mood = 'arrive';
+    Object.assign(p, along([...p.out].reverse(), u));
+    return u < 1;
+  }
+  if (!p.home) {
+    p.home = [...walkway(s, [p.x, p.y], [DOOR[0], AISLE_Y]), DOOR];
+    p.homeStart = p.t - dt;
+    p.homeTime = legLengths(p.home).reduce((a, b) => a + b, 0) / HOME_SPEED;
+  }
+  const left = p.t - p.homeStart;
+  p.mood = p.happy ? 'happy' : 'unhappy';
+  p.alpha = left < p.homeTime ? 1 : 1 - (left - p.homeTime) / FADE_OUT;
+  Object.assign(p, along(p.home, left / p.homeTime));
+  return p.alpha > 0;
+}
+
 // point at fraction u of the whole route, and which way the walker faces there
 function along(points, u) {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  const lengths = legLengths(points);
   let left = Math.max(0, Math.min(1, u)) * lengths.reduce((a, b) => a + b, 0);
   let i = 0;
   while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
@@ -49,7 +109,7 @@ function along(points, u) {
 
 const snapshot = (c, state) => ({ id: c.id, state, item: c.item, f: 1, charmed: false, reach: null });
 
-export function syncActors(actors, customers, dt, reduced) {
+export function syncActors(actors, customers, dt, reduced, s) {
   const present = new Set();
   let added = 0;
   for (const c of customers) {
@@ -93,11 +153,29 @@ export function syncActors(actors, customers, dt, reduced) {
     else effects.delete(c.id);
   }
 
+  // guests who have just gone over to a cat (nobody does with reduced motion or after time away)
+  for (const f of s ? s.fx : []) {
+    if (!f.visit || actors.seen.has(f)) continue;
+    actors.seen.add(f);
+    if (!actors.primed || reduced || dt > 0.5) continue;
+    const seat = actors.seats.get(f.guest);
+    const cat = s.cats.find(c => c.id === f.cat);
+    if (!seat || !cat) continue;
+    actors.ghosts = actors.ghosts.filter(g => g.guest.id !== f.guest);
+    actors.petters.push(petter(s, seat, f.guest, f, cat));
+  }
+
   for (const [id, seat] of actors.seats) {
     if (present.has(id)) continue;
     actors.seats.delete(id);
     effects.delete(id);
     // someone who never sat down just disappears
+    const away = actors.petters.find(p => p.guest.id === id);
+    if (away) {
+      away.leaving = true;
+      away.happy = seat.state === 'eating';
+      continue;
+    }
     if (instant) continue;
     const happy = seat.state === 'eating';
     const points = route(seat.table).reverse();
@@ -125,13 +203,21 @@ export function syncActors(actors, customers, dt, reduced) {
     Object.assign(g, along(g.route, g.t / g.walk));
     return true;
   });
+  actors.petters = reduced ? [] : actors.petters.filter(p => movePetter(s, p, dt));
   actors.primed = true;
 }
 
 export function seatState(actors, id) {
-  return actors.seats.get(id) || { seated: true, x: 0, y: 0, dir: 1, bubble: 1 };
+  const seat = actors.seats.get(id) || { seated: true, x: 0, y: 0, dir: 1, bubble: 1 };
+  // the chair is empty while its guest is over with a cat
+  return actors.petters.some(p => p.guest.id === id) ? { ...seat, seated: false } : seat;
 }
 
 export function ghostList(actors) {
-  return actors.ghosts;
+  return actors.petters.length ? actors.ghosts.concat(actors.petters) : actors.ghosts;
+}
+
+// the guest stroking this cat right now, if any
+export function petterOf(actors, catId) {
+  return actors.petters.find(p => p.cat.id === catId && p.mood === 'pet');
 }

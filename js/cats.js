@@ -1,7 +1,7 @@
 // Cat breeds, drawing and labels.
 // All recipes face right with the anchor at the cat's position; the paws rest at y +12.
 // Bodies and heads are cached sprites; tails, legs and faces are drawn live.
-import { H, CAT_NAMES, FAV_TOY } from './sim.js';
+import { H, CAT_NAMES, FAV_TOY, PET_TIME } from './sim.js';
 import { PAL, sprite, inkPath, heartPath } from './ink.js';
 
 const INK = PAL.ink;
@@ -9,6 +9,7 @@ const SOFT = PAL.inkSoft;
 const WHITE = '#fffaf0';
 const PINK = '#e28e94';
 const PAD = '#e89ba2';
+const HAND = '#f4cba8';
 const TAU = Math.PI * 2;
 const FONT = 'ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif';
 
@@ -522,6 +523,11 @@ function leg(g, b, x, swing, lift, far) {
 // ---------- the whole cat ----------
 
 function poseOf(c) {
+  // someone is stroking it: it stops and sits, unless it is already curled up or on the sill
+  if (c.hold > 0) {
+    const home = Math.hypot(c.tx - c.x, c.ty - c.y) < 3;
+    return home && c.spot === 'sill' ? 'sill' : home && c.spot?.startsWith('bed') ? 'curl' : 'sit';
+  }
   if (Math.hypot(c.tx - c.x, c.ty - c.y) > 3) return 'walk';
   if (c.spot) {
     if (c.spot.startsWith('bed')) return 'curl';
@@ -545,7 +551,8 @@ export function drawCat(ctx, cat, visual, ui) {
   const pose = poseOf(c);
   const size = b.size || 1;
   const squish = visual.squish || 0;
-  const sulk = c.mood < 25 && squish < 0.2;
+  const petting = visual.petting != null;
+  const sulk = c.mood < 25 && squish < 0.2 && !petting;
   const phase = t * 10 + c.id;
   const bob = pose === 'walk' && !ui.reduced ? Math.abs(Math.sin(phase)) * 1.2 : 0;
   const facing = pose === 'sill' ? 1 : visual.facing;
@@ -646,7 +653,10 @@ export function drawCat(ctx, cat, visual, ui) {
   const turned = pose === 'sill' && (t + c.id * 1.9) % 6 < 1.7;
 
   ctx.save();
-  ctx.translate(hx * wide, 12 + (hy - 12) * tall - bob - headBob - squish * 3);
+  // leaning into the hand, and dipping a little as it presses down
+  const press = petting ? stroke(visual.petting, ui.reduced).press : 0;
+  if (petting) tilt -= 0.14;
+  ctx.translate(hx * wide + (petting ? 1.5 : 0), 12 + (hy - 12) * tall - bob - headBob - squish * 3 + press * 1.8);
   ctx.rotate(tilt);
   ctx.scale(hs, hs);
   if (pose === 'sill' && !turned) {
@@ -657,7 +667,7 @@ export function drawCat(ctx, cat, visual, ui) {
     const blink = !ui.reduced && beat % 4.3 > 4.12;
     let eyes = 'open';
     let mouth = 'w';
-    if (squish > 0.15 || pose === 'belly') eyes = 'happy';
+    if (petting || squish > 0.15 || pose === 'belly') eyes = 'happy';
     else if (pose === 'curl' || pose === 'wash') eyes = 'closed';
     else if (sulk) { eyes = blink ? 'closed' : 'half'; mouth = 'flat'; }
     else if (c.mood > 80 && beat > 7.4) eyes = 'happy';
@@ -680,6 +690,83 @@ export function drawCat(ctx, cat, visual, ui) {
   ctx.restore();
 
   if (pose === 'curl') drawSnooze(ctx, c.x + facing * 14, c.y - 10, ui.reduced ? 0.7 : t + c.id);
+}
+
+// Where a stroking hand is, u running 0..1 over the whole pet: it glides from the face to the
+// back of the head, lifts, and comes round again.
+function stroke(u, reduced) {
+  if (reduced) return { k: 0.4, lift: 0, press: 1 };
+  const v = (u * 2.6) % 1;
+  const ease = a => a * a * (3 - 2 * a);
+  if (v < 0.7) return { k: ease(v / 0.7), lift: 0, press: Math.sin(v / 0.7 * Math.PI) };
+  const back = (v - 0.7) / 0.3;
+  return { k: 1 - ease(back), lift: Math.sin(back * Math.PI) * 5, press: 0 };
+}
+
+function headOf(c, facing) {
+  const b = getBreed(c);
+  const size = b.size || 1;
+  const pose = poseOf(c);
+  const [hx, hy] = HEAD_AT[pose];
+  const turn = pose === 'sill' ? 1 : facing;
+  return { x: c.x + turn * size * hx * (b.wide || 1), y: c.y + 12 + size * (hy - 12) * (b.tall || 1), size };
+}
+
+// the spot on the cat's head the palm touches
+export function petPoint(c, facing, u, reduced) {
+  const head = headOf(c, facing);
+  const { k, lift } = stroke(u, reduced);
+  return { x: head.x + facing * (6 - 15 * k), y: head.y - (12 - 4 * k * k) * head.size - lift };
+}
+
+// the player's own hand, reaching in from above
+export function drawPetHand(ctx, c, facing, u, ui) {
+  const p = petPoint(c, facing, u, ui.reduced);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, u / 0.1, (1 - u) / 0.15));
+  ctx.translate(p.x, p.y);
+  ctx.scale(facing, 1);
+  ctx.rotate(ui.reduced ? 0 : (stroke(u, false).k - 0.5) * -0.3);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // sleeve and cuff
+  ctx.beginPath();
+  ctx.moveTo(6, -9);
+  ctx.quadraticCurveTo(11, -15, 17, -20);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 11;
+  ctx.stroke();
+  ctx.strokeStyle = PAL.rose;
+  ctx.lineWidth = 8.2;
+  ctx.stroke();
+  // thumb, then palm with soft fingers curling over the fur
+  oval(ctx, 6, -1, 2.6, 3.6);
+  ctx.fillStyle = HAND;
+  ctx.fill();
+  inkPath(ctx, null, 1.4);
+  ctx.beginPath();
+  ctx.moveTo(9, -9);
+  ctx.bezierCurveTo(4, -13, -6, -9, -8, -3);
+  ctx.quadraticCurveTo(-9.5, 1.5, -6, 1);
+  ctx.quadraticCurveTo(-5, 3.5, -2, 1.5);
+  ctx.quadraticCurveTo(0, 3.5, 2.5, 0.5);
+  ctx.bezierCurveTo(8, -1, 11, -5, 9, -9);
+  ctx.closePath();
+  inkPath(ctx, HAND, 1.5);
+  ctx.restore();
+}
+
+// tiny hearts drifting up beside a contented cat
+function drawPurr(ctx, c, facing, u, ui) {
+  const head = headOf(c, facing);
+  ctx.save();
+  for (let i = 0; i < 2; i++) {
+    const v = ui.reduced ? 0.4 : (u * 1.7 + i * 0.5) % 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, v * 5, (1 - v) * 2, (1 - u) * 6));
+    heartPath(ctx, head.x + facing * (16 + i * 5) + Math.sin(v * 6) * 1.5, head.y - 2 - v * 20 - i * 3, 6);
+    inkPath(ctx, PAL.rose, 1);
+  }
+  ctx.restore();
 }
 
 // back of the head, for the cat looking out of the window
@@ -792,8 +879,9 @@ export function drawCatOverlay(ctx, cat, visual, ui) {
   const pose = poseOf(c);
   const petted = visual.petted || 0;
   const size = getBreed(c).size || 1;
-  const headTop = c.y + 12 - (pose === 'curl' ? 32 : pose === 'loaf' || pose === 'belly' || pose === 'stretch' ? 38 : 46) * size;
+  const headTop = c.y + 12 - (pose === 'curl' ? 32 : pose === 'loaf' || pose === 'belly' || pose === 'stretch' ? 38 : 46) * size - (visual.petting != null ? 14 : 0);
   const rem = c.affection % 10;
+  if (visual.petting != null) drawPurr(ctx, c, visual.facing, visual.petting, ui);
 
   ctx.save();
   ctx.lineCap = 'round';

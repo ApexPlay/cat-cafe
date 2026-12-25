@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { newGame, tick, serve, pet, adopt, buy, buyMenu, tableCount, MAX_CATS, findPath, furniture, FEET, IDLE_ZONES, PERCH_SPOTS, TABLE_SPOTS,
   play, snack, normalize, hasPerk, catReach, catBonus, mousePos, PERKS, FAV_TOY, CAT_NAMES } from '../js/sim.js';
-import { route } from '../js/actors.js';
+import { route, createActors, syncActors, petterOf } from '../js/actors.js';
 
 // rules stay deterministic and browser-free
 const src = readFileSync(new URL('../js/sim.js', import.meta.url), 'utf8');
@@ -139,6 +139,22 @@ s.spawn = 99;
 s.customers.push({ id: 99, table: 0, state: 'waiting', item: 'coffee', patience: 20, eat: 0 });
 tick(s, 0.1);
 assert.equal(s.coins, 21);
+
+// the guest is seen to walk over and stroke the cat, which holds still for it
+const visitFx = s.fx.find(f => f.visit);
+assert.ok(visitFx.guest === 99 && visitFx.cat === cat.id && visitFx.wait > 0);
+Object.assign(cat, { pause: 0, tx: 300 });
+for (let i = 0; i < 8; i++) tick(s, 0.1);
+assert.ok(cat.x === 110 && cat.hold > 0, 'a cat being petted stays put');
+const actors = createActors();
+syncActors(actors, [], 0.05, false, { ...s, fx: [] });
+syncActors(actors, s.customers, 0.05, false, s);
+let petted = false;
+for (let i = 0; i < 200; i++) {
+  syncActors(actors, s.customers, 0.05, false, s);
+  petted ||= Boolean(petterOf(actors, cat.id));
+}
+assert.ok(petted && actors.petters.length === 0, 'the guest pets and then moves on');
 assert.ok(s.fx.some(f => f.visit && f.text === '+1'));
 assert.ok(cat.affection === 0 && cat.mood < 70);
 tick(s, 0.1);

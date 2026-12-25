@@ -1,7 +1,7 @@
 import {
-  MENU, CAT_NAMES, TABLE_SPOTS, UPGRADES, EAT_TIME, MAX_CATS, TOYS, FAV_TOY, PERKS, SNACK_COST, SULKY,
+  MENU, CAT_NAMES, TABLE_SPOTS, UPGRADES, EAT_TIME, PET_REACH, MAX_CATS, TOYS, FAV_TOY, PERKS, SNACK_COST, SULKY,
   newGame, normalize, tick, serve, pet, play, snack, mousePos, catReach, adopt, adoptCost, buy, buyMenu,
-  tableCount, patienceMax, catBonus,
+  tableCount, patienceMax, catBonus, PET_TIME,
 } from './sim.js';
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
@@ -11,8 +11,8 @@ import { drawCachedRoom, drawRoomAtmosphere } from './art.js';
 import { THEMES, THEMES_FROM, ownsTheme, buyTheme, setTheme, lookOf } from './themes.js';
 import { drawDrinkIcon, drawChair, drawTable, drawOrderBubble, drawTipBadge, drawPawTrail } from './props.js';
 import { drawGuestBack, drawGuestFront, drawGuestWalking, drawServer, drawBarista } from './people.js';
-import { CAT_BREEDS, getBreed, drawCat, drawCatOverlay, drawCatPortrait, drawToy } from './cats.js';
-import { createActors, syncActors, seatState, ghostList } from './actors.js';
+import { CAT_BREEDS, getBreed, drawCat, drawCatOverlay, drawCatPortrait, drawToy, petPoint, drawPetHand } from './cats.js';
+import { createActors, syncActors, seatState, ghostList, petterOf } from './actors.js';
 import { createFx, addFx, updateFx, drawFx } from './fx.js';
 import { icon } from './icons.js';
 
@@ -271,7 +271,7 @@ function onResize() {
 function getCatVisual(c) {
   let v = catVisuals.get(c.id);
   if (!v) {
-    v = { facing: 1, squish: 0, showRing: 0, lastX: c.x };
+    v = { facing: 1, squish: 0, showRing: 0, stroke: 0, lastX: c.x };
     catVisuals.set(c.id, v);
   }
   return v;
@@ -305,18 +305,30 @@ function launchDrink(tableIdx, itemId, fromBarista, waiter = null) {
   addFx(fx, 'drink', tx, ty - 4, { sx, sy, item: itemId });
 }
 
+// guest pets whose guest is still on the way over to the cat
+let onTheWay = [];
+
+// a guest petting a cat: quieter than the player's own pet
+function cheerGuestPet(f) {
+  addFx(fx, 'hearts', f.x, f.y + 22, { n: 1 });
+  if (f.text !== '♥') {
+    flyCoins(f.x, f.y, 1);
+    addFx(fx, 'text', f.x, f.y - 10, { text: f.text });
+  }
+}
+
 // turn the sim's floating texts into drawings, once each
 function readSimFx() {
   for (const f of s.fx) {
     if (seenSimFx.has(f)) continue;
     seenSimFx.add(f);
     if (f.visit) {
-      // a guest petting a cat: quieter than the player's own pet
-      addFx(fx, 'hearts', f.x, f.y + 22, { n: 1 });
-      if (f.text !== '♥') {
-        flyCoins(f.x, f.y, 1);
-        addFx(fx, 'text', f.x, f.y - 10, { text: f.text });
-      }
+      // with reduced motion nobody walks over: a still hand rests on the cat instead
+      const cat = s.cats.find(c => c.id === f.cat);
+      if (reducedMotion.matches && cat) {
+        getCatVisual(cat).stroke = PET_TIME;
+        cheerGuestPet(f);
+      } else onTheWay.push({ f, t: f.wait });
     } else if (f.text.startsWith('+')) {
       const amount = f.text.split(' ')[0];
       flyCoins(f.x, f.y, Number(amount) > 2 ? 3 : 1);
@@ -533,6 +545,7 @@ $('btn-confirm-reset').addEventListener('click', () => {
   hadExistingSave = false;
   holdToy(null);
   catVisuals.clear();
+  onTheWay = [];
   announced.clear();
   actors = createActors();
   seenSimFx = new WeakSet();
@@ -608,16 +621,18 @@ function handleServe(customer) {
 }
 
 // pet, play or snack: `act` applies the rule, the rest is the same happy fuss
-function handlePet(catObj, act = () => pet(s, catObj.id), cost = 0) {
+function handlePet(catObj, act, cost = 0) {
   if (!catObj) return false;
   const beforeCoins = s.coins - cost;
-  if (!act()) {
+  if (!(act ? act() : pet(s, catObj.id))) {
     getCatVisual(catObj).showRing = 1; // had enough for now: just show its name
     return false;
   }
   const v = getCatVisual(catObj);
   v.squish = 1;
   v.showRing = 2.0;
+  // another tap mid-stroke carries on rather than starting the hand over
+  if (!act && v.stroke < 0.35) v.stroke = PET_TIME;
   const bonus = s.coins > beforeCoins;
   addFx(fx, 'ripple', catObj.x, catObj.y, { color: PAL.rose });
   addFx(fx, 'hearts', catObj.x, catObj.y, { n: bonus ? 8 : 3 });
@@ -799,7 +814,12 @@ function drawTipAuras(ui) {
 
 function visualFor(cat, boosting) {
   const v = getCatVisual(cat);
-  return { facing: v.facing, squish: v.squish, petted: v.showRing, boosting };
+  // own: the player's hand is on the cat; otherwise a guest may be stroking it
+  const own = v.stroke > 0;
+  const guest = own ? null : petterOf(actors, cat.id);
+  if (guest) v.facing = guest.side;
+  const petting = own ? 1 - v.stroke / PET_TIME : guest ? guest.stroke : null;
+  return { facing: v.facing, squish: v.squish, petted: v.showRing, boosting, petting, own };
 }
 
 function guestOf(c) {
@@ -911,7 +931,8 @@ function render() {
       const g = d.ghost;
       ctx.save();
       ctx.globalAlpha = g.alpha;
-      drawGuestWalking(ctx, g.x, g.y, g.guest, g.dir, g.mood, ui);
+      const reach = g.mood === 'pet' ? petPoint(g.cat, g.side, g.stroke, ui.reduced) : null;
+      drawGuestWalking(ctx, g.x, g.y, g.guest, g.dir, g.mood, ui, reach);
       ctx.restore();
     } else if (d.waiter) {
       const order = s.customers.find(c => c.id === s.waiter.target);
@@ -928,6 +949,10 @@ function render() {
   }
   ui.hovered = false;
   for (let i = 0; i < count; i++) drawOrderOverlay(i, byTable[i], ui);
+  for (const cat of s.cats) {
+    const v = visualFor(cat, false);
+    if (v.own) drawPetHand(ctx, cat, v.facing, v.petting, ui);
+  }
   drawFx(ctx, fx, ui);
   if (heldToy && heldAt) drawToy(ctx, heldToy, heldAt[0] + 14, heldAt[1] + 14, 1.2);
 }
@@ -1349,11 +1374,17 @@ function step(dt) {
     v.lastX = c.x;
     v.squish = Math.max(0, v.squish - dt * 3.5);
     v.showRing = Math.max(0, v.showRing - dt);
+    v.stroke = Math.max(0, v.stroke - dt);
     // a ripple when a full cat is ready to be petted again
     const resting = c.rest > 0;
     if (v.resting && !resting) addFx(fx, 'ripple', c.x, c.y, { color: PAL.rose });
     v.resting = resting;
   }
+  onTheWay = onTheWay.filter(p => {
+    if ((p.t -= dt) > 0) return true;
+    cheerGuestPet(p.f);
+    return false;
+  });
   updateFx(fx, dt);
 }
 
@@ -1372,7 +1403,7 @@ function frame(now) {
     }
   }
 
-  syncActors(actors, s.customers, paused ? 0 : dt, reducedMotion.matches);
+  syncActors(actors, s.customers, paused ? 0 : dt, reducedMotion.matches, s);
   // behind a sheet the room only needs an occasional repaint
   if (paused && now - lastRender < 200) return;
   lastRender = now;

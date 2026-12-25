@@ -797,7 +797,39 @@ function floorShadow(ctx, rx) {
   ctx.fill();
 }
 
-export function drawGuestWalking(ctx, x, y, guest, dir, mood, ui) {
+// Crouched beside a cat, one hand on its head. reach is where the palm goes, in room coordinates.
+function drawGuestPetting(ctx, x, y, guest, dir, reach) {
+  const look = guestLook(guest.id);
+  const w = BODY_WIDTH[look.body];
+  const skin = SKIN[look.skin];
+  const sleeve = sleeveColor(look);
+  const drop = 13;
+  ctx.save();
+  ctx.translate(x, y);
+  floorShadow(ctx, 19 * w);
+  ctx.save();
+  ctx.scale(1.15, 0.5);
+  legs(ctx, 0, look.outfit === 0 ? '#939faf' : ['#9b7f88', '#888c98', '#9e7d67'][guest.id % 3], '#856553');
+  ctx.restore();
+  ctx.translate(dir * 3, drop);
+  blitGuest(ctx, look, true);
+  ctx.save();
+  ctx.translate(dir * 3, 0);
+  drawFace(ctx, 'charmed', 0, guest.id % 7, look);
+  ctx.restore();
+  // the other hand rests on a knee
+  limb(ctx, -dir * 13 * w, -30, -dir * 20 * w, -24, -dir * 11 * w, -15, sleeve);
+  hand(ctx, -dir * 11 * w, -15, skin);
+  const hx = reach.x - x - dir * 3;
+  const hy = reach.y - y - drop - 3;
+  const sx = dir * 13 * w;
+  limb(ctx, sx, -29, (sx + hx) / 2, Math.min(-29, hy) - 2, hx, hy, sleeve);
+  blob(ctx, hx + dir * 1.5, hy + 0.5, 4.8, 3.6, skin, 1.4);
+  ctx.restore();
+}
+
+export function drawGuestWalking(ctx, x, y, guest, dir, mood, ui, reach) {
+  if (mood === 'pet') return drawGuestPetting(ctx, x, y, guest, dir, reach);
   const look = guestLook(guest.id);
   const w = BODY_WIDTH[look.body];
   const still = ui.reduced;

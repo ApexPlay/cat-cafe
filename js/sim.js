@@ -195,6 +195,7 @@ export function pet(s, id) {
   const cat = s.cats.find(k => k.id === id);
   if (!cat || (cat.rest > 0 && cat.mood >= 100)) return false;
   fuss(s, cat, PET_MOOD + (s.up.treats || 0) * 3, 1);
+  hold(cat, PET_TIME);
   return true;
 }
 
@@ -221,12 +222,21 @@ export function snack(s, id) {
 
 // A guest fusses over a cat: a heart, and a coin or so once enough has been saved from sales.
 // Mood and affection are the player's alone.
+// how long a stroke lasts, and how long a guest takes to reach the cat (px/s is 150)
+export const PET_TIME = 1.4;
+export const petWalkTime = (table, cat) =>
+  0.3 + Math.hypot(TABLE_SPOTS[table][0] - cat.x, TABLE_SPOTS[table][1] - cat.y) / 150;
+// a cat being petted stays put
+const hold = (cat, time) => { cat.hold = Math.max(cat.hold || 0, time); };
+
 function visit(s, guest, cat) {
   guest.petted = true;
   cat.visit = VISIT_WAIT;
+  const wait = petWalkTime(guest.table, cat);
+  hold(cat, wait + PET_TIME);
   const tip = Math.min(3, Math.floor(s.petJar || 0));
   if (tip) { s.petJar -= tip; s.coins += tip; }
-  s.fx.push({ x: cat.x, y: cat.y - 22, text: tip ? '+' + tip : '♥', age: 0, visit: true });
+  s.fx.push({ x: cat.x, y: cat.y - 22, text: tip ? '+' + tip : '♥', age: 0, visit: true, guest: guest.id, cat: cat.id, wait });
 }
 
 const free = cat => !(cat.visit > 0) && cat.spot !== 'sill' && cat.spot !== 'plant';
@@ -456,11 +466,12 @@ export function tick(s, dt) {
     else c.mood = Math.max(0, c.mood - decay * (peace && c.name !== 'Tofu' ? 0.8 : 1) * dt);
     if (c.visit > 0) c.visit -= dt;
     c.pause -= dt;
+    if (c.hold > 0) c.hold -= dt;
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
     // a cat in a shared moment goes where that leads, and doesn't wander off
     if (s.moment && (s.moment.a === c.id || s.moment.b === c.id)) {
       const speed = s.moment.kind === 'chase' ? CHASE_SPEED : c.mood > 20 ? 34 : 18;
-      if (d > 0.5) walk(s, c, c.tx, c.ty, speed * dt);
+      if (d > 0.5 && !(c.hold > 0)) walk(s, c, c.tx, c.ty, speed * dt);
     } else if (d < 3) {
       if (c.pause <= 0) {
         // sometimes climb to the windowsill or sit beside the corner plant
@@ -484,7 +495,7 @@ export function tick(s, dt) {
           c.pause = pathLength(c, findPath(s, [c.x, c.y], [c.tx, c.ty])) / 34 + 1 + rng(s) * 4;
         }
       }
-    } else {
+    } else if (!(c.hold > 0)) {
       walk(s, c, c.tx, c.ty, (c.mood > 20 ? 34 : 18) * dt);
     }
   }
