@@ -358,6 +358,27 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   border-radius: 999px;
   cursor: pointer;
 }
+.rush-chip {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold-pale);
+  border: 1.5px solid var(--gold-ink);
+  border-radius: 999px;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+.rush-chip[aria-disabled="true"] { cursor: default; }
 .card.best { border-color: var(--gold-ink); background: #fff1d8; }
 .card.pop { animation: pop 0.4s ease-out; }
 .card.flash { animation: pop 0.8s ease-out 2; }

@@ -447,9 +447,30 @@ function paintBadge(g, urgent) {
   }
 }
 
+// gold bow over a "VIP" tag
+function paintVip(g) {
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(17, 8);
+    g.quadraticCurveTo(17 + side * 11, -1, 17 + side * 11, 8);
+    g.quadraticCurveTo(17 + side * 11, 16, 17, 8);
+    inkPath(g, PAL.gold, 1.6);
+  }
+  g.beginPath();
+  g.roundRect(3, 11, 28, 15, 7.5);
+  inkPath(g, PAL.goldPale, 1.6);
+  oval(g, 17, 8.5, 3, 3);
+  inkPath(g, PAL.gold, 1.4);
+  g.fillStyle = PAL.ink;
+  g.font = 'bold 11px system-ui';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('VIP', 17, 19);
+}
+
 const HOT = { coffee: true, tea: true, latte: true };
 
-// order = {id, item, f, pop: 0..1}; x, y = table spot
+// order = {id, item, f, vip, pop: 0..1}; x, y = table spot
 export function drawOrderBubble(ctx, x, y, order, ui) {
   const f = order.f, still = ui.reduced;
   const late = f < 0.25, waiting = f < 0.5;
@@ -488,6 +509,7 @@ export function drawOrderBubble(ctx, x, y, order, ui) {
     const badge = sprite(`badge-${late ? 1 : 0}`, 20, 20, g => paintBadge(g, late));
     ctx.drawImage(badge, 6, -26, 20, 20);
   }
+  if (order.vip) ctx.drawImage(sprite('vip-tag', 34, 28, paintVip), -33, -33, 34, 28);
   ctx.restore();
 }
 

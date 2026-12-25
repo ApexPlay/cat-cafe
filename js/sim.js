@@ -74,6 +74,20 @@ const CHASE_RUN = [
   [326, 342], [TOYS.mouse.x, TOYS.mouse.y],
 ];
 
+// coffee rush: offered now and then, only the player starts it
+export const RUSH_FIRST = 120;
+export const RUSH_EVERY = 180;     // after a rush ends or an offer is ignored
+export const RUSH_OFFER = 20;
+export const RUSH_TIME = 25;
+export const RUSH_TABLES = 3;
+export const RUSH_COFFEE = 7;      // guests in every 10 who order coffee
+export const RUSH_BONUS = 2;       // extra coins on those coffees
+export const RUSH_PACE = 2;        // how much faster guests arrive
+// VIP guest: served while the ring is still green, the whole payment doubles
+export const VIP_REP = 12;
+export const VIP_EVERY = 90;
+export const VIP_PATIENCE = 0.5;
+
 export const UPGRADES = {
   tables: { name: 'More tables', max: 4, cost: n => 60 + n * 70, desc: 'Seat more customers' },
   chairs: { name: 'Comfy chairs', max: 5, cost: n => 50 + n * 60, desc: 'Customers wait longer' },
@@ -107,6 +121,9 @@ export function newGame(seed = 1) {
 export function normalize(s) {
   s.up = { tables: 0, chairs: 0, barista: 0, server: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
   s.nextMoment ??= MOMENT_EVERY;
+  s.rush ??= null;
+  s.nextRush ??= RUSH_FIRST;
+  s.nextVip ??= VIP_EVERY;
   s.momentN ??= 0;
   s.best ??= s.rep || 0;
   if (s.moment && ![s.moment.a, s.moment.b].every(id => s.cats.some(c => c.id === id))) delete s.moment;
@@ -451,6 +468,24 @@ function tickMoment(s, dt) {
   });
 }
 
+export function startRush(s) {
+  if (s.rush?.phase !== 'offer') return false;
+  s.rush = { phase: 'on', t: RUSH_TIME };
+  return true;
+}
+
+function rushStep(s, dt) {
+  if (s.rush) {
+    s.rush.t -= dt;
+    if (s.rush.t > 0) return;
+    s.rush = null;
+    s.nextRush = RUSH_EVERY;
+    return;
+  }
+  s.nextRush -= dt;
+  if (s.nextRush <= 0 && tableCount(s) >= RUSH_TABLES) s.rush = { phase: 'offer', t: RUSH_OFFER };
+}
+
 export function tick(s, dt) {
   s.time += dt;
 
@@ -501,12 +536,24 @@ export function tick(s, dt) {
   }
 
   // customers arrive
-  s.spawn -= dt;
+  rushStep(s, dt);
+  if (s.rep >= VIP_REP) s.nextVip -= dt;
+  const rushing = s.rush?.phase === 'on';
+  s.spawn -= rushing ? dt * RUSH_PACE : dt;
   if (s.spawn <= 0) {
     const t = freeTable(s);
     if (t >= 0) {
       const item = s.menu[Math.floor(rng(s) * s.menu.length)];
-      s.customers.push({ id: s.nextId++, table: t, state: 'waiting', item, patience: patienceMax(s), eat: 0 });
+      const guest = { id: s.nextId++, table: t, state: 'waiting', item, patience: patienceMax(s), eat: 0 };
+      if (rushing) {
+        guest.rush = true;
+        if (guest.id % 10 < RUSH_COFFEE) guest.item = 'coffee';
+      }
+      if (s.nextVip <= 0 && s.rep >= VIP_REP) {
+        guest.vip = true;
+        s.nextVip = VIP_EVERY;
+      }
+      s.customers.push(guest);
     }
     const pace = Math.max(1.8, 7 - s.rep * 0.05 - tableCount(s) * 0.2 - (s.up.decor || 0) * 0.35);
     s.spawn = (pace + rng(s) * 3) * (hasPerk(s, 'Mochi') ? 0.92 : 1);
@@ -559,21 +606,26 @@ export function tick(s, dt) {
       c.patience -= dt * (hasPerk(s, 'Miso') ? 0.88 : 1);
       if (c.patience <= 0) {
         c.state = 'gone';
-        s.rep = Math.max(0, s.rep - 1);
         s.lost++;
-        say(s, x, y - 40, '😾');
+        // no star is lost for a VIP, or during a rush
+        if (!c.vip && !rushing) {
+          s.rep = Math.max(0, s.rep - 1);
+          say(s, x, y - 40, '😾');
+        }
       }
     } else if (c.state === 'eating') {
       c.eat -= dt;
       if (c.eat <= 0) {
         const m = MENU.find(k => k.id === c.item);
         const basePrice = m.price + (s.up.espresso || 0) * 2;
-        const rush = 0.5 + 0.5 * Math.max(0, c.patience) / patienceMax(s);
+        const speed = 0.5 + 0.5 * Math.max(0, c.patience) / patienceMax(s);
         const liked = (['coffee', 'latte'].includes(c.item) && hasPerk(s, 'Biscuit'))
           || (['cake', 'parfait'].includes(c.item) && hasPerk(s, 'Pudding'));
         const lucky = (s.served + 1) % 8 === 0 && hasPerk(s, 'Waffles');
-        const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * rush * (liked ? 1.25 : 1)) * (lucky ? 2 : 1);
-        const pay = basePrice + tip;
+        const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * speed * (liked ? 1.25 : 1)) * (lucky ? 2 : 1);
+        const bonus = c.rush && c.item === 'coffee' ? RUSH_BONUS : 0;
+        const vip = c.vip && c.patience / patienceMax(s) >= VIP_PATIENCE ? 2 : 1;
+        const pay = (basePrice + tip + bonus) * vip;
         s.coins += pay;
         s.petJar = Math.min(5, (s.petJar || 0) + pay * VISIT_SHARE);
         s.served++;

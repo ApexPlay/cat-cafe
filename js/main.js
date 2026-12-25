@@ -1,7 +1,7 @@
 import {
   MENU, CAT_NAMES, TABLE_SPOTS, UPGRADES, EAT_TIME, PET_REACH, MAX_CATS, TOYS, FAV_TOY, PERKS, SNACK_COST, SULKY,
   newGame, normalize, tick, serve, pet, play, snack, mousePos, catReach, adopt, adoptCost, buy, buyMenu,
-  tableCount, patienceMax, catBonus, PET_TIME,
+  tableCount, patienceMax, catBonus, PET_TIME, startRush
 } from './sim.js';
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
@@ -717,6 +717,7 @@ addEventListener('keydown', e => {
     setPaused(!top);
     return;
   }
+  if (!top && (e.key === 'r' || e.key === 'R')) handleRush();
   if (!top && e.key >= '1' && e.key <= '8') {
     const idx = Number(e.key) - 1;
     if (idx < tableCount(s)) handleServe(s.customers.find(c => c.table === idx && c.state === 'waiting'));
@@ -893,7 +894,7 @@ function drawOrderOverlay(i, c, ui) {
 
   if (c.state === 'waiting') {
     ui.hovered = isHovered('customer', c);
-    drawOrderBubble(ctx, x, y, { id: c.id, item: c.item, f: c.patience / patienceMax(s, c), pop: seatState(actors, c.id).bubble }, ui);
+    drawOrderBubble(ctx, x, y, { id: c.id, item: c.item, f: c.patience / patienceMax(s, c), vip: c.vip, pop: seatState(actors, c.id).bubble }, ui);
     ui.hovered = false;
   } else if (c.state === 'eating') {
     const bonus = catBonus(s, c.table);
@@ -1028,6 +1029,7 @@ function updateCoins(now) {
 
 function updateHUD(now) {
   updateCoins(now);
+  updateRush();
   setText(statRep, s.rep);
   setText(statCats, `${s.cats.length}/${MAX_CATS}`);
   setOnce($('pill-cats'), 'title', s.cats.length >= MAX_CATS
@@ -1269,6 +1271,27 @@ function purchased(rowId, spot, message) {
 
 $('held-chip').addEventListener('click', () => holdToy(null));
 
+const rushChip = $('rush-chip');
+function updateRush() {
+  const phase = s.rush?.phase || '';
+  setHidden(rushChip, !phase);
+  setOnce(rushChip, 'phase', phase, () => {
+    if (!phase) return;
+    rushChip.innerHTML = `${icon('cup', 20)}<span></span>`;
+    rushChip.setAttribute('aria-disabled', String(phase === 'on'));
+    if (phase === 'offer') announce('Coffee rush offered. Press R to start.');
+  });
+  if (!phase) return;
+  setText(rushChip.lastElementChild, phase === 'offer' ? 'Coffee rush: start' : `Coffee rush ${Math.ceil(s.rush.t)}s`);
+}
+function handleRush() {
+  if (!startRush(s)) return;
+  playServe();
+  updateRush();
+  save();
+}
+rushChip.addEventListener('click', handleRush);
+
 panel.addEventListener('click', e => {
   const b = e.target.closest('button[data-id]');
   if (!b || b.getAttribute('aria-disabled') === 'true') return;
@@ -1331,7 +1354,7 @@ function announceGuests() {
     const told = announced.get(c.id);
     if (told === undefined) {
       announced.set(c.id, 0);
-      announce(`Table ${c.table + 1} ordered ${MENU.find(m => m.id === c.item)?.name || c.item}.`);
+      announce(`Table ${c.table + 1}${c.vip ? ', a VIP,' : ''} ordered ${MENU.find(m => m.id === c.item)?.name || c.item}.`);
     } else if (urgent && !told) {
       announced.set(c.id, 1);
       announce(`Table ${c.table + 1} is getting impatient.`);

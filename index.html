@@ -42,6 +42,7 @@
           <div class="canvas-frame">
             <canvas id="cv" width="640" height="460" aria-label="Your cat cafe. Keys 1 to 8 serve tables."></canvas>
             <button type="button" id="held-chip" class="held-chip hidden" title="Put the toy down"></button>
+            <button type="button" id="rush-chip" class="rush-chip hidden"></button>
             <div id="onboarding-toast" class="step-toast hidden">
               <span id="onboarding-text"></span>
               <button type="button" id="btn-skip-step" class="link-btn">Skip</button>
@@ -119,7 +120,7 @@
       <button id="btn-home-help" type="button" class="ghost-btn">How to play</button>
       <button id="btn-home-new" type="button" class="ghost-btn">New cafe</button>
       <p id="home-version" class="home-version"></p>
-      <p class="home-keys">Keys: 1-8 serve, Space pause, M sound, H help</p>
+      <p class="home-keys">Keys: 1-8 serve, Space pause, M sound, H help, R rush</p>
     </div>
   </div>
 
@@ -153,6 +154,14 @@
         <li class="help-card">
           <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7d5e66" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path transform="translate(22 36)" fill="#e5a06d" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/><path transform="translate(48 24)" fill="#e5a06d" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/><path transform="translate(74 14)" fill="#e5a06d" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/></svg>
           <div><h3>Stars and rank</h3><p>Stars bring guests faster and raise your rank: Cozy Corner, Neighborhood Gem at 12, Cat Haven at 30, Legendary at 60. Stars also hang awards on the wall, and from Cat Haven you can buy room themes at the end of Upgrades. Upgrades, Menu and Cats open the shop; tap the cafe, press Escape or use the close button to hide it.</p></div>
+        </li>
+        <li class="help-card">
+          <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7d5e66" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M14 24h26v10a13 13 0 0 1-26 0z" fill="#fff8ec"/><path d="M40 27h3a5 5 0 0 1 0 10h-4M21 8v8M31 8v8" fill="none"/>
+            <path d="M72 18c-14-12-16 10 0 0 16 10 14-12 0 0z" fill="#f5cc7a"/><rect x="56" y="30" width="32" height="16" rx="8" fill="#ffedb4"/>
+            <text x="72" y="42" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" stroke="none" fill="#684556">VIP</text>
+          </svg>
+          <div><h3>Rushes and VIPs</h3><p>Coffee rush: tap the chip or press R. For 25 seconds guests come twice as fast, mostly for coffee at +2 coins, and leaving costs no star. From 12 stars a VIP visits: serve while the ring is green to double the payment. A VIP who leaves costs nothing.</p></div>
         </li>
       </ol>
     </div>

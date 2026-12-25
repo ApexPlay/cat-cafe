@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { newGame, tick, serve, pet, adopt, buy, buyMenu, tableCount, MAX_CATS, findPath, furniture, FEET, IDLE_ZONES, PERCH_SPOTS, TABLE_SPOTS,
-  play, snack, normalize, hasPerk, catReach, catBonus, mousePos, PERKS, FAV_TOY, CAT_NAMES } from '../js/sim.js';
+  play, snack, normalize, hasPerk, catReach, catBonus, mousePos, PERKS, FAV_TOY, CAT_NAMES, startRush, patienceMax, RUSH_FIRST, RUSH_OFFER, RUSH_TIME, VIP_REP, VIP_EVERY } from '../js/sim.js';
 import { route, createActors, syncActors, petterOf } from '../js/actors.js';
 
 // rules stay deterministic and browser-free
@@ -317,5 +317,86 @@ assert.ok(s.up.tables === 2 && s.up.treats === 0 && s.best === 7 && s.nextMoment
 assert.equal(s.coins, couple(8).coins);
 for (let i = 0; i < 100; i++) tick(s, 0.1);
 assert.ok(s.cats.every(k => Number.isFinite(k.mood) && Number.isFinite(k.x)));
+
+// ---- coffee rush and VIPs ----
+function serveAll(s, secs) {
+  for (let i = 0; i < secs * 10; i++) {
+    for (const c of s.customers) if (c.state === 'waiting') serve(s, c.id);
+    tick(s, 0.1);
+  }
+}
+
+{
+  const s = newGame(5);
+  assert.equal(startRush(s), false, 'no start before an offer');
+  s.spawn = 1e9;
+  s.nextRush = 0;
+  const { coins, rep } = s;
+  tick(s, 0.1);
+  assert.equal(s.rush.phase, 'offer');
+  for (let i = 0; i < (RUSH_OFFER + 1) * 10; i++) tick(s, 0.1);
+  assert.equal(s.rush, null, 'an ignored offer goes away');
+  assert.equal(s.coins, coins);
+  assert.equal(s.rep, rep);
+}
+
+{
+  const calm = newGame(5), busy = newGame(5);
+  for (const s of [calm, busy]) {
+    s.nextRush = 0;
+    tick(s, 0.1);
+  }
+  assert.equal(RUSH_FIRST, 120);
+  assert.equal(startRush(busy), true);
+  assert.equal(startRush(busy), false);
+  const before = [calm.nextId, busy.nextId];
+  serveAll(calm, RUSH_TIME - 1);
+  serveAll(busy, RUSH_TIME - 1);
+  assert.ok(busy.nextId - before[1] > calm.nextId - before[0], 'more guests in a rush');
+  serveAll(busy, 2);
+  assert.equal(busy.rush, null, 'rush ends');
+}
+
+{
+  const paid = f => {
+    const s = newGame(5);
+    s.spawn = 1e9;
+    s.customers.push({ id: 1, table: 0, state: 'eating', item: 'coffee', patience: patienceMax(s) * f, eat: 0.05, vip: true });
+    const coins = s.coins;
+    tick(s, 0.1);
+    return s.coins - coins;
+  };
+  const plain = f => {
+    const s = newGame(5);
+    s.spawn = 1e9;
+    s.customers.push({ id: 1, table: 0, state: 'eating', item: 'coffee', patience: patienceMax(s) * f, eat: 0.05 });
+    const coins = s.coins;
+    tick(s, 0.1);
+    return s.coins - coins;
+  };
+  assert.equal(paid(0.5), plain(0.5) * 2);
+  assert.equal(paid(0.49), plain(0.49));
+
+  const s = newGame(5);
+  s.rep = 3;
+  s.spawn = 1e9;
+  s.customers.push({ id: 1, table: 0, state: 'waiting', item: 'coffee', patience: 0.05, eat: 0, vip: true });
+  tick(s, 0.1);
+  assert.equal(s.rep, 3, 'a lost VIP keeps the stars');
+}
+
+{
+  const s = newGame(5);
+  s.rep = VIP_REP - 1;
+  s.nextVip = 0;
+  s.spawn = 0;
+  tick(s, 0.1);
+  assert.ok(!s.customers[0].vip, 'no VIP below 12 stars');
+  s.rep = VIP_REP;
+  s.spawn = 0;
+  tick(s, 0.1);
+  assert.ok(s.customers.some(c => c.vip));
+  assert.equal(s.nextVip, VIP_EVERY);
+}
 
 console.log('sim tests passed');
