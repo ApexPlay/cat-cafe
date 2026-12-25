@@ -4,7 +4,7 @@
   "type": "module",
   "description": "A cozy cat cafe to run in the browser.",
   "scripts": {
-    "test": "node tests/sim.test.js && node tests/themes.test.js",
+    "test": "node tests/load.test.js && node tests/sim.test.js && node tests/themes.test.js",
     "start": "node server.js"
   }
 }
