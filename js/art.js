@@ -125,11 +125,14 @@ const RAIL = -34;
 
 // what js/themes.js lookOf() returns; the default paints the room as it always was
 const DEFAULT_LOOK = { theme: 'cream', tier: 0 };
+// room woods: a deeper walnut for the counter and door, honey oak for the shelving
+const WALNUT = '#ab776b', WALNUT_PANEL = '#8f5b58', OAK = '#e3b681', OAK_BOARD = '#d29f6b', OAK_DARK = '#a8774f';
+const POWDER = '#cde1f4';
 const ROOM_THEMES = {
-  cream: { wall: [PAL.plasterTop, PAL.plaster], sky: PAL.sky, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: ['#d7e4e2', '#b7dbc0', '#aad2b6'] },
+  cream: { wall: [PAL.plasterTop, PAL.plaster], sky: POWDER, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: [POWDER, '#b7dbc0', '#aad2b6'] },
   autumn: { wall: ['#f3e3d0', '#ead5bd'], sky: '#d3dadb', hills: ['#c9c6a8', '#bdb89c', '#a9a78a'], side: ['#d3dadb', '#d8ab85', '#cf9a76'] },
   winter: { wall: ['#e9ecec', '#dbe2e4'], sky: '#dfe7ec', hills: ['#f4f6f5', '#f4f6f5', '#f4f6f5'], side: ['#dfe7ec', '#f4f6f5', '#f4f6f5'] },
-  bookshop: { wall: ['#dbe2d2', '#ccd6c2'], sky: PAL.sky, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: ['#d7e4e2', '#b7dbc0', '#aad2b6'] },
+  bookshop: { wall: ['#dbe2d2', '#ccd6c2'], sky: POWDER, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: [POWDER, '#b7dbc0', '#aad2b6'] },
 };
 const themeOf = look => ROOM_THEMES[look.theme] || ROOM_THEMES.cream;
 
@@ -183,7 +186,7 @@ function paintMilestones(g, tier) {
     flower(g, 292, 13.5, 4.6, PAL.gold);
   }
   if (tier >= 5) { // a second plant and a teapot on their own shelf
-    box(g, 575, 17, 33, 5, 2, PAL.walnut, 1.4, 0.4);
+    box(g, 575, 17, 33, 5, 2, OAK_BOARD, 1.4, 0.4);
     for (const a of [-2.5, -1.9, -1.3, -0.7]) leaf(g, 600, 7, 10, a, PAL.leaf, 0.8);
     pot(g, 600, 6, 11, PAL.rose);
     line(g, [579, 11, 574, 7], PAL.walnutDark, 2.4);
@@ -245,16 +248,16 @@ function paintDoor(g, decor) {
     g.lineTo(x + w, y + h);
     g.closePath();
   };
-  arch(222, -18, 56, 92); inkPath(g, PAL.walnut, 2);
-  arch(227, -12, 46, 86); inkPath(g, PAL.caramel, 1.6);
-  line(g, [231, 68, 231, 20, 232, 0], light(PAL.caramel), 2);
+  arch(222, -18, 56, 92); inkPath(g, WALNUT, 2);
+  arch(227, -12, 46, 86); inkPath(g, WALNUT_PANEL, 1.6);
+  line(g, [231, 68, 231, 20, 232, 0], light(WALNUT_PANEL), 2);
   // round window with warm light
-  blob(g, 250, 14, 13, 13, PAL.walnut, 1.6);
+  blob(g, 250, 14, 13, 13, WALNUT, 1.6);
   blob(g, 250, 14, 9.5, 9.5, PAL.goldPale, 1);
   blob(g, 253, 11, 4, 4, '#fff1d8', 0);
-  line(g, [240.5, 14, 259.5, 14], PAL.walnut, 1.6);
-  line(g, [250, 4.5, 250, 23.5], PAL.walnut, 1.6);
-  box(g, 234, 45, 32, 20, 6, shade(PAL.caramel, -10), 1, 1.5);
+  line(g, [240.5, 14, 259.5, 14], WALNUT, 1.6);
+  line(g, [250, 4.5, 250, 23.5], WALNUT, 1.6);
+  box(g, 234, 45, 32, 20, 6, shade(WALNUT_PANEL, -10), 1, 1.5);
   // cat-eared OPEN sign
   line(g, [242, 29, 250, 25, 258, 29], PAL.ink, 1);
   for (const s of [-1, 1]) {
@@ -304,9 +307,9 @@ function paintCounter(g, up, menu, look) {
   const esp = up.espresso || 0, treats = up.treats || 0;
   // arched shelf unit on the wall
   shadow(g, 122, 2, 98, 6);
-  box(g, 20, -2, 196, 7, 3, PAL.walnut, 1.6, 0.8);
-  line(g, [26, 0, 210, 0], light(PAL.walnut), 1.2);
-  for (const x of [38, 196]) line(g, [x - 6, 5, x - 4, 14, x + 6, 5], PAL.walnutDark, 2.4);
+  box(g, 20, -2, 196, 7, 3, OAK_BOARD, 1.6, 0.8);
+  line(g, [26, 0, 210, 0], light(OAK_BOARD), 1.2);
+  for (const x of [38, 196]) line(g, [x - 6, 5, x - 4, 14, x + 6, 5], OAK_DARK, 2.4);
   // jars
   [[30, '#eef7f3', PAL.walnut], [46, PAL.goldPale, PAL.rose], [62, '#eef7f3', PAL.leaf]].forEach(([x, c, lid], i) => {
     box(g, x - 6, -18 + i % 2 * 3, 12, 16 - i % 2 * 3, 4, c, 1.4, 0.8);
@@ -322,7 +325,7 @@ function paintCounter(g, up, menu, look) {
   });
   // menu board with the unlocked drinks
   line(g, [130, -26, 141, RAIL, 152, -26], PAL.ink, 1);
-  box(g, 104, -28, 74, 26, 6, PAL.walnut, 2, 1.4);
+  box(g, 104, -28, 74, 26, 6, WALNUT, 2, 1.4);
   box(g, 108, -25, 66, 20, 4, '#767063', 1, 0.8);
   g.fillStyle = PAL.paper;
   g.font = 'italic bold 6.5px Georgia, serif';
@@ -346,12 +349,12 @@ function paintCounter(g, up, menu, look) {
 
   // counter body with rounded ends
   shadow(g, 116, 69, 104, 6);
-  box(g, 16, 36, 196, 35, 13, PAL.walnut, 2, 0.8);
+  box(g, 16, 36, 196, 35, 13, WALNUT, 2, 0.8);
   for (let p = 0; p < 3; p++) {
     const x = 26 + p * 60;
-    box(g, x, 46, 55, 19, 7, shade(PAL.walnut, 12), 1, 1.6);
-    for (let t = 1; t < 5; t++) line(g, [x + t * 11, 47, x + t * 11 + 1, 56, x + t * 11, 64.5], dark(PAL.walnut), 0.9);
-    line(g, [x + 3, 60, x + 3, 49, x + 12, 48], light(PAL.walnut), 1.4);
+    box(g, x, 46, 55, 19, 7, shade(WALNUT, 12), 1, 1.6);
+    for (let t = 1; t < 5; t++) line(g, [x + t * 11, 47, x + t * 11 + 1, 56, x + t * 11, 64.5], dark(WALNUT), 0.9);
+    line(g, [x + 3, 60, x + 3, 49, x + 12, 48], light(WALNUT), 1.4);
     heartPath(g, x + 27.5, 55.5, 8);
     inkPath(g, PAL.gold, 1.1);
   }
@@ -625,13 +628,13 @@ function paintWallDecor(g, up) {
 
 function paintFloor(g, rng) {
   g.save();
-  g.fillStyle = washGrad(g, 0, 72, 432, '#fbe3dd', '#f8e4d6');
+  g.fillStyle = washGrad(g, 0, 72, 432, '#f5d9c6', '#f1d4b5');
   g.fillRect(WORLD.x, 72, WORLD.w, BOTTOM() - 72);
   // soft sun wash from the window
   const sun = g.createRadialGradient(488, 124, 18, 438, 168, 260);
-  sun.addColorStop(0, 'rgba(249,222,216,.92)');
-  sun.addColorStop(0.55, 'rgba(249,222,216,.36)');
-  sun.addColorStop(1, 'rgba(249,222,216,0)');
+  sun.addColorStop(0, 'rgba(248,218,197,.9)');
+  sun.addColorStop(0.55, 'rgba(248,218,197,.36)');
+  sun.addColorStop(1, 'rgba(248,218,197,0)');
   g.fillStyle = sun;
   g.fillRect(WORLD.x, 72, WORLD.w, BOTTOM() - 72);
   // long pale planks with soft seams and a little grain
@@ -805,8 +808,8 @@ function paintFurniture(g, up) {
 
   // shop edge below the lounge: bookshelf, cushions, fern, yarn basket
   shadow(g, 86, 482, 66, 8);
-  box(g, 24, 438, 120, 46, 9, PAL.walnut, 2, 1);
-  box(g, 31, 445, 106, 32, 4, PAL.walnutDark, 1.2, 0.5);
+  box(g, 24, 438, 120, 46, 9, OAK_BOARD, 2, 1);
+  box(g, 31, 445, 106, 32, 4, OAK_DARK, 1.2, 0.5);
   const spines = [PAL.rose, PAL.honey, PAL.gold, PAL.paper, PAL.leaf, PAL.terracotta, PAL.cream];
   for (let i = 0, x = 34; x < 128; i++) {
     const w = 7 + (i * 5) % 4, h = 22 + (i * 7) % 9;
@@ -814,7 +817,7 @@ function paintFurniture(g, up) {
     line(g, [x + 1.5, 481 - h, x + w - 1.5, 481 - h], PAL.walnutDark, 0.9);
     x += w + 0.6;
   }
-  box(g, 20, 434, 128, 8, 4, light(PAL.walnut), 1.8, 0.8);
+  box(g, 20, 434, 128, 8, 4, OAK, 1.8, 0.8);
   pot(g, 44, 424, 15, PAL.honey);
   for (const a of [-2.5, -1.9, -1.2, -0.6]) leaf(g, 44, 423, 13, a, PAL.leaf);
 
@@ -860,21 +863,21 @@ function jarShelf(g, x, y, w) {
     if (i % 3 === 2) { pot(g, cx, y - 13, 13, PAL.terracotta); for (const a of [-2.3, -1.6, -0.9]) leaf(g, cx, y - 13, 12, a, PAL.leaf); continue; }
     const h = i % 2 ? 17 : 13;
     box(g, cx - 7, y - h, 14, h, 5, colours[i % colours.length], 1.2);
-    box(g, cx - 6, y - h - 4, 12, 5, 2, '#d1a28b', 1);
+    box(g, cx - 6, y - h - 4, 12, 5, 2, OAK_BOARD, 1);
   }
-  box(g, x, y, w, 5, 2, '#d1a28b', 1.4);
-  line(g, [x + 10, y + 5, x + 16, y + 14], PAL.walnut, 1.4);
-  line(g, [x + w - 10, y + 5, x + w - 16, y + 14], PAL.walnut, 1.4);
+  box(g, x, y, w, 5, 2, OAK_BOARD, 1.4);
+  line(g, [x + 10, y + 5, x + 16, y + 14], OAK_DARK, 1.4);
+  line(g, [x + w - 10, y + 5, x + w - 16, y + 14], OAK_DARK, 1.4);
 }
 
 function bookcase(g, x, y) {
   shadow(g, x + 52, y + 56, 60, 9);
-  box(g, x, y, 104, 56, 6, '#e1b59e', 2);
+  box(g, x, y, 104, 56, 6, OAK, 2);
   const colours = [PAL.rose, '#b7dbc0', PAL.honey, PAL.blush, PAL.caramel];
   for (let shelf = 0; shelf < 2; shelf++) {
     const by = y + 26 + shelf * 25;
     for (let i = 0, bx = x + 7; bx < x + 92; i++, bx += 9) box(g, bx, by - 17 - (i * 7 % 5), 7, 17 + (i * 7 % 5), 2, colours[(i + shelf * 2) % 5], 0.9);
-    box(g, x + 3, by, 98, 4, 1, '#d1a28b', 1);
+    box(g, x + 3, by, 98, 4, 1, OAK_BOARD, 1);
   }
 }
 
