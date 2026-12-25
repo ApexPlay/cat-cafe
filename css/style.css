@@ -1,29 +1,29 @@
 /* Cat Cafe: cream cards, soft borders, pale wood. Panel: sheet <=640, panel over the cafe 641-1099, beside it >=1100. */
 :root {
-  --ink: #614b3f;
-  --ink-soft: #7b6355;
-  --paper: #fffaf0;
-  --page: #f6ecdc;
-  --caramel: #8d634a;
-  --honey: #dcb98c;
-  --cream: #f5e6cc;
-  --rose-deep: #a15a4b;
-  --rose: #e6b0a0;
-  --blush: #fbe4da;
-  --border: #e3d7c4;
-  --terracotta: #f3cbb6;
-  --terracotta-edge: #dea992;
-  --walnut: #c29c83;
-  --walnut-dark: #8d6a57;
-  --gold: #ecc276;
+  --ink: #684556;
+  --ink-soft: #7f596b;
+  --paper: #fffaf6;
+  --page: #fdeef0;
+  --caramel: #8f5568;
+  --honey: #f2bd9c;
+  --cream: #ffefdd;
+  --rose-deep: #a04a68;
+  --rose: #f3afc0;
+  --blush: #ffe3ea;
+  --border: #f2d6dc;
+  --terracotta: #fbc4d1;
+  --terracotta-edge: #e99bb0;
+  --walnut: #d0a2aa;
+  --walnut-dark: #8d6070;
+  --gold: #f5cc7a;
   --gold-ink: #80591a;
-  --gold-pale: #ffe9b8;
-  --leaf: #9bb58e;
-  --leaf-ink: #4a6e48;
-  --leaf-pale: #e9f4e7;
-  --shadow: rgba(120, 96, 80, 0.08);
-  --card-radius: 20px 18px 22px 16px;
-  --card-shadow: 0 3px 10px rgba(120, 96, 80, 0.07);
+  --gold-pale: #ffedb4;
+  --leaf: #a9d9bd;
+  --leaf-ink: #3f6e56;
+  --leaf-pale: #e4f6ec;
+  --shadow: rgba(150,100,128,0.09);
+  --card-radius: 22px;
+  --card-shadow: 0 3px 10px rgba(150,100,128,0.09);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,7 +31,7 @@
 html, body { height: 100%; overflow: hidden; }
 
 body {
-  background: radial-gradient(circle at top center, #fffaf0 0%, #f6ecdc 68%, #ede0ca 100%);
+  background: radial-gradient(circle at top center, #fffaf6 0%, #fdeef0 62%, #f3e8f8 100%);
   color: var(--ink);
   font: 15px/1.35 ui-rounded, "Segoe UI", system-ui, sans-serif;
 }
@@ -111,7 +111,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   place-items: center;
   background: var(--paper);
   border: 1.5px solid var(--border);
-  border-radius: 14px 12px 15px 11px;
+  border-radius: 999px;
   box-shadow: var(--card-shadow);
 }
 .icon-btn:active { transform: translateY(2px); box-shadow: none; }
@@ -310,7 +310,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
 }
-.card.best { border-color: var(--gold-ink); background: #fff3d2; }
+.card.best { border-color: var(--gold-ink); background: #fff1d8; }
 .card.pop { animation: pop 0.4s ease-out; }
 .card.flash { animation: pop 0.8s ease-out 2; }
 @keyframes pop { 40% { transform: scale(1.03); background: var(--leaf-pale); } }
@@ -333,7 +333,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   background: var(--terracotta);
   color: var(--ink);
   border: 1.5px solid var(--border);
-  border-radius: 14px 12px 15px 11px;
+  border-radius: 999px;
   box-shadow: 0 4px 0 var(--terracotta-edge);
   font-weight: 700;
 }
@@ -364,7 +364,7 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   display: flex;
   padding: 16px;
   overflow-y: auto;
-  background: rgba(70, 50, 39, 0.45);
+  background: rgba(84, 52, 74, 0.42);
 }
 .sheet {
   margin: auto;
@@ -520,3 +520,9 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* cutesy touches */
+.icon-btn { border-radius: 50%; }
+.drawer-tab, .dock-toggle { border-radius: 24px; }
+.drawer-tab.active::after { content: '\2665'; position: absolute; top: 2px; left: 9px; font-size: 11px; color: var(--rose-deep); }
+.primary-btn, .ghost-btn { border-radius: 999px; }

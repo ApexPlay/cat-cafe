@@ -43,7 +43,7 @@ function fill(g, colour) {
 function paintChair(g, level) {
   const x = 28, y = 70;
   const wood = PAL.walnut;
-  const cushion = level >= 5 ? PAL.rose : level >= 3 ? '#c77e60' : level >= 1 ? '#98b484' : null;
+  const cushion = level >= 5 ? PAL.rose : level >= 3 ? '#d17168' : level >= 1 ? '#92c0a9' : null;
   oval(g, x - 4, y + 8, 21, 6);
   fill(g, CAST_SHADOW);
 
@@ -144,7 +144,7 @@ function tablePath(g, shape, x, y) {
 function paintTable(g, i, occupied, hovered) {
   const x = 48, y = 40, ty = y - 10;
   const shape = SHAPES[i % 8];
-  const wood = hovered ? '#b8845f' : PAL.walnut;
+  const wood = hovered ? '#c27a66' : PAL.walnut;
 
   oval(g, x - 4, y + 21, 33, 9);
   fill(g, CAST_SHADOW);
@@ -207,14 +207,14 @@ function paintTable(g, i, occupied, hovered) {
   }
   inkPath(g, PAL.paper, 1);
   oval(g, x, ty, rx - 4, ry - 2.5);
-  stroke(g, '#e3cfae', 1);
+  stroke(g, '#eaceb9', 1);
 
   if (!occupied) {
     // little standing card with the table number
     oval(g, x - 3, ty + 5, 11, 3);
     fill(g, CAST_SHADOW);
     bowed(g, [[x - 8, ty - 11], [x + 8, ty - 12], [x + 9.5, ty + 5], [x - 9.5, ty + 5]], 3, 0.8);
-    inkPath(g, '#fffdf6', 1.6);
+    inkPath(g, '#fffcf6', 1.6);
     heartPath(g, x + 0.3, ty - 8.6, 4);
     fill(g, PAL.rose);
     g.fillStyle = PAL.ink;
@@ -274,8 +274,8 @@ const DRINKS = {
     g.restore();
     cup(); stroke(g, PAL.ink, 1.6);
     oval(g, 0, -3, 10, 3.4); inkPath(g, PAL.paper, 1.6);
-    oval(g, 0, -2.8, 7.8, 2.3); fill(g, '#8c654f');
-    oval(g, -2, -3.3, 2.8, 0.9); fill(g, '#b8835e');
+    oval(g, 0, -2.8, 7.8, 2.3); fill(g, '#895c67');
+    oval(g, -2, -3.3, 2.8, 0.9); fill(g, '#c27965');
     steam(g, -7.5);
   },
   tea(g) {
@@ -284,19 +284,19 @@ const DRINKS = {
     g.moveTo(-8, 1);
     g.quadraticCurveTo(-12, -1, -13.5, -7);
     stroke(g, PAL.ink, 4.6);
-    stroke(g, '#e4f1ee', 1.8);
+    stroke(g, '#eef7f3', 1.8);
     g.beginPath();
     g.arc(9.5, 0, 5, -Math.PI * 0.55, Math.PI * 0.6);
     stroke(g, PAL.ink, 4.4);
     stroke(g, PAL.walnut, 1.8);
-    oval(g, 0, 2, 10.5, 9.5); fill(g, '#e4f1ee');
+    oval(g, 0, 2, 10.5, 9.5); fill(g, '#eef7f3');
     g.save(); oval(g, 0, 2, 10.5, 9.5); g.clip();
     g.beginPath();
     g.moveTo(-12, -1);
     g.quadraticCurveTo(0, 1.8, 12, -1);
     g.lineTo(12, 13); g.lineTo(-12, 13); g.closePath();
-    fill(g, '#bacd6a');
-    oval(g, 7, 9, 9, 6, -0.6); fill(g, '#9bab58');
+    fill(g, '#79d883');
+    oval(g, 7, 9, 9, 6, -0.6); fill(g, '#65b76e');
     for (const [lx, ly, a] of [[-4, 4, 0.6], [2, 7, -0.5], [4, 2, 1.1]]) {
       oval(g, lx, ly, 3.4, 1.6, a); fill(g, PAL.leafInk);
     }
@@ -310,14 +310,14 @@ const DRINKS = {
   cake(g) {
     saucer(g, 9, PAL.blush);
     const side = () => bowed(g, [[-11, -1], [10, -4], [10, 7], [-11, 10]], 2, 0.6);
-    side(); fill(g, '#f6d49a');
+    side(); fill(g, '#f1ccb1');
     g.save(); side(); g.clip();
     g.beginPath(); g.moveTo(-13, 3.4); g.lineTo(13, 0.4); stroke(g, PAL.paper, 3.4);
     g.beginPath(); g.moveTo(-13, 3.8); g.lineTo(13, 0.8); stroke(g, PAL.rose, 1.3);
     g.restore();
     side(); stroke(g, PAL.ink, 1.6);
-    bowed(g, [[-11, -1], [2, -9], [10, -4]], 3, 1); inkPath(g, '#f2a3b2', 1.6);
-    g.beginPath(); g.moveTo(-10, -0.6); g.lineTo(10, -3.6); stroke(g, '#f2a3b2', 2.4);
+    bowed(g, [[-11, -1], [2, -9], [10, -4]], 3, 1); inkPath(g, '#f2a3b7', 1.6);
+    g.beginPath(); g.moveTo(-10, -0.6); g.lineTo(10, -3.6); stroke(g, '#f2a3b7', 2.4);
     g.beginPath();
     g.moveTo(1, -5);
     g.bezierCurveTo(-6, -9, -3, -13, 1, -11);
@@ -330,9 +330,9 @@ const DRINKS = {
   latte(g) {
     // seen from above, with a cat in the foam
     oval(g, 0, 1.5, 13.5, 12.5); inkPath(g, PAL.cream, 1.6);
-    handle(g, 9.5, 2, '#efa68d');
-    oval(g, -0.5, 0.5, 11, 10.5); inkPath(g, '#efa68d', 1.6);
-    oval(g, -0.5, 0.5, 8.6, 8.2); inkPath(g, '#b8845f', 1);
+    handle(g, 9.5, 2, '#eea4a0');
+    oval(g, -0.5, 0.5, 11, 10.5); inkPath(g, '#eea4a0', 1.6);
+    oval(g, -0.5, 0.5, 8.6, 8.2); inkPath(g, '#c27a66', 1);
     // foam cat face
     for (const s of [-1, 1]) {
       g.beginPath();
@@ -344,10 +344,10 @@ const DRINKS = {
     }
     oval(g, -0.5, 1.6, 6.2, 5); fill(g, PAL.paper);
     for (const s of [-1, 1]) {
-      oval(g, -0.5 + s * 2.6, 0.6, 1, 1.1); fill(g, '#9a6f54');
+      oval(g, -0.5 + s * 2.6, 0.6, 1, 1.1); fill(g, '#96636f');
       g.beginPath();
       g.moveTo(-0.5 + s * 2.6, 3); g.lineTo(-0.5 + s * 6.4, 2.4);
-      stroke(g, '#9a6f54', 0.8);
+      stroke(g, '#96636f', 0.8);
     }
     oval(g, -0.5, 2.9, 1.1, 0.8); fill(g, PAL.rose);
   },
@@ -355,10 +355,10 @@ const DRINKS = {
     g.beginPath(); g.moveTo(1, -6); g.lineTo(5.5, -15); stroke(g, PAL.ink, 5.4);
     stroke(g, PAL.rose, 2.4);
     const cup = () => bowed(g, [[-9, -6], [9, -6], [6.5, 12], [-6.5, 12]], 3, 0.8);
-    cup(); fill(g, '#ecc797');
+    cup(); fill(g, '#efc0a6');
     g.save(); cup(); g.clip();
-    oval(g, 8, 6, 5, 13); fill(g, '#d3a877');
-    oval(g, -5, -1, 1.3, 5, 0.1); fill(g, '#fff0d8');
+    oval(g, 8, 6, 5, 13); fill(g, '#dc9e80');
+    oval(g, -5, -1, 1.3, 5, 0.1); fill(g, '#ffe0d8');
     for (const [px, py] of [[-4, 9.5], [0, 10], [4, 9.3], [-2, 6.3], [2.3, 6.5], [-5.2, 6], [5, 5.6]]) {
       oval(g, px, py, 2, 2); fill(g, PAL.ink);
     }
@@ -368,15 +368,15 @@ const DRINKS = {
     g.moveTo(-9.5, -6);
     g.bezierCurveTo(-8, -11.5, 8, -11.5, 9.5, -6);
     g.closePath();
-    inkPath(g, '#e4f1ee', 1.6);
+    inkPath(g, '#eef7f3', 1.6);
     bowed(g, [[-10.5, -7], [10.5, -7], [10.5, -4.5], [-10.5, -4.5]], 1.2, 0.3);
     inkPath(g, PAL.honey, 1.2);
     heartPath(g, -0.3, 0, 6); fill(g, PAL.rose);
   },
   parfait(g) {
-    oval(g, 0, 12.5, 7, 2.2); inkPath(g, '#e4f1ee', 1.4);
+    oval(g, 0, 12.5, 7, 2.2); inkPath(g, '#eef7f3', 1.4);
     g.beginPath(); g.moveTo(0, 8); g.lineTo(0, 12); stroke(g, PAL.ink, 4);
-    stroke(g, '#e4f1ee', 1.4);
+    stroke(g, '#eef7f3', 1.4);
     const glass = () => {
       g.beginPath();
       g.moveTo(-8.5, -6);
@@ -384,7 +384,7 @@ const DRINKS = {
       g.bezierCurveTo(5, 9, 8, 4, 8.5, -6);
       g.closePath();
     };
-    glass(); fill(g, '#e4f1ee');
+    glass(); fill(g, '#eef7f3');
     g.save(); glass(); g.clip();
     g.fillStyle = PAL.rose; g.fillRect(-10, 3, 20, 8);
     g.fillStyle = PAL.goldPale; g.fillRect(-10, -1, 20, 4.2);
@@ -479,7 +479,7 @@ export function drawOrderBubble(ctx, x, y, order, ui) {
   // patience ring, emptying clockwise
   ctx.lineCap = 'round';
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#e3cfae';
+  ctx.strokeStyle = '#eaceb9';
   ctx.beginPath();
   ctx.arc(0, 0, 17, 0, TAU);
   ctx.stroke();

@@ -21,27 +21,23 @@ Hand-inked storybook, kept airy and soft: warm afternoon light, pale cream and b
 
 ### Palette (`js/ink.js` export `PAL`; the same values become CSS variables)
 
+A cutesy pastel set: strawberry-milk pink, cream, mint, lavender, butter and peach, with soft plum-brown outlines.
+
 | Role | Hex | Role | Hex |
 |---|---|---|---|
-| ink (outline, canvas text) | `#7f6454` | caramel (accent) | `#9b7054` |
-| ink soft (inner lines) | `#91725e` | honey | `#d0a56e` |
-| paper (surfaces) | `#fffaf0` | cream | `#f5e6cc` |
-| page background | `#f6ecdc` | rose deep | `#a86a55` |
-| plaster wall | `#faf2e4` to `#f0e2cb` | rose | `#de9c87` |
-| floor light / dark | `#ede0c9` / `#d9c19c` | blush | `#fbe4da` |
-| walnut light / dark | `#b48567` / `#906a54` | soft border (HUD, cards) | `#e3d7c4` |
-| peach (buttons, CSS `--terracotta`) | `#f3cbb6` | shadow | `rgba(140,110,86,.13)` |
-| leaf / leaf ink / pale | `#87a271` / `#687a54` / `#e9f4e7` | sky | `#cfe6e6` |
+| ink (outline, canvas text) | `#7a5566` | caramel (accent) | `#9c6470` |
+| ink soft (inner lines) | `#8a6476` | honey | `#e9ac8a` |
+| paper (surfaces) | `#fffaf6` | cream | `#ffedd8` |
+| page background | `#fdeef0` | rose deep | `#ad5b72` |
+| plaster wall (strawberry milk) | `#fff0f0` to `#fbdfe2` | rose | `#ee9db0` |
+| floor light / dark | `#fbeadc` / `#edc8b8` | blush | `#ffe0e8` |
+| walnut (rosy wood) light / dark | `#c48e88` / `#996a6e` | soft border (HUD, cards) | `#f2d6dc` |
+| pink buttons (CSS `--terracotta`) | `#fbc4d1` | shadow | `rgba(150,100,128,.13)` |
+| mint leaf / leaf ink / pale | `#84bfa0` / `#4f7d66` / `#e4f6ec` | sky (lavender) | `#e0dcf6` |
 
-Keep contrast soft: darks are light warm wood or taupe, accents are muted, and there are no large dark-brown masses. Shading is flat and gentle (`shade()` darkens at 60% strength). HTML text needs 4.5:1 at small sizes, so CSS uses deeper text tones than the canvas (`--ink #614b3f`, `--ink-soft #7b6355`, `--gold-ink #80591a`, `--leaf-ink #4a6e48`). Buttons are peach with ink text, never white text on a deep fill.
+Keep contrast gentle: no dark masses, shading flat (`shade()` darkens at 60% strength). HTML text needs 4.5:1, so CSS uses deeper plum tones (`--ink #684556`, `--ink-soft #7f596b`, `--gold-ink #80591a`, `--leaf-ink #3f6e56`). Buttons are pink with ink text.
 
-### Line, light and shape
-
-- **Outline** `ink`, round caps and joins: silhouettes 2.0, limbs and props 1.6, inner detail 1.0 in ink soft. Never pure black.
-- **Three tones per form:** base; one shade shape (base darkened 14%) on the lower right; one highlight (base lightened 16%) on the upper left. Use flat shapes, or a gradient only inside a cached sprite.
-- **Light** comes from the window at upper right. Floor shadows are flat ellipses offset (-4,+3).
-- **Shape:** no plain rectangles. Straight edges bow by 1-2 units (quadratic curves), corners are at least 5, and silhouettes are asymmetric.
-- **Backdrop stays quiet:** floor and wall details use at most 12% contrast, no ink outline. Outlines belong to things that matter.
+Decorations: a scalloped awning over the counter, bunting, a few wall hearts and sparkles, heart flower pots, mint table runners, lavender paw rug. Controls are pills or circles; the open shop tab gets a small heart.
 
 ## 3. World and camera
 
@@ -161,7 +157,7 @@ Overall 1.3x today's size. Anchor = `c.x, c.y`; paws rest at y +12. All recipes 
 
 Static layer covers all of `WORLD`. The wall/floor line stays at y 72, so every perch and bed still lands correctly.
 
-- **Wall (-96 to 72):** pale cream wash with soft blooms, a slim picture rail at y -34 and a light wood wainscot (`#dec4a2` to `#cca87e`) from y 44. No bunting or stencil.
+- **Wall (-96 to 72):** pale cream wash with soft blooms, a slim picture rail at y -34 and a light wood wainscot (`#dec4a2` to `#cca87e`) from y 44.
 - **Door (new), x 226-274, y -14 to 74:** arched door, round window, brass handle, a bell above, "OPEN" cat sign, half-round beige mat at (250,82). It replaces the floor plant there. Warm light glows in the window.
 - **Counter (x 16-212, y 29-70):** walnut with rounded ends and three bowed tongue-and-groove panels, cream marble top. Above it an arched shelf at y -20 with jars, cups and a trailing plant, and a hand-lettered menu board showing the unlocked drinks as small icons. Espresso machine is copper with a round boiler.
 - **Window (450-562):** arched top reaching y -30; layered hills, a small town, two clouds, and a sill cushion in soft rose. Curtains from decor 2 as now.
