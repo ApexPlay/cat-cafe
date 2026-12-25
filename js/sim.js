@@ -28,6 +28,52 @@ export const VISIT_SHARE = 0.08;   // guests' pet tips are saved up from this sh
 export const PERCH_SPOTS = { sill: [[490, 58], [522, 58]], plant: [[562, 78]], bed: [[440, 382]], bed2: [[455, 102]], bed3: [[196, 372]] };
 export const WAITER_HOME = [150, 80];
 
+// ---- toys and fish snacks ----
+export const SULKY = 25;           // below this mood a cat sulks and its perk rests
+export const PLAY_FAV = 45;        // mood from playing with the favourite toy
+export const PLAY_OTHER = 10;
+export const PLAY_WAIT = 20;       // seconds before the same cat plays again
+export const SNACK_COST = 8;
+export const SNACK_MOOD = 30;      // plus 3 per Cat treats level
+export const SNACK_WAIT = 10;
+export const DELIGHT_TIME = 20;    // a cat with its favourite toy counts extra for tips this long
+export const DELIGHT_BONUS = 0.25;
+export const TOYS = { yarn: { x: 368, y: 383 }, mouse: { x: 338, y: 281 }, feather: { x: 538, y: 358 } };
+export const FAV_TOY = {
+  Mochi: 'yarn', Biscuit: 'mouse', Pudding: 'feather', Miso: 'yarn',
+  Tofu: 'mouse', Nori: 'mouse', Waffles: 'yarn', Bean: 'feather',
+};
+
+// ---- perks: one per cat, active anywhere while it is not sulking ----
+export const PERKS = {
+  Mochi: { label: 'Greeter', text: 'Guests arrive 8% sooner' },
+  Biscuit: { label: 'Coffee pal', text: 'Coffee and latte tips +25%' },
+  Pudding: { label: 'Sweet tooth', text: 'Cake and parfait tips +25%' },
+  Miso: { label: 'Calm host', text: 'Guests wait 12% more calmly' },
+  Tofu: { label: 'Peacemaker', text: 'Other cats stay happy longer' },
+  Nori: { label: 'Shift lead', text: 'Barista and server 15% faster' },
+  Waffles: { label: 'Lucky paw', text: 'Every 8th guest tips double' },
+  Bean: { label: 'Big purr', text: 'Cats charm tables from further' },
+};
+export const hasPerk = (s, name) => s.cats.some(c => c.name === name && c.mood >= SULKY);
+// how close a cat has to be to a table to raise its tips
+export const catReach = s => (hasPerk(s, 'Bean') ? 130 : PET_REACH + 10);
+
+// ---- cats together: now and then two happy cats nap side by side or chase the toy mouse ----
+export const MOMENT_EVERY = 75;
+export const MOMENT_RETRY = 15;    // when no two cats are in the mood
+export const MOMENT_MOOD = 50;
+export const NAP_TIME = 14;
+export const CHASE_TIME = 8;
+export const NAP_SPOTS = [[300, 360], [328, 364]];
+const CHASE_SPEED = 70;
+const CHASE_GAP = 30;
+// floor points: from where the mouse rests, out onto open floor, round four points and home
+const CHASE_RUN = [
+  [TOYS.mouse.x, TOYS.mouse.y], [326, 342], [200, 345], [440, 336], [450, 370], [215, 372],
+  [326, 342], [TOYS.mouse.x, TOYS.mouse.y],
+];
+
 export const UPGRADES = {
   tables: { name: 'More tables', max: 4, cost: n => 60 + n * 70, desc: 'Seat more customers' },
   chairs: { name: 'Comfy chairs', max: 5, cost: n => 50 + n * 60, desc: 'Customers wait longer' },
@@ -54,6 +100,16 @@ export function newGame(seed = 1) {
     menu: ['coffee'], customers: [], cats: [], fx: [], spawn: 3, baristaClock: 0,
   };
   addCat(s);
+  return normalize(s);
+}
+
+// Fills in whatever an older save is missing. Never resets anything.
+export function normalize(s) {
+  s.up = { tables: 0, chairs: 0, barista: 0, server: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
+  s.nextMoment ??= MOMENT_EVERY;
+  s.momentN ??= 0;
+  s.best ??= s.rep || 0;
+  if (s.moment && ![s.moment.a, s.moment.b].every(id => s.cats.some(c => c.id === id))) delete s.moment;
   return s;
 }
 
@@ -114,22 +170,52 @@ export function serve(s, id) {
   return true;
 }
 
+// Affection pays a coin gift each time it passes a multiple of ten.
+function addAffection(s, cat, n) {
+  const before = Math.floor(cat.affection / 10);
+  cat.affection += n;
+  if (Math.floor(cat.affection / 10) === before) return;
+  const bonus = 3 + (s.up.treats || 0);
+  s.coins += bonus;
+  say(s, cat.x, cat.y - 36, '+' + bonus);
+}
+
+// What petting, playing and snacks share: the cat brightens and stops to enjoy it.
+function fuss(s, cat, mood, hearts) {
+  if (s.moment && (s.moment.a === cat.id || s.moment.b === cat.id)) endMoment(s);
+  cat.mood = Math.min(100, cat.mood + mood);
+  cat.rest = cat.mood >= 100 ? FULL_REST : 0;
+  cat.pause = 1.5;
+  say(s, cat.x, cat.y - 22, '♥');
+  addAffection(s, cat, hearts);
+}
+
 // The player pets a cat. Returns true when it was petted: only a cat that is still full says no.
 export function pet(s, id) {
   const cat = s.cats.find(k => k.id === id);
   if (!cat || (cat.rest > 0 && cat.mood >= 100)) return false;
-  const treatsLv = s.up.treats || 0;
-  cat.mood = Math.min(100, cat.mood + PET_MOOD + treatsLv * 3);
-  cat.rest = cat.mood >= 100 ? FULL_REST : 0;
-  cat.affection++;
-  cat.pause = 1.5;
-  const [px, py] = [cat.x, cat.y - 22];
-  say(s, px, py, '♥');
-  if (cat.affection % 10 === 0) {
-    const bonus = 3 + treatsLv;
-    s.coins += bonus;
-    say(s, px, py - 14, '+' + bonus);
-  }
+  fuss(s, cat, PET_MOOD + (s.up.treats || 0) * 3, 1);
+  return true;
+}
+
+// Play with a toy. Returns 'fav' or 'ok', or false while the cat has had enough for now.
+export function play(s, id, toy) {
+  const cat = s.cats.find(k => k.id === id);
+  if (!cat || !Object.hasOwn(TOYS, toy) || cat.playCd > 0) return false;
+  const fav = FAV_TOY[cat.name] === toy;
+  fuss(s, cat, fav ? PLAY_FAV : PLAY_OTHER, fav ? 2 : 1);
+  cat.playCd = PLAY_WAIT;
+  if (fav) cat.glow = DELIGHT_TIME;
+  return fav ? 'fav' : 'ok';
+}
+
+// A fish snack costs a few coins.
+export function snack(s, id) {
+  const cat = s.cats.find(k => k.id === id);
+  if (!cat || cat.snackCd > 0 || s.coins < SNACK_COST) return false;
+  s.coins -= SNACK_COST;
+  fuss(s, cat, SNACK_MOOD + (s.up.treats || 0) * 3, 2);
+  cat.snackCd = SNACK_WAIT;
   return true;
 }
 
@@ -152,9 +238,10 @@ const onRug = ({ x, y }) => {
 // Happy cats near a table raise the tip.
 export function catBonus(s, table) {
   const [tx, ty] = TABLE_SPOTS[table];
+  const reach = catReach(s);
   let b = 0;
   for (const c of s.cats) {
-    if (Math.hypot(c.x - tx, c.y - ty) < PET_REACH + 10) b += c.mood / 100;
+    if (Math.hypot(c.x - tx, c.y - ty) < reach) b += c.mood / 100 + (c.glow > 0 ? DELIGHT_BONUS : 0);
   }
   const decorMult = 1 + (s.up.decor || 0) * 0.1;
   return Math.min(b * decorMult, 3.0);
@@ -284,19 +371,97 @@ function idleSpot(u, v) {
   return [x0 + Math.min(1, u / share) * (x1 - x0), y0 + v * (y1 - y0)];
 }
 
+const runLength = i => Math.hypot(CHASE_RUN[i][0] - CHASE_RUN[i - 1][0], CHASE_RUN[i][1] - CHASE_RUN[i - 1][1]);
+const RUN_TOTAL = CHASE_RUN.slice(1).reduce((sum, _, i) => sum + runLength(i + 1), 0);
+
+// the floor point this far along the chase
+function alongRun(d) {
+  let left = Math.max(0, Math.min(RUN_TOTAL, d));
+  for (let i = 1; i < CHASE_RUN.length; i++) {
+    const len = runLength(i);
+    if (left <= len) {
+      const [x0, y0] = CHASE_RUN[i - 1], [x1, y1] = CHASE_RUN[i];
+      return [x0 + (x1 - x0) * left / len, y0 + (y1 - y0) * left / len];
+    }
+    left -= len;
+  }
+  return [...CHASE_RUN[CHASE_RUN.length - 1]];
+}
+const chased = s => (CHASE_TIME - s.moment.t) / CHASE_TIME * RUN_TOTAL;
+
+// Where the toy mouse is now: darting about during a chase, otherwise at rest.
+export function mousePos(s) {
+  if (s.moment?.kind !== 'chase') return { x: TOYS.mouse.x, y: TOYS.mouse.y };
+  const [x, y] = alongRun(chased(s));
+  return { x, y };
+}
+
+const momentCats = s => (s.moment ? [s.moment.a, s.moment.b].map(id => s.cats.find(c => c.id === id)) : []);
+
+function endMoment(s) {
+  for (const c of momentCats(s)) {
+    if (!c) continue;
+    c.tx = c.x;
+    c.ty = c.y;
+    c.spot = null;
+    c.pause = 1;
+  }
+  delete s.moment;
+}
+
+function startMoment(s) {
+  const keen = s.cats.filter(c => c.mood >= MOMENT_MOOD).sort((a, b) => b.mood - a.mood || a.id - b.id);
+  if (keen.length < 2) {
+    s.nextMoment = MOMENT_RETRY;
+    return;
+  }
+  const kind = s.momentN % 2 ? 'chase' : 'nap';
+  s.momentN++;
+  s.moment = { kind, a: keen[0].id, b: keen[1].id, t: kind === 'nap' ? NAP_TIME : CHASE_TIME };
+  s.nextMoment = MOMENT_EVERY;
+  momentCats(s).forEach((c, i) => {
+    c.spot = kind === 'nap' ? 'bed-nap' : null;
+    [c.tx, c.ty] = kind === 'nap' ? NAP_SPOTS[i] : [c.x, c.y];
+  });
+}
+
+function tickMoment(s, dt) {
+  if (!s.moment) {
+    s.nextMoment -= dt;
+    if (s.nextMoment <= 0) startMoment(s);
+    return;
+  }
+  s.moment.t -= dt;
+  if (s.moment.t <= 0) return endMoment(s);
+  if (s.moment.kind !== 'chase') return;
+  momentCats(s).forEach((c, i) => {
+    const [x, y] = alongRun(chased(s) - CHASE_GAP * (i + 1));
+    c.tx = x;
+    c.ty = y - FEET;
+  });
+}
+
 export function tick(s, dt) {
   s.time += dt;
 
+  tickMoment(s, dt);
+
   // cats
   const decay = 1.1 - s.up.toys * 0.15;
+  const peace = hasPerk(s, 'Tofu');
   for (const c of s.cats) {
+    for (const k of ['playCd', 'snackCd', 'glow']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
     // a full cat stays full while it rests
     if (c.rest > 0 && c.mood >= 100) c.rest = Math.max(0, c.rest - dt);
-    else c.mood = Math.max(0, c.mood - decay * dt);
+    else c.mood = Math.max(0, c.mood - decay * (peace && c.name !== 'Tofu' ? 0.8 : 1) * dt);
     if (c.visit > 0) c.visit -= dt;
     c.pause -= dt;
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
-    if (d < 3) {
+    // a cat in a shared moment goes where that leads, and doesn't wander off
+    if (s.moment && (s.moment.a === c.id || s.moment.b === c.id)) {
+      const speed = s.moment.kind === 'chase' ? CHASE_SPEED : c.mood > 20 ? 34 : 18;
+      if (d > 0.5) walk(s, c, c.tx, c.ty, speed * dt);
+    } else if (d < 3) {
       if (c.pause <= 0) {
         // sometimes climb to the windowsill or sit beside the corner plant
         const roll = rng(s);
@@ -333,13 +498,13 @@ export function tick(s, dt) {
       s.customers.push({ id: s.nextId++, table: t, state: 'waiting', item, patience: patienceMax(s), eat: 0 });
     }
     const pace = Math.max(1.8, 7 - s.rep * 0.05 - tableCount(s) * 0.2 - (s.up.decor || 0) * 0.35);
-    s.spawn = pace + rng(s) * 3;
+    s.spawn = (pace + rng(s) * 3) * (hasPerk(s, 'Mochi') ? 0.92 : 1);
   }
 
   // barista serves the longest waiting order
   if (s.up.barista > 0) {
     s.baristaClock += dt;
-    const every = 7 - s.up.barista;
+    const every = (7 - s.up.barista) / (hasPerk(s, 'Nori') ? 1.15 : 1);
     if (s.baristaClock >= every) {
       const w = s.customers.filter(c => c.state === 'waiting').sort((a, b) => a.patience - b.patience)[0];
       if (w) { serve(s, w.id); s.baristaClock = 0; } else s.baristaClock = every;
@@ -359,7 +524,7 @@ export function tick(s, dt) {
     const [wasX, wasY] = [w.x, w.y];
     w.moving = Math.hypot(gx - w.x, gy - w.y) > 1;
     if (w.moving) {
-      walk(s, w, gx, gy, (60 + s.up.server * 18) * dt * (t ? 1 : 0.5));
+      walk(s, w, gx, gy, (60 + s.up.server * 18) * (hasPerk(s, 'Nori') ? 1.15 : 1) * dt * (t ? 1 : 0.5));
       if (w.x !== wasX || w.y !== wasY) w.dir = w.x >= wasX ? 1 : -1;
     }
     const d = Math.hypot(gx - w.x, gy - w.y);
@@ -380,7 +545,7 @@ export function tick(s, dt) {
       if (cat) visit(s, c, cat);
     }
     if (c.state === 'waiting') {
-      c.patience -= dt;
+      c.patience -= dt * (hasPerk(s, 'Miso') ? 0.88 : 1);
       if (c.patience <= 0) {
         c.state = 'gone';
         s.rep = Math.max(0, s.rep - 1);
@@ -393,12 +558,16 @@ export function tick(s, dt) {
         const m = MENU.find(k => k.id === c.item);
         const basePrice = m.price + (s.up.espresso || 0) * 2;
         const rush = 0.5 + 0.5 * Math.max(0, c.patience) / patienceMax(s);
-        const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * rush);
+        const liked = (['coffee', 'latte'].includes(c.item) && hasPerk(s, 'Biscuit'))
+          || (['cake', 'parfait'].includes(c.item) && hasPerk(s, 'Pudding'));
+        const lucky = (s.served + 1) % 8 === 0 && hasPerk(s, 'Waffles');
+        const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * rush * (liked ? 1.25 : 1)) * (lucky ? 2 : 1);
         const pay = basePrice + tip;
         s.coins += pay;
         s.petJar = Math.min(5, (s.petJar || 0) + pay * VISIT_SHARE);
         s.served++;
         s.rep++;
+        s.best = Math.max(s.best || 0, s.rep);
         c.state = 'gone';
         say(s, x, y - 40, '+' + pay + (tip ? ' 😸' : ''));
         // on the way out, a stop by a cat on the rug

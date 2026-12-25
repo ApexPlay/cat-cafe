@@ -1,7 +1,7 @@
 // Cat breeds, drawing and labels.
 // All recipes face right with the anchor at the cat's position; the paws rest at y +12.
 // Bodies and heads are cached sprites; tails, legs and faces are drawn live.
-import { H, CAT_NAMES } from './sim.js';
+import { H, CAT_NAMES, FAV_TOY } from './sim.js';
 import { PAL, sprite, inkPath, heartPath } from './ink.js';
 
 const INK = PAL.ink;
@@ -705,6 +705,66 @@ function stampHeadBack(ctx, b) {
   ctx.drawImage(img, -22, -25, 44, 44);
 }
 
+// ---------- toys ----------
+
+function paintToy(g, toy) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.translate(16, 16);
+  g.strokeStyle = INK;
+  if (toy === 'yarn') {
+    oval(g, 0, 0, 7.5, 7.5);
+    inkPath(g, PAL.rose, 1.6);
+    g.strokeStyle = PAL.paper;
+    g.lineWidth = 1;
+    for (const [a, b] of [[-5, -2], [-1, 3], [3, -4]]) {
+      g.beginPath();
+      g.moveTo(-6, a);
+      g.quadraticCurveTo(b, -6, 6, -a);
+      g.stroke();
+    }
+    g.strokeStyle = PAL.rose;
+    g.beginPath();
+    g.moveTo(5, 5);
+    g.bezierCurveTo(14, 11, 8, -1, 15, 3);
+    g.stroke();
+  } else if (toy === 'mouse') {
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(-5, 0);
+    g.bezierCurveTo(-14, 6, -8, -3, -14, -2);
+    g.stroke();
+    oval(g, 0, 0, 6.5, 4.2);
+    inkPath(g, '#c4aeaa', 1.3);
+    oval(g, 3.5, -3.5, 2.4, 2.4);
+    inkPath(g, PAL.blush, 1);
+    oval(g, 4, 0, 0.9, 0.9);
+    g.fillStyle = INK;
+    g.fill();
+  } else {
+    g.strokeStyle = PAL.walnutDark;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(-12, 9);
+    g.quadraticCurveTo(-4, 1, 2, -2);
+    g.stroke();
+    for (const [angle, colour] of [[-1, PAL.honey], [0.5, PAL.gold], [-0.25, PAL.rose]]) {
+      g.save();
+      g.translate(2, -2);
+      g.rotate(angle);
+      oval(g, 6, 0, 6.5, 2.8);
+      inkPath(g, colour, 1.1);
+      g.restore();
+    }
+  }
+}
+
+// a yarn ball, toy mouse or feather wand centred on x, y
+export function drawToy(ctx, toy, x, y, size = 1) {
+  const half = 16 * size;
+  ctx.drawImage(sprite(`toy-${toy}`, 32, 32, g => paintToy(g, toy)), x - half, y - half, half * 2, half * 2);
+}
+
 // z's drifting up from a sleeping cat
 function drawSnooze(ctx, x, y, t) {
   ctx.save();
@@ -739,18 +799,15 @@ export function drawCatOverlay(ctx, cat, visual, ui) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (c.mood < 25 && petted <= 0) {
-    // grumpy scribble
-    const sx = c.x - 6;
-    const sy = headTop - 6 + (ui.reduced ? 0 : Math.sin(ui.time * 3 + c.id) * 1.2);
-    ctx.strokeStyle = SOFT;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(sx - 8, sy + 2);
-    ctx.bezierCurveTo(sx - 4, sy - 7, sx + 1, sy - 4, sx - 3, sy + 1);
-    ctx.bezierCurveTo(sx - 5, sy + 5, sx + 5, sy - 8, sx + 5, sy - 1);
-    ctx.bezierCurveTo(sx + 5, sy + 4, sx - 1, sy + 1, sx + 9, sy - 3);
-    ctx.stroke();
+  if (c.mood < 25 && petted <= 0 && !ui.hovered) {
+    // sulking: thinks of its favourite toy
+    const bx = c.x - 6;
+    const by = headTop - 16 + (ui.reduced ? 0 : Math.sin(ui.time * 3 + c.id) * 1.2);
+    for (const [dx, dy, r] of [[7, 17, 2], [3, 12.5, 3], [0, 0, 13]]) {
+      oval(ctx, bx + dx, by + dy, r, r);
+      inkPath(ctx, PAL.paper, 1.4);
+    }
+    drawToy(ctx, FAV_TOY[c.name], bx, by, 0.75);
   }
 
   if (c.rest > 0 && !ui.hovered && petted <= 0) {

@@ -315,6 +315,49 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
 }
+.toy-row { flex: none; display: flex; gap: 6px; }
+.toy-btn {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+.toy-btn[aria-pressed="true"] { border-color: var(--gold-ink); background: #fff1d8; }
+.cat-card { flex-wrap: wrap; }
+.cat-actions { flex: 0 0 100%; display: flex; gap: 6px; }
+.cat-actions .buy-btn { flex: 1; flex-direction: row; justify-content: center; gap: 6px; }
+.cat-actions small { white-space: nowrap; }
+.cat-perk { line-height: 1.2; }
+.held-chip {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--gold-ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
 .card.best { border-color: var(--gold-ink); background: #fff1d8; }
 .card.pop { animation: pop 0.4s ease-out; }
 .card.flash { animation: pop 0.8s ease-out 2; }

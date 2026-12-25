@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
   <div class="app">
@@ -41,6 +41,7 @@
         <div class="stage-shell">
           <div class="canvas-frame">
             <canvas id="cv" width="640" height="460" aria-label="Your cat cafe. Keys 1 to 8 serve tables."></canvas>
+            <button type="button" id="held-chip" class="held-chip hidden" title="Put the toy down"></button>
             <div id="onboarding-toast" class="step-toast hidden">
               <span id="onboarding-text"></span>
               <button type="button" id="btn-skip-step" class="link-btn">Skip</button>
@@ -139,11 +140,11 @@
         </li>
         <li class="help-card">
           <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7d5e66" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path transform="translate(36 32)" fill="#e5a06d" d="M-13 -13l7 6h12l7-6 2 14c0 16-30 16-30 0z"/><circle cx="31" cy="32" r="1.5"/><circle cx="41" cy="32" r="1.5"/><path transform="translate(68 20) scale(1)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(80 38) scale(0.7)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/></svg>
-          <div><h3>Pet your cats</h3><p>Tap a cat or press Pet to lift its mood. A full cat waits 4s. Guests pet passing cats for a small tip.</p></div>
+          <div><h3>Pet your cats</h3><p>Tap a cat or press Pet to lift its mood. A full cat waits 4s. Guests pet passing cats for a small tip.</p><p>Tap a toy, then a cat, to play (its favourite is best), or give a fish snack. Each cat has a perk unless it is sulking.</p></div>
         </li>
         <li class="help-card">
           <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7d5e66" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path transform="translate(16 32)" fill="#e5a06d" d="M-13 -13l7 6h12l7-6 2 14c0 16-30 16-30 0z"/><circle cx="11" cy="32" r="1.5"/><circle cx="21" cy="32" r="1.5"/><g transform="translate(40 38)" fill="#e69490" stroke-width="1.2"><ellipse cy="3" rx="4" ry="3.2"/><circle cx="-4.5" cy="-2" r="1.6"/><circle cy="-4" r="1.6"/><circle cx="4.5" cy="-2" r="1.6"/></g><g transform="translate(56 30)" fill="#e69490" stroke-width="1.2"><ellipse cy="3" rx="4" ry="3.2"/><circle cx="-4.5" cy="-2" r="1.6"/><circle cy="-4" r="1.6"/><circle cx="4.5" cy="-2" r="1.6"/></g><circle cx="78" cy="24" r="11" fill="#e5a06d"/><path d="M78 18.5v11" fill="none"/></svg>
-          <div><h3>Tips from happy cats</h3><p>A happy cat near a table adds a tip. Paw prints show who is helping.</p></div>
+          <div><h3>Tips from happy cats</h3><p>A happy cat near a table adds a tip. Paw prints show who is helping. Happy cats sometimes nap together or chase the toy mouse.</p></div>
         </li>
         <li class="help-card">
           <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7d5e66" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path transform="translate(8 14) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(19 14) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(30 14) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(41 14) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(52 14) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(8 30) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(19 30) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(30 30) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(41 30) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><path transform="translate(52 30) scale(0.5)" fill="#e69490" d="M0 8C-13 -1 -8 -10 -3 -8c2 .6 2.6 2 3 3 .4-1 1-2.4 3-3 5-2 10 7-3 16z"/><circle cx="76" cy="24" r="11" fill="#e5a06d"/><path d="M76 18.5v11" fill="none"/><circle cx="68" cy="40" r="8" fill="#e5a06d"/><path d="M68 36.0v8" fill="none"/></svg>
@@ -169,18 +170,18 @@
   </div>
   <script type="importmap">
   {"imports": {
-    "./js/ink.js": "./js/ink.js?v=27",
-    "./js/people.js": "./js/people.js?v=27",
-    "./js/actors.js": "./js/actors.js?v=27",
-    "./js/cats.js": "./js/cats.js?v=27",
-    "./js/props.js": "./js/props.js?v=27",
-    "./js/art.js": "./js/art.js?v=27",
-    "./js/fx.js": "./js/fx.js?v=27",
-    "./js/icons.js": "./js/icons.js?v=27",
-    "./js/audio.js": "./js/audio.js?v=27",
-    "./js/sim.js": "./js/sim.js?v=27"
+    "./js/ink.js": "./js/ink.js?v=28",
+    "./js/people.js": "./js/people.js?v=28",
+    "./js/actors.js": "./js/actors.js?v=28",
+    "./js/cats.js": "./js/cats.js?v=28",
+    "./js/props.js": "./js/props.js?v=28",
+    "./js/art.js": "./js/art.js?v=28",
+    "./js/fx.js": "./js/fx.js?v=28",
+    "./js/icons.js": "./js/icons.js?v=28",
+    "./js/audio.js": "./js/audio.js?v=28",
+    "./js/sim.js": "./js/sim.js?v=28"
   }}
   </script>
-  <script type="module" src="js/main.js?v=27"></script>
+  <script type="module" src="js/main.js?v=28"></script>
 </body>
 </html>

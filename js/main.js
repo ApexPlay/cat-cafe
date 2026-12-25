@@ -1,6 +1,7 @@
 import {
-  MENU, CAT_NAMES, TABLE_SPOTS, UPGRADES, EAT_TIME, PET_REACH, MAX_CATS,
-  newGame, tick, serve, pet, adopt, adoptCost, buy, buyMenu, tableCount, patienceMax, catBonus,
+  MENU, CAT_NAMES, TABLE_SPOTS, UPGRADES, EAT_TIME, MAX_CATS, TOYS, FAV_TOY, PERKS, SNACK_COST, SULKY,
+  newGame, normalize, tick, serve, pet, play, snack, mousePos, catReach, adopt, adoptCost, buy, buyMenu,
+  tableCount, patienceMax, catBonus,
 } from './sim.js';
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
@@ -9,7 +10,7 @@ import { PAL, INK, CORE, WORLD, sprite } from './ink.js';
 import { drawCachedRoom, drawRoomAtmosphere } from './art.js';
 import { drawDrinkIcon, drawChair, drawTable, drawOrderBubble, drawTipBadge, drawPawTrail } from './props.js';
 import { drawGuestBack, drawGuestFront, drawGuestWalking, drawServer, drawBarista } from './people.js';
-import { CAT_BREEDS, getBreed, drawCat, drawCatOverlay, drawCatPortrait } from './cats.js';
+import { CAT_BREEDS, getBreed, drawCat, drawCatOverlay, drawCatPortrait, drawToy } from './cats.js';
 import { createActors, syncActors, seatState, ghostList } from './actors.js';
 import { createFx, addFx, updateFx, drawFx } from './fx.js';
 import { icon } from './icons.js';
@@ -91,6 +92,9 @@ const setHidden = (el, v) => setOnce(el, 'hidden', !!v, (e, x) => { e.classList.
 let activeTab = 'upgrades';
 let shopOpen = false;
 let hoverTarget = null;
+let heldToy = null; // the toy waiting for a cat
+let heldAt = null;  // where the mouse pointer is, to carry the toy along
+const TOY_NAMES = { yarn: 'Yarn', mouse: 'Mouse', feather: 'Feather' };
 let previewNextTable = false;
 let panelSig = '';
 let baristaWave = 0;
@@ -125,7 +129,7 @@ if (!s || !Array.isArray(s.cats)) {
   s = newGame(Date.now() % 100000 || 1);
   hadExistingSave = false;
 }
-s.up = { tables: 0, chairs: 0, barista: 0, server: 0, toys: 0, decor: 0, treats: 0, espresso: 0, ...s.up };
+normalize(s);
 
 const newMeta = () => ({ savedAt: Date.now(), didServe: false, didPet: false, didBuy: false, skippedTips: false });
 let meta = newMeta();
@@ -526,6 +530,7 @@ $('btn-confirm-reset').addEventListener('click', () => {
   s = newGame(Date.now() % 100000 || 1);
   meta = newMeta();
   hadExistingSave = false;
+  holdToy(null);
   catVisuals.clear();
   announced.clear();
   actors = createActors();
@@ -569,7 +574,25 @@ function findTarget(x, y) {
       best = c;
     }
   }
-  return best ? { type: 'cat', entity: best } : null;
+  if (best) return { type: 'cat', entity: best };
+  const toy = Object.keys(TOYS).find(name => {
+    const p = name === 'mouse' ? mousePos(s) : TOYS[name];
+    return Math.hypot(p.x - x, p.y - y) < 24;
+  });
+  return toy ? { type: 'toy', entity: toy } : null;
+}
+
+function holdToy(toy) {
+  heldToy = toy;
+  const chip = $('held-chip');
+  chip.classList.toggle('hidden', !toy);
+  if (toy) {
+    chip.innerHTML = `${icon(toy, 20)}<span>Holding: ${TOY_NAMES[toy]}</span>${icon('close', 14)}`;
+    announce(`Holding ${TOY_NAMES[toy].toLowerCase()}. Tap a cat.`);
+  }
+  for (const b of panel.querySelectorAll('[data-id^="toy:"]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.id === `toy:${toy}`));
+  }
 }
 
 function handleServe(customer) {
@@ -583,11 +606,12 @@ function handleServe(customer) {
   return true;
 }
 
-function handlePet(catObj) {
+// pet, play or snack: `act` applies the rule, the rest is the same happy fuss
+function handlePet(catObj, act = () => pet(s, catObj.id), cost = 0) {
   if (!catObj) return false;
-  const beforeCoins = s.coins;
-  if (!pet(s, catObj.id)) {
-    getCatVisual(catObj).showRing = 1; // still full: just show its name
+  const beforeCoins = s.coins - cost;
+  if (!act()) {
+    getCatVisual(catObj).showRing = 1; // had enough for now: just show its name
     return false;
   }
   const v = getCatVisual(catObj);
@@ -607,21 +631,38 @@ function handlePet(catObj) {
   return true;
 }
 
+function handlePlay(catObj) {
+  const toy = heldToy;
+  let liked = '';
+  if (!handlePet(catObj, () => (liked = play(s, catObj.id, toy)))) return;
+  if (liked === 'fav') addFx(fx, 'hearts', catObj.x, catObj.y - 8, { n: 6 });
+  holdToy(null);
+}
+
+const handleSnack = catObj => catObj && handlePet(catObj, () => snack(s, catObj.id), SNACK_COST);
+
 cv.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch') return;
+  heldAt = toWorld(e.clientX, e.clientY);
   hoverTarget = findTarget(...toWorld(e.clientX, e.clientY));
   cv.style.cursor = hoverTarget ? 'pointer' : 'default';
 });
 cv.addEventListener('pointerleave', () => {
   hoverTarget = null;
+  heldAt = null;
   cv.style.cursor = 'default';
 });
 cv.addEventListener('pointerdown', e => {
   if (layer()) return;
   const [x, y] = toWorld(e.clientX, e.clientY);
   const hit = findTarget(x, y);
-  if (!hit) addFx(fx, 'paw', x, y);
-  else if (hit.type === 'customer') handleServe(hit.entity);
+  if (e.pointerType === 'touch') heldAt = null;
+  if (!hit) {
+    addFx(fx, 'paw', x, y);
+    holdToy(null);
+  } else if (hit.type === 'customer') handleServe(hit.entity);
+  else if (hit.type === 'toy') holdToy(hit.entity);
+  else if (heldToy) handlePlay(hit.entity);
   else handlePet(hit.entity);
   updateHUD(performance.now());
 });
@@ -638,6 +679,7 @@ addEventListener('keydown', e => {
   const top = layer();
   if (e.key === 'Escape') {
     if (top && top !== homeScreen) closeLayer(top);
+    else if (!top && heldToy) holdToy(null);
     else if (!top && shopOpen) {
       if (shopDrawer.contains(document.activeElement)) panelBtn.focus();
       setShop(false);
@@ -745,7 +787,7 @@ function drawTipAuras(ui) {
     ctx.restore();
 
     for (const cat of s.cats) {
-      if (cat.mood > 10 && Math.hypot(cat.x - tx, cat.y - ty) < PET_REACH + 10) {
+      if (cat.mood > 10 && Math.hypot(cat.x - tx, cat.y - ty) < catReach(s)) {
         boostingCats.add(cat.id);
         drawPawTrail(ctx, cat.x, cat.y, tx, ty, ui);
       }
@@ -773,7 +815,7 @@ function guestOf(c) {
 function nearestBooster(table) {
   const [tx, ty] = TABLE_SPOTS[table];
   let best = null;
-  let bd = PET_REACH + 10;
+  let bd = catReach(s);
   for (const cat of s.cats) {
     const d = Math.hypot(cat.x - tx, cat.y - ty);
     if (cat.mood > 10 && d < bd) {
@@ -851,6 +893,8 @@ function render() {
   drawables.length = 0;
   for (let i = 0; i < count; i++) drawables.push({ y: TABLE_SPOTS[i][1], seat: i });
   for (const cat of s.cats) drawables.push({ y: cat.y, cat });
+  const mouse = ui.reduced ? TOYS.mouse : mousePos(s);
+  drawables.push({ y: mouse.y, mouse });
   if (s.up.server > 0 && s.waiter) drawables.push({ y: s.waiter.y, waiter: true });
   for (const ghost of ghostList(actors)) drawables.push({ y: ghost.y, ghost });
   drawables.sort((a, b) => a.y - b.y);
@@ -859,6 +903,8 @@ function render() {
       ui.hovered = isHovered('cat', d.cat);
       drawCat(ctx, d.cat, visualFor(d.cat, boostingCats.has(d.cat.id)), ui);
       ui.hovered = false;
+    } else if (d.mouse) {
+      drawToy(ctx, 'mouse', d.mouse.x, d.mouse.y);
     } else if (d.ghost) {
       const g = d.ghost;
       ctx.save();
@@ -881,6 +927,7 @@ function render() {
   ui.hovered = false;
   for (let i = 0; i < count; i++) drawOrderOverlay(i, byTable[i], ui);
   drawFx(ctx, fx, ui);
+  if (heldToy && heldAt) drawToy(ctx, heldToy, heldAt[0] + 14, heldAt[1] + 14, 1.2);
 }
 
 // ============================================================================
@@ -1062,15 +1109,20 @@ function catsHtml() {
   const breed = CAT_BREEDS[s.cats.length % CAT_BREEDS.length];
   let html = full
     ? cardHtml('adopt', icon('paw', 36), 'Full house', 'All adopted', doneTag('Max'))
-    : cardHtml('adopt', icon('paw', 36), `Adopt ${CAT_NAMES[s.cats.length]}`, `${breed.label} · tip boost`, buyButton('adopt', adoptCost(s)));
+    : cardHtml('adopt', icon('paw', 36), `Adopt ${CAT_NAMES[s.cats.length]}`,
+      `${breed.label} · ${PERKS[CAT_NAMES[s.cats.length]].label}`, buyButton('adopt', adoptCost(s)));
+  html = `<div class="toy-row" role="group" aria-label="Toys">${Object.entries(TOY_NAMES).map(([toy, name]) =>
+    `<button type="button" class="toy-btn" data-id="toy:${toy}" aria-pressed="${heldToy === toy}">${icon(toy, 22)}${name}</button>`).join('')}</div>` + html;
   html += `<div class="panel-note">10 hearts = +${3 + (s.up.treats || 0)} coins</div>`;
   for (const c of s.cats) {
     let hearts = '';
     for (let i = 0; i < 10; i++) hearts += `<span>${icon('heart', 12)}</span>`;
     html += `<div class="card cat-card" data-cat="${c.id}"><canvas class="portrait" width="112" height="112" aria-hidden="true"></canvas>`
-      + `<div class="card-main"><div class="card-name">${c.name}</div><div class="card-sub">${getBreed(c).label}</div>`
+      + `<div class="card-main"><div class="card-name">${c.name}</div>`
+      + `<div class="card-sub">Loves ${TOY_NAMES[FAV_TOY[c.name]].toLowerCase()}</div><div class="card-sub cat-perk"></div>`
       + `<div class="card-sub cat-mood"></div><div class="hearts10" role="img">${hearts}</div></div>`
-      + `<button type="button" class="buy-btn" data-id="pet:${c.id}" aria-label="Pet ${c.name}"><span>${icon('heart', 18)}Pet</span><small></small></button></div>`;
+      + `<div class="cat-actions"><button type="button" class="buy-btn" data-id="pet:${c.id}" aria-label="Pet ${c.name}"><span>${icon('heart', 18)}Pet</span><small></small></button>`
+      + `<button type="button" class="buy-btn" data-id="snack:${c.id}" aria-label="Fish snack for ${c.name}, ${SNACK_COST} coins"><span>${icon('fish', 18)}Snack</span><small></small></button></div></div>`;
   }
   return html;
 }
@@ -1116,12 +1168,14 @@ function refreshPanel() {
     const moodEl = card.querySelector('.cat-mood');
     const mood = `${face} ${word}`;
     if (moodEl.textContent !== mood) moodEl.textContent = mood;
-    const btn = card.parentElement.querySelector(`[data-id="pet:${cat.id}"]`);
-    const full = cat.rest > 0;
-    if (btn.getAttribute('aria-disabled') !== String(full)) {
-      btn.setAttribute('aria-disabled', String(full));
-      btn.querySelector('small').textContent = full ? 'Full' : '';
-    }
+    const perk = PERKS[cat.name];
+    const perkText = cat.mood < SULKY ? `Resting: cheer ${cat.name} up` : `${perk.label}: ${perk.text}`;
+    const perkEl = card.querySelector('.cat-perk');
+    if (perkEl.textContent !== perkText) perkEl.textContent = perkText;
+    const full = cat.rest > 0 && cat.mood >= 100;
+    setAction(card, `pet:${cat.id}`, full, full ? 'Full' : '');
+    const wait = Math.ceil(cat.snackCd || 0);
+    setAction(card, `snack:${cat.id}`, wait > 0 || s.coins < SNACK_COST, wait > 0 ? `${wait}s` : `${SNACK_COST} coins`);
     const hearts = card.querySelector('.hearts10');
     const n = cat.affection % 10;
     if (hearts.dataset.n !== String(n)) {
@@ -1130,6 +1184,13 @@ function refreshPanel() {
       hearts.setAttribute('aria-label', `${n} of 10 hearts`);
     }
   }
+}
+
+function setAction(card, id, off, note) {
+  const btn = card.querySelector(`[data-id="${id}"]`);
+  const small = btn.querySelector('small');
+  if (small.textContent !== note) small.textContent = note;
+  if (btn.getAttribute('aria-disabled') !== String(off)) btn.setAttribute('aria-disabled', String(off));
 }
 
 function previewFrom(e) {
@@ -1153,6 +1214,8 @@ function purchased(rowId, spot, message) {
   buildPanel();
   panel.querySelector(`[data-row="${rowId}"]`)?.classList.add('pop');
 }
+
+$('held-chip').addEventListener('click', () => holdToy(null));
 
 panel.addEventListener('click', e => {
   const b = e.target.closest('button[data-id]');
@@ -1180,6 +1243,12 @@ panel.addEventListener('click', e => {
     }
   } else if (kind === 'pet') {
     handlePet(s.cats.find(c => c.id === Number(arg)));
+  } else if (kind === 'snack') {
+    handleSnack(s.cats.find(c => c.id === Number(arg)));
+    refreshPanel();
+  } else if (kind === 'toy') {
+    holdToy(heldToy === arg ? null : arg);
+    if (heldToy) setShop(false); // the cats are behind the menu
   }
 
   lastGoalAt = 0;

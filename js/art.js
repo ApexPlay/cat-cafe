@@ -739,11 +739,8 @@ function paintFurniture(g, up) {
   catBed(g, 196, 375, '#eda69a');
   catBed(g, 440, 385, '#ebbfa1');
 
-  // Mochi's play cushion and toy mouse
+  // Mochi's play cushion (the toy mouse moves, so it is drawn each frame)
   cushion(g, 322, 272, 17, 9, PAL.gold);
-  blob(g, 338, 281, 6, 3.8, '#c4aeaa', 1.2);
-  blob(g, 342, 277.5, 2.2, 2.2, PAL.blush, 0.9);
-  line(g, [332, 281, 325, 286, 328, 279], PAL.inkSoft, 1);
 
   // scratching post
   shadow(g, 326, 396, 17, 5);
@@ -753,6 +750,14 @@ function paintFurniture(g, up) {
   blob(g, 326, 367, 11, 4.5, PAL.rose, 1.6);
 
   yarn(g, 368, 383, 7, PAL.rose);
+
+  // feather wand, one of the three toys cats play with
+  shadow(g, 538, 364, 16, 3);
+  line(g, [526, 362, 536, 352, 550, 348], PAL.walnutDark, 2.6);
+  line(g, [550, 348, 556, 352, 552, 360], PAL.ink, 0.9);
+  leaf(g, 552, 359, 13, 0.3, PAL.rose, 1);
+  leaf(g, 552, 359, 12, 1.2, PAL.gold, 1);
+  leaf(g, 552, 359, 11, 2.2, PAL.honey, 1);
 
   // food and water bowls
   shadow(g, 114, 378, 26, 8);
@@ -794,14 +799,6 @@ function paintFurniture(g, up) {
     blob(g, 576, 337, 3.4, 3.4, PAL.gold, 1.2);
   }
   if (toys >= 3) catBed(g, 54, 372, '#f0b8b7');
-  if (toys >= 4) { // feather wand
-    shadow(g, 538, 364, 16, 3);
-    line(g, [526, 362, 536, 352, 550, 348], PAL.walnutDark, 2.6);
-    line(g, [550, 348, 556, 352, 552, 360], PAL.ink, 0.9);
-    leaf(g, 552, 359, 13, 0.3, PAL.rose, 1);
-    leaf(g, 552, 359, 12, 1.2, PAL.gold, 1);
-    leaf(g, 552, 359, 11, 2.2, PAL.honey, 1);
-  }
   if (toys >= 5) { // wall perch
     line(g, [292, 48, 296, 58, 304, 48], PAL.walnutDark, 2.4);
     box(g, 286, 43, 30, 7, 3, PAL.walnut, 1.6, 0.6);
