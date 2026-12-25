@@ -806,7 +806,7 @@ export function drawCatPortrait(ctx, cat, x, y, size, ui) {
   const s = size / 36 * Math.min(1.06, b.head || 1);
   const mood = cat.mood ?? 70;
   ctx.save();
-  ctx.translate(x, y + 2.5 * s);
+  ctx.translate(x, y - s); // ears to bell fit the canvas
   ctx.scale(s, s);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';

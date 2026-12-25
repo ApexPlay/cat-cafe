@@ -5,7 +5,7 @@ import {
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
 } from './audio.js';
-import { PAL, INK, WORLD } from './ink.js';
+import { PAL, INK, WORLD, sprite } from './ink.js';
 import { drawCachedRoom, drawRoomAtmosphere } from './art.js';
 import { drawDrinkIcon, drawChair, drawTable, drawOrderBubble, drawTipBadge, drawPawTrail } from './props.js';
 import { drawGuestBack, drawGuestFront, drawGuestWalking, drawServer, drawBarista } from './people.js';
@@ -103,7 +103,7 @@ let actors = createActors();
 let seenSimFx = new WeakSet();
 const announced = new Map();
 // part of the world (ink.js WORLD) shown on the canvas
-const view = { x: 0, y: -40, w: WORLD.w, h: 460 };
+const view = { x: 0, y: WORLD.y, w: WORLD.w, h: WORLD.h };
 let cssScale = 1;
 let labelPx = 13;
 
@@ -199,17 +199,12 @@ function announce(text) {
 // CANVAS SIZE
 // ============================================================================
 function layoutView() {
-  if (innerWidth <= 640 && innerHeight > innerWidth) {
-    view.x = 24;
-    view.w = 592;
-    view.h = Math.min(590, Math.max(460, 592 * (innerHeight - 56 - 56 - 240) / innerWidth));
-    view.y = -40 - (view.h - 460) * 0.4;
-  } else {
-    view.x = 0;
-    view.y = -40;
-    view.w = WORLD.w;
-    view.h = 460;
-  }
+  // the whole room height always shows; phones trim the plain side walls
+  const narrow = innerWidth <= 640 && innerHeight > innerWidth;
+  view.x = narrow ? 24 : 0;
+  view.w = narrow ? 592 : WORLD.w;
+  view.y = WORLD.y;
+  view.h = WORLD.h;
   frameEl.style.setProperty('--ar', (view.w / view.h).toFixed(4));
 }
 
@@ -637,38 +632,61 @@ function drawRoom(ui) {
   const level = s.up.barista || 0;
   if (level > 0) drawBarista(ctx, Math.min(1, s.baristaClock / (7 - level)), baristaWave, level, ui);
 
-  // Faint dashed placeholders where the next tables will go
+  // soft floor mats where the next tables will go
   const count = tableCount(s);
-  ctx.save();
-  ctx.strokeStyle = PAL.walnut;
-  ctx.globalAlpha = 0.3;
-  ctx.lineWidth = 1.4;
-  ctx.setLineDash([4, 4]);
+  const mat = sprite('mat-empty', 80, 48, g => paintMat(g, 'rgba(255,248,234,.28)', 'rgba(111,63,40,.34)'));
   for (let i = count; i < TABLE_SPOTS.length; i++) {
-    ctx.beginPath();
-    ctx.ellipse(TABLE_SPOTS[i][0], TABLE_SPOTS[i][1] + 8, 30, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.drawImage(mat, TABLE_SPOTS[i][0] - 40, TABLE_SPOTS[i][1] - 16, 80, 48);
   }
-  ctx.restore();
 
   if (previewNextTable && count < TABLE_SPOTS.length) {
     const [nx, ny] = TABLE_SPOTS[count];
     ctx.save();
-    ctx.strokeStyle = PAL.terracotta;
-    ctx.fillStyle = PAL.paper;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.ellipse(nx, ny, 40, 22, 0, 0, Math.PI * 2);
-    ctx.globalAlpha = 0.85;
-    ctx.fill();
-    ctx.stroke();
+    const next = sprite('mat-next', 80, 48, g => paintMat(g, PAL.paper, PAL.terracotta));
+    ctx.drawImage(next, nx - 45, ny - 27, 90, 54);
     ctx.fillStyle = INK;
     ctx.font = `bold ${labelPx}px system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('New table', nx, ny);
     ctx.restore();
+  }
+}
+
+// scalloped oval, centred in an 80 x 48 sprite
+function paintMat(g, fill, edge) {
+  const n = 22;
+  g.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const a = k / n * Math.PI * 2, m = (k - 0.5) / n * Math.PI * 2;
+    const x = 40 + Math.cos(a) * 33, y = 24 + Math.sin(a) * 18;
+    if (!k) g.moveTo(x, y);
+    else g.quadraticCurveTo(40 + Math.cos(m) * 38, 24 + Math.sin(m) * 22, x, y);
+  }
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = edge;
+  g.lineWidth = 1.6;
+  g.lineJoin = 'round';
+  g.stroke();
+}
+
+// warm pool of light under a table that cats are helping
+function paintAura(g) {
+  for (const [rx, ry, alpha] of [[54, 31, 0.16], [47, 27, 0.2], [40, 22, 0.24]]) {
+    g.globalAlpha = alpha;
+    g.fillStyle = PAL.gold;
+    g.beginPath();
+    g.ellipse(56, 33, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 0.9;
+  for (let k = 0; k < 20; k++) {
+    const a = k / 20 * Math.PI * 2;
+    g.fillStyle = k % 2 ? PAL.goldPale : PAL.gold;
+    g.beginPath();
+    g.arc(56 + Math.cos(a) * 49, 33 + Math.sin(a) * 28, k % 2 ? 1.4 : 2.1, 0, Math.PI * 2);
+    g.fill();
   }
 }
 
@@ -680,13 +698,8 @@ function drawTipAuras(ui) {
     const [tx, ty] = TABLE_SPOTS[c.table];
     const pulse = ui.reduced ? 0.84 : 0.84 + Math.sin(ui.time * 4 + c.id) * 0.16;
     ctx.save();
-    ctx.strokeStyle = PAL.gold;
-    ctx.globalAlpha = 0.55 * pulse;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.ellipse(tx, ty + 2, 46, 27, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.globalAlpha = pulse;
+    ctx.drawImage(sprite('tip-aura', 112, 66, paintAura), tx - 56, ty - 31, 112, 66);
     ctx.restore();
 
     for (const cat of s.cats) {
@@ -703,41 +716,6 @@ function visualFor(cat, boosting) {
   return { facing: v.facing, squish: v.squish, petted: v.showRing, boosting };
 }
 
-// progress ring, steam and drink of a guest who is eating
-function drawEating(x, y, c, ui) {
-  const ty = y - 10;
-  const prog = 1 - Math.max(0, c.eat) / EAT_TIME;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(138, 89, 60, 0.22)';
-  ctx.beginPath();
-  ctx.arc(x, ty - 1, 14.5, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = PAL.leaf;
-  ctx.beginPath();
-  ctx.arc(x, ty - 1, 14.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
-  ctx.stroke();
-
-  if (!ui.reduced && (c.item === 'coffee' || c.item === 'tea' || c.item === 'latte')) {
-    ctx.strokeStyle = PAL.paper;
-    ctx.lineWidth = 1.4;
-    for (let w = 0; w < 2; w++) {
-      const steamY = (ui.time * 12 + c.id * 5 + w * 5.2) % 11;
-      const sx = x + (w === 0 ? -3.5 : 3.2);
-      const sway = Math.sin(ui.time * 3 + c.id + w * 2.2) * 1.8;
-      ctx.globalAlpha = 0.56 * (1 - steamY / 11);
-      ctx.beginPath();
-      ctx.moveTo(sx, ty - 8 - steamY);
-      ctx.quadraticCurveTo(sx + sway + 1.5, ty - 12.5 - steamY, sx - sway * 0.5, ty - 17 - steamY);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  drawDrinkIcon(ctx, c.item, x, ty - 1, 0.9);
-  ctx.restore();
-}
-
 function guestOf(c) {
   return {
     id: c.id,
@@ -745,8 +723,23 @@ function guestOf(c) {
     f: c.state === 'waiting' ? c.patience / patienceMax(s, c) : 1,
     charmed: catBonus(s, c.table) > 0.25,
     item: c.item,
-    reach: null,
+    reach: nearestBooster(c.table),
   };
+}
+
+// position of the closest cat helping this table, or null
+function nearestBooster(table) {
+  const [tx, ty] = TABLE_SPOTS[table];
+  let best = null;
+  let bd = PET_REACH + 10;
+  for (const cat of s.cats) {
+    const d = Math.hypot(cat.x - tx, cat.y - ty);
+    if (cat.mood > 10 && d < bd) {
+      bd = d;
+      best = cat;
+    }
+  }
+  return best && { x: best.x, y: best.y };
 }
 
 const isHovered = (type, entity) => !!hoverTarget && hoverTarget.type === type && hoverTarget.entity === entity;
@@ -755,13 +748,12 @@ function drawSeat(i, c, ui) {
   const [x, y] = TABLE_SPOTS[i];
   const guest = c && seatState(actors, c.id).seated ? guestOf(c) : null;
   drawChair(ctx, x, y, s.up.chairs, ui);
-  if (guest) drawGuestBack(ctx, x, y - 4, guest, ui);
+  if (guest) drawGuestBack(ctx, x, y, guest, ui);
   ui.hovered = !!c && isHovered('customer', c);
   drawTable(ctx, i, x, y, !!c, ui);
   ui.hovered = false;
   if (guest) {
-    drawGuestFront(ctx, x, y - 4, guest, ui);
-    if (c.state === 'eating') drawEating(x, y, c, ui);
+    drawGuestFront(ctx, x, y, guest, ui);
   }
 }
 
@@ -783,9 +775,19 @@ function drawOrderOverlay(i, c, ui) {
   ctx.textBaseline = 'middle';
   ctx.fillText(String(i + 1), x, y + 25.5);
 
+  if (c.state === 'eating') {
+    // how far through the meal, as a ring around the number
+    ctx.strokeStyle = PAL.leaf;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x, y + 25, h / 2 + 3.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - Math.max(0, c.eat) / EAT_TIME));
+    ctx.stroke();
+  }
+
   if (c.state === 'waiting') {
     ui.hovered = isHovered('customer', c);
-    drawOrderBubble(ctx, x, y, { id: c.id, item: c.item, f: c.patience / patienceMax(s, c), pop: 1 }, ui);
+    drawOrderBubble(ctx, x, y, { id: c.id, item: c.item, f: c.patience / patienceMax(s, c), pop: seatState(actors, c.id).bubble }, ui);
     ui.hovered = false;
   } else if (c.state === 'eating') {
     const bonus = catBonus(s, c.table);
@@ -822,7 +824,8 @@ function render() {
       drawGuestWalking(ctx, g.x, g.y, g.guest, g.dir, g.mood, ui);
       ctx.restore();
     } else if (d.waiter) {
-      drawServer(ctx, s.waiter, null, ui);
+      const order = s.customers.find(c => c.id === s.waiter.target);
+      drawServer(ctx, s.waiter, order ? order.item : null, ui);
     } else {
       drawSeat(d.seat, byTable[d.seat], ui);
     }

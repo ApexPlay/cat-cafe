@@ -13,9 +13,6 @@ const light = c => shade(c, 30);
 let roomCache = null;
 let roomKey = '';
 
-// paper grain is baked into the room layer
-export function drawPaperGrain() {}
-
 function makeRng(seed = 1337) {
   let s = seed >>> 0;
   return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
