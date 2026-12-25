@@ -8,6 +8,7 @@ import {
 } from './audio.js';
 import { PAL, INK, CORE, WORLD, sprite } from './ink.js';
 import { drawCachedRoom, drawRoomAtmosphere } from './art.js';
+import { THEMES, THEMES_FROM, ownsTheme, buyTheme, setTheme, lookOf } from './themes.js';
 import { drawDrinkIcon, drawChair, drawTable, drawOrderBubble, drawTipBadge, drawPawTrail } from './props.js';
 import { drawGuestBack, drawGuestFront, drawGuestWalking, drawServer, drawBarista } from './people.js';
 import { CAT_BREEDS, getBreed, drawCat, drawCatOverlay, drawCatPortrait, drawToy } from './cats.js';
@@ -483,7 +484,7 @@ function drawHomeRoom() {
   g.setTransform(k, 0, 0, k,
     homeCv.width / 2 - (CORE.x + CORE.w / 2) * k,
     homeCv.height / 2 - (CORE.y + CORE.h / 2) * k);
-  drawCachedRoom(g, s.up, s.menu);
+  drawCachedRoom(g, s.up, s.menu, lookOf(s));
 }
 
 let homeTimer = 0;
@@ -711,8 +712,9 @@ addEventListener('keydown', e => {
 // ROOM DRAWING
 // ============================================================================
 function drawRoom(ui) {
-  drawCachedRoom(ctx, s.up, s.menu);
-  drawRoomAtmosphere(ctx, s.up, ui);
+  const look = lookOf(s);
+  drawCachedRoom(ctx, s.up, s.menu, look);
+  drawRoomAtmosphere(ctx, s.up, ui, look);
   const level = s.up.barista || 0;
   if (level > 0) drawBarista(ctx, Math.min(1, s.baristaClock / (7 - level)), baristaWave, level, ui);
 
@@ -1091,7 +1093,31 @@ function upgradesHtml() {
       maxed ? '' : UPGRADE_META[k].delta(n),
       maxed ? doneTag('Max') : buyButton(`up:${k}`, u.cost(n)),
       `<div class="paws" role="img" aria-label="Level ${n} of ${u.max}">${paws}</div>`);
-  }).join('');
+  }).join('') + themesHtml();
+}
+
+// wall and window colours for each row's little swatch, and a few words on the look
+const THEME_META = {
+  cream: ['#ffefdd', '#cde1f4', 'Sunny, as it began'],
+  autumn: ['#ead5bd', '#cf9a76', 'Rain and a leaf garland'],
+  winter: ['#dbe2e4', '#f4f6f5', 'Snow and frosty panes'],
+  bookshop: ['#ccd6c2', '#a8774f', 'Sage wall and books'],
+};
+const themesShown = () => (s.best || s.rep) >= THEMES_FROM;
+
+function themesHtml() {
+  if (!themesShown()) return `<div class="panel-note">Themes at ${THEMES_FROM} stars</div>`;
+  const current = lookOf(s).theme;
+  return `<h3 class="panel-group">Themes</h3><div class="panel-note">A new look for the room. Buy once, switch any time.</div>`
+    + Object.entries(THEMES).map(([id, t]) => {
+      const [wall, view, words] = THEME_META[id];
+      const end = id === current ? doneTag('In use')
+        : ownsTheme(s, id) ? `<button type="button" class="buy-btn" data-id="theme:${id}" aria-label="Use ${t.name}"><span>Use</span></button>`
+          : buyButton(`theme:${id}`, t.cost);
+      const sub = t.freeAt && !ownsTheme(s, id) ? `${words}. Free at ${t.freeAt} stars` : words;
+      return cardHtml(`theme:${id}`, `<span class="swatch" style="background:${wall}"><i style="background:${view}"></i></span>`,
+        t.name, sub, end);
+    }).join('');
 }
 
 function menuHtml() {
@@ -1129,7 +1155,8 @@ function catsHtml() {
 
 // rebuild only when the rows change; prices and moods are updated in place
 function buildPanel() {
-  const sig = JSON.stringify([activeTab, s.up, s.menu, s.cats.length]);
+  const sig = JSON.stringify([activeTab, s.up, s.menu, s.cats.length,
+    themesShown(), lookOf(s).theme, s.themes, ownsTheme(s, 'bookshop')]);
   if (sig !== panelSig) {
     panelSig = sig;
     const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.id : null;
@@ -1240,6 +1267,12 @@ panel.addEventListener('click', e => {
   } else if (kind === 'menu') {
     if (buyMenu(s, arg)) {
       purchased(`menu:${arg}`, [96, 52], `${MENU.find(x => x.id === arg).name} is on the menu.`);
+    }
+  } else if (kind === 'theme') {
+    const owned = ownsTheme(s, arg);
+    if (owned ? setTheme(s, arg) : buyTheme(s, arg)) {
+      if (owned) announce(`${THEMES[arg].name} theme is on.`);
+      else purchased(`theme:${arg}`, [506, 20], `Bought the ${THEMES[arg].name} theme.`);
     }
   } else if (kind === 'pet') {
     handlePet(s.cats.find(c => c.id === Number(arg)));

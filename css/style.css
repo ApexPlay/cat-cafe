@@ -400,6 +400,9 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   color: var(--leaf-ink);
 }
 .panel-note { font-size: 13px; font-weight: 700; color: var(--ink-soft); padding: 0 4px; }
+.panel-group { flex: none; margin: 6px 4px 0; font-size: 15px; }
+.swatch { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--walnut); border-radius: 12px; }
+.swatch i { width: 16px; height: 20px; border: 1.5px solid var(--paper); border-radius: 8px 8px 3px 3px; }
 .cat-card .portrait { flex: none; width: 56px; height: 56px; }
 .hearts10 { display: flex; gap: 1px; margin-top: 2px; }
 .hearts10 .off g { fill: none; stroke: var(--walnut); }
