@@ -18,14 +18,14 @@ const SAVE_KEY = 'cat-cafe-save-1';
 const META_KEY = 'cat-cafe-meta-1';
 
 const UPGRADE_META = {
-  tables: { icon: 'table', delta: n => `${4 + n} tables, then ${5 + n}` },
-  chairs: { icon: 'chair', delta: n => `Guests wait ${22 + n * 5}s, then ${27 + n * 5}s` },
-  server: { icon: 'server', delta: n => (n === 0 ? 'Waiter delivers orders, +1 coin tips' : `+${n + 1} coins an order, walks faster`) },
-  barista: { icon: 'barista', delta: n => (n === 0 ? 'Makes a drink every 6s' : `A drink every ${7 - n}s, then ${6 - n}s`) },
-  toys: { icon: 'yarn', delta: n => `Cat moods last ${15 * (n + 1)}% longer` },
-  decor: { icon: 'plant', delta: n => `+${(n + 1) * 10}% tip aura, faster guests` },
+  tables: { icon: 'table', delta: n => `${4 + n} → ${5 + n} tables` },
+  chairs: { icon: 'chair', delta: n => `Patience ${22 + n * 5}s → ${27 + n * 5}s` },
+  server: { icon: 'server', delta: n => (n === 0 ? 'Delivers, +1 tip' : `+${n + 1} coins, faster`) },
+  barista: { icon: 'barista', delta: n => (n === 0 ? 'A drink every 6s' : `Drinks ${7 - n}s → ${6 - n}s`) },
+  toys: { icon: 'yarn', delta: n => `Moods last +${15 * (n + 1)}%` },
+  decor: { icon: 'plant', delta: n => `+${(n + 1) * 10}% tips, quick guests` },
   treats: { icon: 'fish', delta: n => `+${12 + (n + 1) * 3} mood, +${3 + n + 1} coins per 10 hearts` },
-  espresso: { icon: 'espresso', delta: n => `+${(n + 1) * 2} coins on every drink` },
+  espresso: { icon: 'espresso', delta: n => `+${(n + 1) * 2} coins a drink` },
 };
 const RANKS = [
   { at: 0, name: 'Cozy Corner', short: 'Cozy' },
@@ -180,9 +180,21 @@ addEventListener('pagehide', save);
 // ============================================================================
 // ANNOUNCEMENTS (at most one per 2s)
 // ============================================================================
+// the last few things that happened, under the shop list
+function logLine(text) {
+  const list = $('cafe-log');
+  if (list.firstChild?.textContent === text) return;
+  const li = document.createElement('li');
+  li.textContent = text;
+  list.prepend(li);
+  while (list.children.length > 3) list.lastChild.remove();
+}
+
+const sulking = new Set();
 let liveNext = '';
 let liveTimer = 0;
 function announce(text) {
+  logLine(text);
   liveNext = text;
   if (liveTimer) return;
   const flush = () => {
@@ -238,7 +250,6 @@ function syncShop() {
   shopDrawer.classList.toggle('open', shopOpen);
   panelBtn.setAttribute('aria-expanded', String(shopOpen));
   panelBtn.setAttribute('aria-label', shopOpen ? 'Close the shop panel' : 'Open the shop panel');
-  setText(panelBtn.querySelector('.tab-label'), shopOpen ? 'Close' : 'Open');
   syncTabs();
 }
 
@@ -777,7 +788,6 @@ function drawSeat(i, c, ui) {
 
 // table number, then the order bubble or tip badge
 function drawOrderOverlay(i, c, ui) {
-  if (!c) return;
   const [x, y] = TABLE_SPOTS[i];
   const h = labelPx + 3;
   ctx.fillStyle = PAL.paper;
@@ -792,6 +802,7 @@ function drawOrderOverlay(i, c, ui) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(i + 1), x, y + 25.5);
+  if (!c) return;
 
   if (c.state === 'eating') {
     // how far through the meal, as a ring around the number
@@ -1016,8 +1027,8 @@ function upgradesHtml() {
     const maxed = n >= u.max;
     let paws = '';
     for (let i = 0; i < u.max; i++) paws += `<span${i < n ? '' : ' class="off"'}>${icon('paw', 14)}</span>`;
-    return cardHtml(`up:${k}`, icon(UPGRADE_META[k].icon, 44), u.name,
-      maxed ? 'Fully upgraded' : UPGRADE_META[k].delta(n),
+    return cardHtml(`up:${k}`, icon(UPGRADE_META[k].icon, 36), u.name,
+      maxed ? '' : UPGRADE_META[k].delta(n),
       maxed ? doneTag('Max') : buyButton(`up:${k}`, u.cost(n)),
       `<div class="paws" role="img" aria-label="Level ${n} of ${u.max}">${paws}</div>`);
   }).join('');
@@ -1027,8 +1038,8 @@ function menuHtml() {
   const extra = (s.up.espresso || 0) * 2;
   return MENU.map(m => {
     const owned = s.menu.includes(m.id);
-    return cardHtml(`menu:${m.id}`, `<canvas width="88" height="88" style="width:44px;height:44px" data-drink="${m.id}" aria-hidden="true"></canvas>`,
-      m.name, `Sells for ${m.price + extra} coins plus tips`,
+    return cardHtml(`menu:${m.id}`, `<canvas width="88" height="88" style="width:36px;height:36px" data-drink="${m.id}" aria-hidden="true"></canvas>`,
+      m.name, `${m.price + extra} coins + tips`,
       owned ? doneTag('On menu') : buyButton(`menu:${m.id}`, m.cost));
   }).join('');
 }
@@ -1037,8 +1048,8 @@ function catsHtml() {
   const full = s.cats.length >= MAX_CATS;
   const breed = CAT_BREEDS[s.cats.length % CAT_BREEDS.length];
   let html = full
-    ? cardHtml('adopt', icon('paw', 44), 'Full house', 'All cafe cats adopted', doneTag('Max'))
-    : cardHtml('adopt', icon('paw', 44), `Adopt ${CAT_NAMES[s.cats.length]}`, `${breed.label}, boosts nearby tips`, buyButton('adopt', adoptCost(s)));
+    ? cardHtml('adopt', icon('paw', 36), 'Full house', 'All adopted', doneTag('Max'))
+    : cardHtml('adopt', icon('paw', 36), `Adopt ${CAT_NAMES[s.cats.length]}`, `${breed.label} · tip boost`, buyButton('adopt', adoptCost(s)));
   html += `<div class="panel-note">10 hearts = +${3 + (s.up.treats || 0)} coins</div>`;
   for (const c of s.cats) {
     let hearts = '';
@@ -1161,6 +1172,13 @@ panel.addEventListener('click', e => {
 // MAIN LOOP
 // ============================================================================
 function announceGuests() {
+  for (const c of s.cats) {
+    if (c.mood >= 25) sulking.delete(c.id);
+    else if (!sulking.has(c.id)) {
+      sulking.add(c.id);
+      announce(`${c.name} wants a pet!`);
+    }
+  }
   for (const c of s.customers) {
     if (c.state !== 'waiting') continue;
     const urgent = c.patience / patienceMax(s, c) < 0.25;

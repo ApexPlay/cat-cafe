@@ -144,7 +144,7 @@ Overall 1.3x today's size. Anchor = `c.x, c.y`; paws rest at y +12. All recipes 
 | paused longer, by `id % 4` | loaf, washing a paw, belly-up, stretch (rump up 5) |
 | on a bed | curled: 32x20 crescent, tail over nose, closed eyes, breathing 3%, "z" drifting up every 2s |
 | on the sill | loaf seen from behind, tail hanging 14 and swaying, head turning every 6s |
-| at the plant | peeks from the right side as now (clip kept), eyes 1.15x |
+| at the plant | sits beside the pot in full view |
 | mood < 25 | sulk: ears turned out 25 degrees, half lids, flat mouth, tail thumping, small scribble above |
 | mood > 80 | closed-arc smile every other blink, tail tip vibrating |
 | being petted (`squish`) | squash as now, closed eyes, head pushes up 3, hearts |
@@ -195,7 +195,7 @@ Icons: coin, star, paw, heart, cup, chair, table, barista, server, yarn, plant, 
 
 ### Layouts
 
-The cafe takes all the space but a slim header and the shop buttons. The shop panel opens and closes (the Open/Close button, or a tab). It is closed on every load, and a tap outside it, Escape or its close button closes it. The buttons, their affordable badge and the Best next buy card stay visible when it is closed.
+The cafe takes all the space but a slim header and the shop buttons. The shop panel opens and closes (the chevron button, or a tab). It is closed on every load, and a tap outside it, Escape or its close button closes it. The buttons, their affordable badge and the Next buy card stay visible when it is closed.
 
 - **1100px and up:** a rail of buttons on the right; the open panel (320px) sits beside the cafe.
 - **641-1099px:** the same rail; the panel lies over the right of the cafe and closes on Esc or a tap on the cafe.
@@ -203,10 +203,11 @@ The cafe takes all the space but a slim header and the shop buttons. The shop pa
 
 ### Shop
 
-- **Goal card** pinned at the top: the current "Best next buy", its cost and a progress bar ("Adopt Waffles: 907 / 930"). Tapping it opens that tab and highlights the row.
-- **Upgrade rows:** 44px drawn icon, name, one plain line of effect ("Guests wait 32s, then 37s"), level paws (filled/empty), price button. Cannot afford: the button stays readable, shows "13 more" and a lock, and has `aria-disabled`.
+- **Goal card** pinned at the top: the current "Next buy", its cost and a progress bar ("Adopt Waffles: 907 / 930"). Tapping it opens that tab and highlights the row.
+- **Upgrade rows:** 36px drawn icon, name, one plain line of effect ("Patience 32s → 37s"), level paws (filled/empty), price button. Cannot afford: the button stays readable, shows "13 more" and a lock, and has `aria-disabled`.
 - **Menu:** drink art, sale price, unlocked check.
 - **Cats:** live portrait, name and breed, mood as a face plus word (Sulky under 25, Content, Happy over 80), affection as 10 small hearts, "Pet" button 44px. Heading line: "10 hearts = +4 coins".
+- **Cafe log:** the last three things that happened (orders, a sulky cat asking for a pet) under the shop list. Table numbers are one badge under every table, occupied or not. No cat rests behind furniture.
 - Buying: the row pops, coins fly from the counter, and the new item in the room gets a sparkle.
 
 ### Home screen

@@ -20,7 +20,7 @@ export const TABLE_SPOTS = [
 export const EAT_TIME = 5;
 export const PET_REACH = 90;
 // Spots cats climb to: on the windowsill, or behind the corner plant
-export const PERCH_SPOTS = { sill: [[490, 58], [522, 58]], plant: [[562, 78]], bed: [[440, 382]], bed2: [[455, 102]], bed3: [[595, 114]] };
+export const PERCH_SPOTS = { sill: [[490, 58], [522, 58]], plant: [[562, 78]], bed: [[440, 382]], bed2: [[455, 102]], bed3: [[196, 372]] };
 export const WAITER_HOME = [150, 80];
 
 export const UPGRADES = {
@@ -144,7 +144,7 @@ export function catBonus(s, table) {
 export const FEET = 12;
 // Open places where an idling cat is easy to see and pet: the paw rug, the lane between
 // the table rows and the runner by the door. [x0, x1, y0, y1, share]
-export const IDLE_ZONES = [[175, 465, 318, 358, 0.45], [60, 580, 182, 198, 0.4], [285, 420, 84, 98, 0.15]];
+export const IDLE_ZONES = [[175, 465, 318, 358, 0.6], [60, 580, 182, 198, 0.4]];
 
 // Floor footprints [x0, y0, x1, y1] of everything solid in the room as it is now.
 export function furniture(s) {
@@ -273,7 +273,7 @@ export function tick(s, dt) {
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
     if (d < 3) {
       if (c.pause <= 0) {
-        // sometimes climb to the windowsill or peek out from behind the corner plant
+        // sometimes climb to the windowsill or sit beside the corner plant
         const roll = rng(s);
         const taken = k => s.cats.some(o => o !== c && o.spot === k);
         const spotRoll = roll < 0.12 && !taken('sill') ? 'sill' : roll < 0.22 && !taken('plant') ? 'plant' : roll < 0.34 && !taken('bed') ? 'bed' : roll < 0.46 && !taken('bed2') ? 'bed2' : roll < 0.58 && !taken('bed3') ? 'bed3' : null;

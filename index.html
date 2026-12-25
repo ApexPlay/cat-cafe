@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
   <div class="app">
@@ -51,7 +51,7 @@
 
       <div class="dock">
         <div class="dock-bar">
-        <button type="button" id="btn-panel" class="dock-toggle" aria-expanded="false" aria-controls="shop-drawer" aria-label="Open the shop panel"><span class="chevron" aria-hidden="true"></span><span class="tab-label">Open</span></button>
+        <button type="button" id="btn-panel" class="dock-toggle" aria-expanded="false" aria-controls="shop-drawer" aria-label="Open the shop panel"><span class="chevron" aria-hidden="true"></span></button>
         <div class="shop-dock" role="tablist" aria-label="Shop sections">
         <button type="button" class="drawer-tab" id="tab-upgrades" data-tab="upgrades" role="tab" aria-selected="false" aria-controls="panel">
           <span data-icon="table"></span><span class="tab-label">Upgrades</span><span class="tab-badge hidden" id="badge-upgrades"></span>
@@ -65,7 +65,7 @@
         </div>
         </div>
         <button type="button" id="goal" class="goal">
-          <span class="goal-label">Best next buy</span>
+          <span class="goal-label">Next buy</span>
           <span class="goal-line"><span id="goal-name"></span><span id="goal-num"></span></span>
           <span class="goal-bar" aria-hidden="true"><i id="goal-fill"></i></span>
         </button>
@@ -77,6 +77,7 @@
           <button type="button" id="btn-close-drawer" class="icon-btn" aria-label="Close shop"><span data-icon="close"></span></button>
         </div>
         <div id="panel" role="tabpanel" tabindex="-1"></div>
+        <ul id="cafe-log" class="cafe-log" aria-hidden="true"></ul>
       </aside>
     </main>
   </div>
@@ -168,18 +169,18 @@
   </div>
   <script type="importmap">
   {"imports": {
-    "./js/ink.js": "./js/ink.js?v=21",
-    "./js/people.js": "./js/people.js?v=21",
-    "./js/actors.js": "./js/actors.js?v=21",
-    "./js/cats.js": "./js/cats.js?v=21",
-    "./js/props.js": "./js/props.js?v=21",
-    "./js/art.js": "./js/art.js?v=21",
-    "./js/fx.js": "./js/fx.js?v=21",
-    "./js/icons.js": "./js/icons.js?v=21",
-    "./js/audio.js": "./js/audio.js?v=21",
-    "./js/sim.js": "./js/sim.js?v=21"
+    "./js/ink.js": "./js/ink.js?v=22",
+    "./js/people.js": "./js/people.js?v=22",
+    "./js/actors.js": "./js/actors.js?v=22",
+    "./js/cats.js": "./js/cats.js?v=22",
+    "./js/props.js": "./js/props.js?v=22",
+    "./js/art.js": "./js/art.js?v=22",
+    "./js/fx.js": "./js/fx.js?v=22",
+    "./js/icons.js": "./js/icons.js?v=22",
+    "./js/audio.js": "./js/audio.js?v=22",
+    "./js/sim.js": "./js/sim.js?v=22"
   }}
   </script>
-  <script type="module" src="js/main.js?v=21"></script>
+  <script type="module" src="js/main.js?v=22"></script>
 </body>
 </html>

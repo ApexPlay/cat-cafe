@@ -208,21 +208,6 @@ function paintTable(g, i, occupied, hovered) {
   inkPath(g, PAL.paper, 1);
   oval(g, x, ty, rx - 4, ry - 2.5);
   stroke(g, '#eaceb9', 1);
-
-  if (!occupied) {
-    // little standing card with the table number
-    oval(g, x - 3, ty + 5, 11, 3);
-    fill(g, CAST_SHADOW);
-    bowed(g, [[x - 8, ty - 11], [x + 8, ty - 12], [x + 9.5, ty + 5], [x - 9.5, ty + 5]], 3, 0.8);
-    inkPath(g, '#fffcf6', 1.6);
-    heartPath(g, x + 0.3, ty - 8.6, 4);
-    fill(g, PAL.rose);
-    g.fillStyle = PAL.ink;
-    g.font = 'bold 11px Georgia, serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String(i + 1), x, ty - 0.2);
-  }
 }
 
 export function drawTable(ctx, i, x, y, occupied, ui) {

@@ -525,7 +525,7 @@ function poseOf(c) {
   if (Math.hypot(c.tx - c.x, c.ty - c.y) > 3) return 'walk';
   if (c.spot) {
     if (c.spot.startsWith('bed')) return 'curl';
-    return c.spot === 'sill' ? 'sill' : 'peek';
+    return c.spot === 'sill' ? 'sill' : 'sit';
   }
   if (c.mood < 25) return 'loaf';
   if (!(c.pause > 0.25)) return 'sit';
@@ -534,7 +534,7 @@ function poseOf(c) {
 
 const HEAD_AT = {
   walk: [11, -12], sit: [5, -15], wash: [5, -13], loaf: [10, -7], curl: [7, 2],
-  belly: [15, 0], stretch: [15, -1], sill: [0, -13], peek: [5, -15],
+  belly: [15, 0], stretch: [15, -1], sill: [0, -13],
 };
 
 // visual = {facing, squish, petted}
@@ -548,16 +548,10 @@ export function drawCat(ctx, cat, visual, ui) {
   const sulk = c.mood < 25 && squish < 0.2;
   const phase = t * 10 + c.id;
   const bob = pose === 'walk' && !ui.reduced ? Math.abs(Math.sin(phase)) * 1.2 : 0;
-  const facing = pose === 'peek' ? -1 : pose === 'sill' ? 1 : visual.facing;
+  const facing = pose === 'sill' ? 1 : visual.facing;
   const perched = pose === 'sill' || pose === 'curl';
 
   ctx.save();
-  if (pose === 'peek') {
-    // peeking out from behind the plant: hide the half of the cat behind its pot
-    ctx.beginPath();
-    ctx.rect(0, -96, 573, H + 96);
-    ctx.clip();
-  }
   ctx.translate(c.x, c.y);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -583,7 +577,7 @@ export function drawCat(ctx, cat, visual, ui) {
     ctx.translate(0, 12);
     ctx.scale(wide, tall);
     ctx.translate(0, -12);
-    stampBody(ctx, b, pose === 'wash' || pose === 'peek' ? 'sit' : pose === 'sill' ? 'back' : pose);
+    stampBody(ctx, b, pose === 'wash' ? 'sit' : pose === 'sill' ? 'back' : pose);
     ctx.restore();
   };
 
@@ -600,7 +594,7 @@ export function drawCat(ctx, cat, visual, ui) {
     body();
     leg(ctx, b, -14, s, Math.max(0, lift), false);
     leg(ctx, b, 9, -s, Math.max(0, -lift), false);
-  } else if (pose === 'sit' || pose === 'peek') {
+  } else if (pose === 'sit') {
     body();
     tail(ctx, b, [-11 * wide, 7, -22, 12 - thump, -10, 17, 4 + wag * 1.5 + buzz, 12.5 - thump * 0.4]);
   } else if (pose === 'wash') {
@@ -647,7 +641,7 @@ export function drawCat(ctx, cat, visual, ui) {
   const hs = b.head || 1;
   const [hx, hy] = HEAD_AT[pose];
   const headBob = pose === 'walk' && !ui.reduced ? Math.sin(phase * 2) * 0.6 : 0;
-  let tilt = pose === 'belly' ? 0.4 : pose === 'curl' ? 0.3 : pose === 'peek' ? 0.12 : 0;
+  let tilt = pose === 'belly' ? 0.4 : pose === 'curl' ? 0.3 : 0;
   if (pose === 'wash') tilt = 0.22 + (ui.reduced ? 0 : Math.sin(t * 8) * 0.06);
   const turned = pose === 'sill' && (t + c.id * 1.9) % 6 < 1.7;
 
@@ -668,7 +662,7 @@ export function drawCat(ctx, cat, visual, ui) {
     else if (sulk) { eyes = blink ? 'closed' : 'half'; mouth = 'flat'; }
     else if (c.mood > 80 && beat > 7.4) eyes = 'happy';
     else if (blink) eyes = 'closed';
-    drawFace(ctx, b, eyes, mouth, pose === 'peek' ? 1.15 : 1);
+    drawFace(ctx, b, eyes, mouth, 1);
     if (pose === 'wash') {
       // licking a raised paw
       const rub = ui.reduced ? 0 : Math.sin(t * 8) * 1.6;

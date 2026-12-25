@@ -629,9 +629,9 @@ function paintFurniture(g, up) {
   paintPlantCorner(g, 20, 222, 1);
   paintPlantCorner(g, 624, 196, 0.9);
 
-  // perch beds under the window and by the corner (cats sleep on these)
+  // beds under the window and on the rug (cats sleep on these)
   catBed(g, 455, 104, '#b7dbc0');
-  catBed(g, 595, 115, '#eda69a');
+  catBed(g, 196, 375, '#eda69a');
   catBed(g, 440, 385, '#ebbfa1');
 
   // Mochi's play cushion and toy mouse
