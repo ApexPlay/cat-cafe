@@ -561,6 +561,7 @@ function drawFace(ctx, expr, t, phase, look) {
   const lineColor = look.skin >= 4 ? '#6a5346' : INK;
   const browColor = look.style === 'hijab' || look.hair === 4 || look.hair === 5 ? PAL.inkSoft : shade(HAIR[look.hair], -20);
 
+  ctx.save();
   ctx.globalAlpha *= expr === 'eating' ? 0.66 : 0.48;
   ctx.fillStyle = '#e08090';
   for (const k of [-1, 1]) {
@@ -649,6 +650,7 @@ function drawFace(ctx, expr, t, phase, look) {
     ctx.ellipse(0, -38.6, 1.8, 1, 0, 0, TAU);
     ctx.fill();
   }
+  ctx.restore();
 }
 
 // marks around the head: sweat, heart, scribble puff
@@ -942,6 +944,15 @@ function ponytail(ctx, dir, sway) {
   blob(ctx, s * 14.5, -51, 2.2, 3.4, PAL.gold, 1, s * -0.5);
 }
 
+function tuckedTray(ctx, x, y, dir) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(dir * 1.3);
+  blob(ctx, 0, 0, 12.5, 6, PAL.walnut, 1.6);
+  blob(ctx, 0, -0.6, 9, 3.6, shade(PAL.walnut, 26), 1);
+  ctx.restore();
+}
+
 function tray(ctx, x, y, item) {
   blob(ctx, x, y + 1.5, 13, 4, PAL.walnutDark, 1.4);
   blob(ctx, x, y, 13, 4, PAL.walnut, 1.4);
@@ -986,16 +997,11 @@ export function drawServer(ctx, waiter, carriedItem, ui) {
   };
   if (delivering) {
     armAt(-dir, -dir * 17 - step * 3, -19, -dir * 18, -23);
-    armAt(dir, dir * 21, -33, dir * 19, -20);
-    tray(ctx, dir * 22, -38, carriedItem);
+    armAt(dir, dir * 24, -29, dir * 20, -18);
+    tray(ctx, dir * 25, -34, carriedItem);
   } else {
-    // tray tucked under one arm
-    ctx.save();
-    ctx.translate(-dir * 16, -24);
-    ctx.rotate(dir * 1.25);
-    blob(ctx, 0, 0, 12, 4.2, PAL.walnut, 1.6);
-    ctx.restore();
-    armAt(-dir, -dir * 12, -18, -dir * 22, -24);
+    tuckedTray(ctx, -dir * 17, -23, dir);
+    armAt(-dir, -dir * 15, -17, -dir * 23, -27);
     armAt(dir, dir * 15 + step * 3, -18, dir * 18, -24);
   }
   ctx.restore();
@@ -1070,20 +1076,51 @@ function paintBarista(g) {
   stroke(g, shade(CAP, 45), 1.4);
 }
 
-function baristaArm(ctx, s, hx, hy, ex, ey) {
-  const skin = SKIN[BARISTA_LOOK.skin];
-  const sx = s * 16;
-  // rolled sleeve to the elbow, bare forearm to the hand
-  limb(ctx, sx, -29, (sx + ex) / 2 + s * 3, (ey - 29) / 2, ex, ey, '#f3e3c6');
-  limb(ctx, ex, ey, (ex + hx) / 2, (ey + hy) / 2 + 2, hx, hy, skin);
-  hand(ctx, hx, hy, skin);
+// one soft bend from shoulder to hand, so there is no elbow corner; the sleeve covers the first part
+function baristaArm(ctx, s, bob, [hx, hy, ex, ey]) {
+  const sx = s * 13;
+  const sy = -30.5 + bob;
+  const path = k => {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + (ex - sx) * k, sy + (ey - sy) * k,
+      (1 - k) * (1 - k) * sx + 2 * k * (1 - k) * ex + k * k * hx,
+      (1 - k) * (1 - k) * sy + 2 * k * (1 - k) * ey + k * k * hy);
+  };
+  path(1);
+  stroke(ctx, INK, 8.4);
+  path(1);
+  stroke(ctx, SKIN[BARISTA_LOOK.skin], 5.6);
+  path(0.6);
+  stroke(ctx, INK, 10);
+  path(0.6);
+  stroke(ctx, '#f3e3c6', 7.4);
+}
+
+// a mitten with a small thumb on the inner side, both inside one outline
+function baristaHand(ctx, s, [hx, hy], tilt = 0) {
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(tilt);
+  const shape = () => {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.1, 3.8, 0, 0, TAU);
+    ctx.moveTo(-s * 2.6 + 2, -2);
+    ctx.ellipse(-s * 2.6, -2, 2, 2, 0, 0, TAU);
+  };
+  shape();
+  stroke(ctx, INK, 2.6);
+  shape();
+  ctx.fillStyle = SKIN[BARISTA_LOOK.skin];
+  ctx.fill();
+  ctx.restore();
 }
 
 function mug(ctx, x, y, color) {
   ctx.beginPath();
-  ctx.arc(x + 6, y, 3, -1.3, 1.3);
-  stroke(ctx, INK, 2.8);
-  stroke(ctx, color, 1);
+  ctx.arc(x + 6, y - 0.5, 3, -1.5, 1.5);
+  stroke(ctx, INK, 3.4);
+  stroke(ctx, color, 1.4);
   ctx.beginPath();
   ctx.moveTo(x - 6, y - 5);
   ctx.lineTo(x + 6, y - 5);
@@ -1091,74 +1128,126 @@ function mug(ctx, x, y, color) {
   ctx.quadraticCurveTo(x - 6, y + 5, x - 6, y - 5);
   ctx.closePath();
   inkPath(ctx, color, 1.6);
+  blob(ctx, x, y - 5, 5.4, 1.5, PAL.walnut, 1.2);
 }
+
+function grinder(ctx, x, turn) {
+  blob(ctx, x, -25, 8, 2.6, PAL.walnutDark, 1.4);
+  ctx.beginPath();
+  ctx.moveTo(x - 6.5, -34);
+  ctx.quadraticCurveTo(x, -36, x + 6.5, -34);
+  ctx.quadraticCurveTo(x + 7.5, -25, x, -25);
+  ctx.quadraticCurveTo(x - 7.5, -25, x - 6.5, -34);
+  inkPath(ctx, PAL.walnut, 1.6);
+  blob(ctx, x, -34.5, 5, 2, PAL.gold, 1.3);
+  const knob = [x + Math.cos(turn) * 6, -40 + Math.sin(turn) * 2.2];
+  ctx.beginPath();
+  ctx.moveTo(x, -35);
+  ctx.quadraticCurveTo(x, -40, knob[0], knob[1]);
+  stroke(ctx, INK, 2);
+  return knob;
+}
+
+function pitcher(ctx, x, y, tilt) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.beginPath();
+  ctx.arc(6, 0, 3.6, -1.6, 1.6);
+  stroke(ctx, INK, 3.6);
+  stroke(ctx, '#dfe6e8', 1.6);
+  ctx.beginPath();
+  ctx.moveTo(-9, -7);
+  ctx.quadraticCurveTo(0, -5, 6, -6);
+  ctx.quadraticCurveTo(8, 6, 0, 6);
+  ctx.quadraticCurveTo(-7, 6, -6, -3);
+  ctx.quadraticCurveTo(-6.5, -5.5, -9, -7);
+  inkPath(ctx, '#dfe6e8', 1.6);
+  ctx.restore();
+}
+
+// each pose is [hand x, hand y, elbow x, elbow y] for the left and right arm on screen
+const REST_L = [-17, -26, -23, -27];
+const REST_R = [17, -26, 23, -27];
+
+function baristaPose(name, t, bob) {
+  if (name === 'grind') {
+    const knob = [-30 + Math.cos(t * 6) * 6, -40 + Math.sin(t * 6) * 2.2];
+    return { l: [knob[0], knob[1], -23 + Math.cos(t * 6) * 1.5, -27], r: REST_R };
+  }
+  if (name === 'pour') return { l: REST_L, r: [39, -43 + Math.sin(t * 2.2) * 0.8, 32, -25] };
+  if (name === 'ready') return { l: [-7, -28 + bob, -21, -26], r: [7, -28 + bob, 21, -26] };
+  return { l: REST_L, r: [28 + Math.sin(t * 11) * 3.5, -47 + Math.abs(Math.sin(t * 11)), 27, -32] };
+}
+
+const ease = v => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
+const mix = (a, b, k) => ({ l: a.l.map((v, i) => v + (b.l[i] - v) * k), r: a.r.map((v, i) => v + (b.r[i] - v) * k) });
 
 export function drawBarista(ctx, clock, wave, level, ui) {
   if (!(level > 0)) return;
   const still = ui.reduced;
-  const t = ui.time;
+  const t = still ? 0 : ui.time;
   const p = Math.max(0, Math.min(1, clock));
   const bob = still ? 0 : Math.sin(t * 2.4) * 0.8;
+
+  // which job he is on, and how far the hands have travelled there from the last one
+  const name = wave > 0 ? 'wave' : p < 0.4 ? 'grind' : p < 0.8 ? 'pour' : 'ready';
+  let pose = baristaPose(name, t, bob);
+  if (!still) {
+    const from = { wave: 'ready', pour: 'grind', ready: 'pour', grind: 'wave' }[name];
+    const k = name === 'wave' ? (0.7 - wave) / 0.16 : (p - { grind: 0, pour: 0.4, ready: 0.8 }[name]) / 0.05;
+    // after a wave the hand is already on its way down, so grinding starts from there
+    if (k < 1) pose = mix(baristaPose(from, t, bob), pose, ease(k));
+    if (name === 'wave' && wave < 0.16) pose = mix(baristaPose('grind', t, bob), pose, ease(wave / 0.16));
+  }
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(40, -70, 140, 99);
   ctx.clip();
   // rig head centre (0, -50) lands on (108, 2)
-  ctx.translate(108, 52 + bob);
+  ctx.translate(108, 52);
   const c = sprite('barista|', SW + 8, SH, g => {
     g.translate(OX + 4, OY);
     paintBarista(g);
   });
-  ctx.drawImage(c, -OX - 4, -OY, SW + 8, SH);
+  ctx.drawImage(c, -OX - 4, -OY + bob, SW + 8, SH);
+  ctx.save();
+  ctx.translate(0, bob);
   drawFace(ctx, wave > 0 ? 'charmed' : 'calm', still ? 1 : t, 4, BARISTA_LOOK);
+  ctx.restore();
 
-  const turn = still ? 0 : t * 9;
-  if (wave > 0) {
-    baristaArm(ctx, -1, -13, -27, -22, -24);
-    baristaArm(ctx, 1, 26 + (still ? 0 : Math.sin(t * 12) * 3), -46, 25, -30);
-  } else if (p < 0.4) {
-    // hand grinder with its lever going round
-    const gx = -34;
-    blob(ctx, gx, -26, 7, 2.5, PAL.walnutDark, 1.4);
+  // things standing on the counter stay put while he breathes
+  if (name === 'grind') grinder(ctx, -30, t * 6);
+
+  baristaArm(ctx, -1, bob, pose.l);
+  baristaArm(ctx, 1, bob, pose.r);
+  const [lx, ly] = pose.l;
+  const [rx, ry] = pose.r;
+
+  if (name === 'grind') {
+    blob(ctx, lx, ly - 1, 2.2, 2.2, PAL.gold, 1.2);
+    baristaHand(ctx, -1, [lx, ly + 1], -0.5);
+    baristaHand(ctx, 1, [rx, ry], 0.9);
+  } else if (name === 'pour') {
+    baristaHand(ctx, -1, [lx, ly], -0.9);
+    const sway = Math.sin(t * 9) * 0.5;
     ctx.beginPath();
-    ctx.roundRect(gx - 6, -37, 12, 11, 5);
-    inkPath(ctx, PAL.walnut, 1.6);
-    const hx = gx + Math.cos(turn) * 6;
-    const hy = -42 + Math.sin(turn) * 2.5;
-    ctx.beginPath();
-    ctx.moveTo(gx, -37);
-    ctx.lineTo(gx, -42);
-    ctx.lineTo(hx, hy);
-    stroke(ctx, INK, 1.8);
-    baristaArm(ctx, -1, hx, hy, -22, -39);
-    baristaArm(ctx, 1, 13, -27, 24, -24);
-  } else if (p < 0.8) {
-    mug(ctx, 24, -27, PAL.paper);
-    ctx.save();
-    ctx.translate(18, -41);
-    ctx.rotate(0.5);
-    ctx.beginPath();
-    ctx.moveTo(-6, -6);
-    ctx.lineTo(6, -6);
-    ctx.lineTo(9, -7);
-    ctx.lineTo(6, -2);
-    ctx.quadraticCurveTo(6, 6, 0, 6);
-    ctx.quadraticCurveTo(-7, 6, -6, -6);
-    ctx.closePath();
-    inkPath(ctx, '#dfe6e8', 1.6);
-    ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(26, -43);
-    ctx.quadraticCurveTo(28, -38, 25 + (still ? 0 : Math.sin(turn) * 0.8), -31);
-    stroke(ctx, '#fffaf0', 2);
-    baristaArm(ctx, -1, -13, -27, -23, -24);
-    baristaArm(ctx, 1, 12, -42, 27, -29);
+    ctx.moveTo(rx - 17.5, ry - 3.5);
+    ctx.quadraticCurveTo(rx - 20, ry, 21 + sway, -33);
+    stroke(ctx, INK, 3.2);
+    stroke(ctx, '#fffaf0', 1.8);
+    pitcher(ctx, rx - 7, ry - 1, -0.4);
+    baristaHand(ctx, 1, [rx, ry], -0.4);
+    mug(ctx, 21, -28, PAL.paper);
+  } else if (name === 'ready') {
+    mug(ctx, (lx + rx) / 2, (ly + ry) / 2 - 1, PAL.paper);
+    baristaHand(ctx, -1, [lx, ly + 1], 0.5);
+    baristaHand(ctx, 1, [rx, ry + 1], -0.5);
+    drawHeart(ctx, 24, -52 + Math.sin(t * 3) * 1.5, 8);
   } else {
-    baristaArm(ctx, -1, -13, -27, -23, -24);
-    mug(ctx, 23, -46, PAL.paper);
-    baristaArm(ctx, 1, 22, -39, 26, -26);
-    drawHeart(ctx, 24, -60, 8);
+    baristaHand(ctx, -1, [lx, ly], -0.9);
+    baristaHand(ctx, 1, [rx, ry], Math.sin(t * 11) * 0.35);
   }
   ctx.restore();
 
