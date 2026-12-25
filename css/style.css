@@ -202,7 +202,9 @@ button:focus-visible, canvas:focus-visible, [tabindex]:focus-visible {
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
   font-weight: 600;
+  pointer-events: none; /* taps reach cats under it */
 }
+.step-toast button { pointer-events: auto; }
 .pointer {
   position: fixed;
   z-index: 15;

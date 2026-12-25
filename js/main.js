@@ -24,7 +24,7 @@ const UPGRADE_META = {
   barista: { icon: 'barista', delta: n => (n === 0 ? 'A drink every 6s' : `Drinks ${7 - n}s → ${6 - n}s`) },
   toys: { icon: 'yarn', delta: n => `Moods last +${15 * (n + 1)}%` },
   decor: { icon: 'plant', delta: n => `+${(n + 1) * 10}% tips, quick guests` },
-  treats: { icon: 'fish', delta: n => `+${12 + (n + 1) * 3} mood, +${3 + n + 1} coins per 10 hearts` },
+  treats: { icon: 'fish', delta: n => `+${35 + (n + 1) * 3} mood, +${3 + n + 1} coins per 10 hearts` },
   espresso: { icon: 'espresso', delta: n => `+${(n + 1) * 2} coins a drink` },
 };
 const RANKS = [
@@ -305,7 +305,14 @@ function readSimFx() {
   for (const f of s.fx) {
     if (seenSimFx.has(f)) continue;
     seenSimFx.add(f);
-    if (f.text.startsWith('+')) {
+    if (f.visit) {
+      // a guest petting a cat: quieter than the player's own pet
+      addFx(fx, 'hearts', f.x, f.y + 22, { n: 1 });
+      if (f.text !== '♥') {
+        flyCoins(f.x, f.y, 1);
+        addFx(fx, 'text', f.x, f.y - 10, { text: f.text });
+      }
+    } else if (f.text.startsWith('+')) {
       const amount = f.text.split(' ')[0];
       flyCoins(f.x, f.y, Number(amount) > 2 ? 3 : 1);
       addFx(fx, 'text', f.x, f.y, { text: amount, big: true });
@@ -544,8 +551,11 @@ $('btn-confirm-reset').addEventListener('click', () => {
 // INPUT
 // ============================================================================
 function findTarget(x, y) {
+  // a tap right on a cat below the order bubble pets it rather than serving
+  const onCat = s.cats.find(c => Math.hypot(c.x - x, c.y - y) < 20);
   for (const c of s.customers) {
     const [tx, ty] = TABLE_SPOTS[c.table];
+    if (onCat && y > ty - 45) continue;
     if (c.state === 'waiting' && x > tx - 40 && x < tx + 58 && y > ty - 84 && y < ty + 18) {
       return { type: 'customer', entity: c };
     }
@@ -576,13 +586,16 @@ function handleServe(customer) {
 function handlePet(catObj) {
   if (!catObj) return false;
   const beforeCoins = s.coins;
-  if (!pet(s, catObj.id)) return false;
+  if (!pet(s, catObj.id)) {
+    getCatVisual(catObj).showRing = 1; // still full: just show its name
+    return false;
+  }
   const v = getCatVisual(catObj);
   v.squish = 1;
   v.showRing = 2.0;
   const bonus = s.coins > beforeCoins;
   addFx(fx, 'ripple', catObj.x, catObj.y, { color: PAL.rose });
-  addFx(fx, 'hearts', catObj.x, catObj.y, { n: bonus ? 8 : 1 });
+  addFx(fx, 'hearts', catObj.x, catObj.y, { n: bonus ? 8 : 3 });
   if (bonus) {
     popCoins();
     playCoin();
@@ -1057,7 +1070,7 @@ function catsHtml() {
     html += `<div class="card cat-card" data-cat="${c.id}"><canvas class="portrait" width="112" height="112" aria-hidden="true"></canvas>`
       + `<div class="card-main"><div class="card-name">${c.name}</div><div class="card-sub">${getBreed(c).label}</div>`
       + `<div class="card-sub cat-mood"></div><div class="hearts10" role="img">${hearts}</div></div>`
-      + `<button type="button" class="buy-btn" data-id="pet:${c.id}" aria-label="Pet ${c.name}"><span>${icon('heart', 18)}Pet</span></button></div>`;
+      + `<button type="button" class="buy-btn" data-id="pet:${c.id}" aria-label="Pet ${c.name}"><span>${icon('heart', 18)}Pet</span><small></small></button></div>`;
   }
   return html;
 }
@@ -1103,6 +1116,12 @@ function refreshPanel() {
     const moodEl = card.querySelector('.cat-mood');
     const mood = `${face} ${word}`;
     if (moodEl.textContent !== mood) moodEl.textContent = mood;
+    const btn = card.parentElement.querySelector(`[data-id="pet:${cat.id}"]`);
+    const full = cat.rest > 0;
+    if (btn.getAttribute('aria-disabled') !== String(full)) {
+      btn.setAttribute('aria-disabled', String(full));
+      btn.querySelector('small').textContent = full ? 'Full' : '';
+    }
     const hearts = card.querySelector('.hearts10');
     const n = cat.affection % 10;
     if (hearts.dataset.n !== String(n)) {
@@ -1228,6 +1247,10 @@ function step(dt) {
     v.lastX = c.x;
     v.squish = Math.max(0, v.squish - dt * 3.5);
     v.showRing = Math.max(0, v.showRing - dt);
+    // a ripple when a full cat is ready to be petted again
+    const resting = c.rest > 0;
+    if (v.resting && !resting) addFx(fx, 'ripple', c.x, c.y, { color: PAL.rose });
+    v.resting = resting;
   }
   updateFx(fx, dt);
 }

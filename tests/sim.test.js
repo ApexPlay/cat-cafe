@@ -32,7 +32,7 @@ assert.ok(s.lost > 0 && s.rep < 3);
 s = newGame(2);
 s.cats[0].mood = 10;
 pet(s, s.cats[0].id);
-assert.equal(s.cats[0].mood, 22);
+assert.equal(s.cats[0].mood, 45);
 
 // buying needs coins and respects limits
 s = newGame(1);
@@ -62,7 +62,7 @@ assert.ok(buy(s, 'decor') && buy(s, 'treats') && buy(s, 'espresso'));
 assert.ok(buyMenu(s, 'boba') && buyMenu(s, 'parfait'));
 s.cats[0].mood = 10;
 pet(s, s.cats[0].id);
-assert.equal(s.cats[0].mood, 25); // +12 base + 3 from treats Lv.1
+assert.equal(s.cats[0].mood, 48); // +35 base + 3 from treats Lv.1
 
 // cats sometimes perch on the windowsill or peek from behind the plant, never two on one spot
 s = newGame(6);
@@ -116,5 +116,49 @@ for (let i = 0; i < 6000; i++) {
   const boxes = furniture(s);
   for (const w of [...s.cats, s.waiter]) assert.ok(!onFurniture(boxes, w.x, w.y + FEET), `walked into furniture at ${w.x | 0},${w.y + FEET | 0}`);
 }
+
+// no wait below full; a full cat waits 4s, then takes another pet
+s = newGame(2);
+let cat = s.cats[0];
+cat.mood = 10;
+assert.ok(pet(s, cat.id) && pet(s, cat.id) && pet(s, cat.id));
+assert.equal(cat.mood, 100);
+assert.ok(!pet(s, cat.id) && cat.affection === 3);
+for (let i = 0; i < 39; i++) tick(s, 0.1);
+assert.ok(!pet(s, cat.id) && cat.mood === 100);
+for (let i = 0; i < 2; i++) tick(s, 0.1);
+assert.ok(pet(s, cat.id));
+
+// a guest pets a passing cat: a heart and a small tip, mood and affection untouched
+s = newGame(2);
+cat = s.cats[0];
+Object.assign(cat, { x: 110, y: 190, tx: 110, ty: 190, pause: 99 });
+s.petJar = 1.2;
+s.spawn = 99;
+s.customers.push({ id: 99, table: 0, state: 'waiting', item: 'coffee', patience: 20, eat: 0 });
+tick(s, 0.1);
+assert.equal(s.coins, 21);
+assert.ok(s.fx.some(f => f.visit && f.text === '+1'));
+assert.ok(cat.affection === 0 && cat.mood < 70);
+tick(s, 0.1);
+assert.equal(s.coins, 21);
+
+// over a long day guests' tips stay under a tenth of sales, also from an old save
+s = newGame(9);
+while (adopt(s) || s.coins < 1000) s.coins = 1000;
+Object.assign(s.up, { tables: 4, barista: 5 });
+for (const k of s.cats) { delete k.rest; delete k.visit; }
+delete s.petJar;
+let sales = 0, tips = 0, hearts = 0;
+const counted = new Set();
+for (let i = 0; i < 12000; i++) {
+  tick(s, 0.1);
+  for (const f of s.fx) {
+    if (counted.has(f) || !/^[+♥]/.test(f.text)) continue;
+    counted.add(f);
+    if (f.visit) { hearts++; tips += parseInt(f.text, 10) || 0; } else sales += parseInt(f.text, 10);
+  }
+}
+assert.ok(hearts > 20 && tips > 0 && tips < sales * 0.1, `${hearts} visits, ${tips} of ${sales}`);
 
 console.log('sim tests passed');

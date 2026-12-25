@@ -19,6 +19,11 @@ export const TABLE_SPOTS = [
 ];
 export const EAT_TIME = 5;
 export const PET_REACH = 90;
+export const PET_MOOD = 35;        // one pet from the player, plus 3 per Cat treats level
+export const FULL_REST = 4;        // seconds a cat at full mood stays full before the next pet
+export const VISIT_REACH = 70;     // how close a cat wanders for a guest to reach it
+export const VISIT_WAIT = 15;      // seconds before guests fuss the same cat again
+export const VISIT_SHARE = 0.08;   // guests' pet tips are saved up from this share of sales
 // Spots cats climb to: on the windowsill, or behind the corner plant
 export const PERCH_SPOTS = { sill: [[490, 58], [522, 58]], plant: [[562, 78]], bed: [[440, 382]], bed2: [[455, 102]], bed3: [[196, 372]] };
 export const WAITER_HOME = [150, 80];
@@ -109,12 +114,13 @@ export function serve(s, id) {
   return true;
 }
 
-// Click on a cat: pet it. Returns true when it was petted.
+// The player pets a cat. Returns true when it was petted: only a cat that is still full says no.
 export function pet(s, id) {
   const cat = s.cats.find(k => k.id === id);
-  if (!cat) return false;
+  if (!cat || (cat.rest > 0 && cat.mood >= 100)) return false;
   const treatsLv = s.up.treats || 0;
-  cat.mood = Math.min(100, cat.mood + 12 + treatsLv * 3);
+  cat.mood = Math.min(100, cat.mood + PET_MOOD + treatsLv * 3);
+  cat.rest = cat.mood >= 100 ? FULL_REST : 0;
   cat.affection++;
   cat.pause = 1.5;
   const [px, py] = [cat.x, cat.y - 22];
@@ -126,6 +132,22 @@ export function pet(s, id) {
   }
   return true;
 }
+
+// A guest fusses over a cat: a heart, and a coin or so once enough has been saved from sales.
+// Mood and affection are the player's alone.
+function visit(s, guest, cat) {
+  guest.petted = true;
+  cat.visit = VISIT_WAIT;
+  const tip = Math.min(3, Math.floor(s.petJar || 0));
+  if (tip) { s.petJar -= tip; s.coins += tip; }
+  s.fx.push({ x: cat.x, y: cat.y - 22, text: tip ? '+' + tip : '♥', age: 0, visit: true });
+}
+
+const free = cat => !(cat.visit > 0) && cat.spot !== 'sill' && cat.spot !== 'plant';
+const onRug = ({ x, y }) => {
+  const [x0, x1, y0, y1] = IDLE_ZONES[0];
+  return x >= x0 && x <= x1 && y >= y0 - 4 && y <= y1 + 4;
+};
 
 // Happy cats near a table raise the tip.
 export function catBonus(s, table) {
@@ -268,7 +290,10 @@ export function tick(s, dt) {
   // cats
   const decay = 1.1 - s.up.toys * 0.15;
   for (const c of s.cats) {
-    c.mood = Math.max(0, c.mood - decay * dt);
+    // a full cat stays full while it rests
+    if (c.rest > 0 && c.mood >= 100) c.rest = Math.max(0, c.rest - dt);
+    else c.mood = Math.max(0, c.mood - decay * dt);
+    if (c.visit > 0) c.visit -= dt;
     c.pause -= dt;
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
     if (d < 3) {
@@ -349,6 +374,11 @@ export function tick(s, dt) {
   // customers
   for (const c of s.customers) {
     const [x, y] = TABLE_SPOTS[c.table];
+    // seated (not still walking in) and a cat strolls past
+    if (!c.petted && (c.state === 'eating' || (c.state === 'waiting' && patienceMax(s) - c.patience > 1.5))) {
+      const cat = s.cats.find(k => free(k) && Math.hypot(k.x - x, k.y - y) < VISIT_REACH);
+      if (cat) visit(s, c, cat);
+    }
     if (c.state === 'waiting') {
       c.patience -= dt;
       if (c.patience <= 0) {
@@ -366,10 +396,14 @@ export function tick(s, dt) {
         const tip = Math.round(basePrice * catBonus(s, c.table) * 0.5 * rush);
         const pay = basePrice + tip;
         s.coins += pay;
+        s.petJar = Math.min(5, (s.petJar || 0) + pay * VISIT_SHARE);
         s.served++;
         s.rep++;
         c.state = 'gone';
         say(s, x, y - 40, '+' + pay + (tip ? ' 😸' : ''));
+        // on the way out, a stop by a cat on the rug
+        const cat = !c.petted && s.cats.find(k => free(k) && onRug(k));
+        if (cat) visit(s, c, cat);
       }
     }
   }

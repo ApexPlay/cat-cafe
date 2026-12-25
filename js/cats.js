@@ -753,7 +753,21 @@ export function drawCatOverlay(ctx, cat, visual, ui) {
     ctx.stroke();
   }
 
-  if (ui.hovered || petted > 0) {
+  if (c.rest > 0 && !ui.hovered && petted <= 0) {
+    // full: a small heart that drains until the next pet
+    const y = headTop - 6;
+    const left = Math.min(1, c.rest / 4);
+    heartPath(ctx, c.x, y, 12);
+    ctx.fillStyle = PAL.paper;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = PAL.rose;
+    ctx.fillRect(c.x - 10, y + 7 - 13 * left, 20, 14);
+    ctx.restore();
+    heartPath(ctx, c.x, y, 12);
+    inkPath(ctx, null, 1.4);
+  } else if (ui.hovered || petted > 0) {
     ctx.globalAlpha = ui.hovered ? 1 : Math.min(1, petted * 2);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
