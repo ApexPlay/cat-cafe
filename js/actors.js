@@ -29,7 +29,7 @@ export function createActors() {
 }
 
 // door -> along the aisle to the gap beside the table's column -> down the gap -> seat
-function route(table) {
+export function route(table) {
   const [x, y] = TABLE_SPOTS[table];
   const gap = x < 200 ? 180 : x < 450 ? 320 : 460;
   return [DOOR, [DOOR[0], AISLE_Y], [gap, AISLE_Y], [gap, y + 8], [x, y]];

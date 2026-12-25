@@ -153,6 +153,10 @@ Overall 1.3x today's size. Anchor = `c.x, c.y`; paws rest at y +12. All recipes 
 
 **Boosting a table:** three small gold paw prints appear in turn along the line from cat to table, replacing the dashed line.
 
+### Getting about (`js/sim.js`)
+
+Cats and the waiter walk round everything solid: `furniture()` lists the floor footprints, `findPath()` threads their corners, and paws are `FEET` below a position. New furniture goes in that list. Idle cats pick open spots from `IDLE_ZONES`. Beds, cushions and rugs are walkable.
+
 ## 6. Room, furniture and orders (`js/art.js`, `js/props.js`)
 
 Static layer covers all of `WORLD`. The wall/floor line stays at y 72, so every perch and bed still lands correctly.

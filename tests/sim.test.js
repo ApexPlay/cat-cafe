@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { newGame, tick, serve, pet, adopt, buy, buyMenu, tableCount, MAX_CATS } from '../js/sim.js';
+import { newGame, tick, serve, pet, adopt, buy, buyMenu, tableCount, MAX_CATS, findPath, furniture, FEET, IDLE_ZONES, PERCH_SPOTS, TABLE_SPOTS } from '../js/sim.js';
+import { route } from '../js/actors.js';
 
 // rules stay deterministic and browser-free
 const src = readFileSync(new URL('../js/sim.js', import.meta.url), 'utf8');
@@ -73,5 +74,47 @@ for (let i = 0; i < 6000; i++) {
   for (const c of s.cats) if (c.spot) seen.add(c.spot);
 }
 assert.ok(seen.has('sill') && seen.has('plant'));
+
+// nobody walks through furniture
+const onFurniture = (boxes, x, y) => boxes.find(([a, b, c, d]) => x > a && x < c && y > b && y < d);
+const along = (points, visit) => points.slice(1).forEach(([bx, by], i) => {
+  const [ax, ay] = points[i];
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay)) || 1;
+  for (let k = 0; k <= n; k++) visit(ax + (bx - ax) * k / n, ay + (by - ay) * k / n);
+});
+for (const up of [{ tables: 0, toys: 0, decor: 0 }, { tables: 2, toys: 2, decor: 3 }, { tables: 4, toys: 5, decor: 5 }]) {
+  s = newGame(2);
+  Object.assign(s.up, up);
+  const boxes = furniture(s);
+  const spots = [[150, 80], ...Object.values(PERCH_SPOTS).flat(),
+    ...IDLE_ZONES.flatMap(([x0, x1, y0, y1]) => [x0, (x0 + x1) / 2, x1].flatMap(x => [[x, y0], [x, y1]])),
+    ...TABLE_SPOTS.slice(0, tableCount(s)).map(([x, y]) => [x + 52, y + 6])];
+  for (const a of spots) {
+    for (const b of spots) {
+      const path = findPath(s, a, b);
+      assert.deepEqual(path.at(-1), b);
+      along([a, ...path], (x, y) => assert.ok(!onFurniture(boxes, x, y + FEET), `${a} to ${b} crosses at ${x | 0},${y + FEET | 0}`));
+    }
+  }
+  // guests walk in to their own table and nowhere through another one
+  for (let t = 0; t < tableCount(s); t++) {
+    const [tx, ty] = TABLE_SPOTS[t];
+    along(route(t), (x, y) => {
+      const hit = onFurniture(boxes, x, y);
+      assert.ok(!hit || (hit[0] === tx - 40 && hit[1] === ty - 16), `guest to table ${t + 1} crosses at ${x | 0},${y | 0}`);
+    });
+  }
+}
+
+// cats and the waiter stay off the furniture while they live their day, also from an old save
+s = newGame(8);
+while (adopt(s) || s.coins < 1000) s.coins = 1000;
+Object.assign(s.up, { tables: 4, toys: 2, server: 1 });
+for (const c of s.cats) { delete c.path; delete c.via; c.x = 320; c.y = 330; c.tx = 320; c.ty = 330; }
+for (let i = 0; i < 6000; i++) {
+  tick(s, 0.1);
+  const boxes = furniture(s);
+  for (const w of [...s.cats, s.waiter]) assert.ok(!onFurniture(boxes, w.x, w.y + FEET), `walked into furniture at ${w.x | 0},${w.y + FEET | 0}`);
+}
 
 console.log('sim tests passed');

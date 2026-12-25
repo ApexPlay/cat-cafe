@@ -138,6 +138,130 @@ export function catBonus(s, table) {
   return Math.min(b * decorMult, 3.0);
 }
 
+// ---- getting about ----
+
+// A walker's paws touch the floor this far below its position.
+export const FEET = 12;
+// Open places where an idling cat is easy to see and pet: the paw rug, the lane between
+// the table rows and the runner by the door. [x0, x1, y0, y1, share]
+export const IDLE_ZONES = [[175, 465, 318, 358, 0.45], [60, 580, 182, 198, 0.4], [285, 420, 84, 98, 0.15]];
+
+// Floor footprints [x0, y0, x1, y1] of everything solid in the room as it is now.
+export function furniture(s) {
+  const boxes = [
+    [12, 29, 216, 73],     // counter
+    [574, 50, 598, 68],    // potted plants
+    [9, 222, 31, 240],
+    [614, 196, 634, 214],
+    [310, 384, 342, 400],  // scratching post
+    [90, 368, 138, 386],   // food and water bowls
+  ];
+  for (const [x, y] of TABLE_SPOTS.slice(0, tableCount(s))) boxes.push([x - 40, y - 16, x + 40, y + 26]);
+  if (s.up.decor >= 3) boxes.push([20, 362, 56, 376]);    // chalkboard sign
+  if (s.up.toys >= 2) boxes.push([573, 350, 627, 368]);   // cat tree
+  return boxes;
+}
+
+const inside = (b, x, y) => x > b[0] && x < b[2] && y > b[1] && y < b[3];
+
+// does the straight line a-b go through the inside of box r?
+function crosses(r, a, b) {
+  let t0 = 0, t1 = 1;
+  for (let k = 0; k < 2; k++) {
+    const d = b[k] - a[k];
+    if (d === 0) {
+      if (a[k] <= r[k] || a[k] >= r[k + 2]) return false;
+      continue;
+    }
+    const u = (r[k] - a[k]) / d, v = (r[k + 2] - a[k]) / d;
+    t0 = Math.max(t0, Math.min(u, v));
+    t1 = Math.min(t1, Math.max(u, v));
+    if (t0 >= t1) return false;
+  }
+  return true;
+}
+
+// The nearest open floor to a point that is on or against a piece of furniture.
+function stepOut(p, walls) {
+  let from = p;
+  for (let n = 0; n < 4; n++) {
+    const b = walls.find(w => inside(w, from[0], from[1]));
+    if (!b) break;
+    const [x, y] = from;
+    const exits = [[b[0], y], [b[2], y], [x, b[1]], [x, b[3]]]
+      .filter(([ex, ey]) => ex >= 4 && ex <= W - 4 && ey >= 78 && ey <= H - 8)
+      .sort((m, k) => Math.hypot(m[0] - x, m[1] - y) - Math.hypot(k[0] - x, k[1] - y));
+    if (!exits.length) break;
+    from = exits.find(e => !walls.some(w => inside(w, e[0], e[1]))) || exits[0];
+  }
+  return from;
+}
+
+// Shortest way from one position to another round the furniture, as the points to walk
+// through (the start left out). The first and last legs may climb onto the spot itself.
+export function findPath(s, from, to) {
+  const walls = furniture(s).map(([a, b, c, d]) => [a - 10, b - 6, c + 10, d + 6]);
+  const start = stepOut([from[0], from[1] + FEET], walls);
+  const goal = stepOut([to[0], to[1] + FEET], walls);
+  const clear = (a, b) => !walls.some(w => crosses(w, a, b));
+  const nodes = [start, goal];
+  if (!clear(start, goal)) {
+    for (const [a, b, c, d] of walls) {
+      for (const p of [[a, b], [c, b], [a, d], [c, d]]) {
+        if (p[0] >= 4 && p[0] <= W - 4 && p[1] >= 78 && p[1] <= H - 8 && !walls.some(w => inside(w, p[0], p[1]))) nodes.push(p);
+      }
+    }
+  }
+  // Dijkstra over the corners that can see each other
+  const cost = nodes.map((_, i) => (i ? Infinity : 0)), back = [], done = [];
+  for (;;) {
+    let i = -1;
+    for (let k = 0; k < nodes.length; k++) if (!done[k] && cost[k] < Infinity && (i < 0 || cost[k] < cost[i])) i = k;
+    if (i < 0 || i === 1) break;
+    done[i] = true;
+    for (let k = 1; k < nodes.length; k++) {
+      if (done[k]) continue;
+      const c = cost[i] + Math.hypot(nodes[k][0] - nodes[i][0], nodes[k][1] - nodes[i][1]);
+      if (c < cost[k] && clear(nodes[i], nodes[k])) { cost[k] = c; back[k] = i; }
+    }
+  }
+  const points = [];
+  for (let i = back[1] ?? 0; i; i = back[i]) points.unshift(nodes[i]);
+  return [start, ...points, goal, [to[0], to[1] + FEET]].map(([x, y]) => [x, y - FEET]);
+}
+
+const pathLength = (w, points) => points.reduce((sum, p, i) => {
+  const [x, y] = i ? points[i - 1] : [w.x, w.y];
+  return sum + Math.hypot(p[0] - x, p[1] - y);
+}, 0);
+
+// Move a cat or the waiter up to `step` along the way to (tx, ty). The path is worked out
+// again when the goal or the furniture changes (old saves have none yet).
+function walk(s, w, tx, ty, step) {
+  const via = `${tx},${ty},${tableCount(s)},${s.up.toys},${s.up.decor}`;
+  if (w.via !== via) { w.via = via; w.path = findPath(s, [w.x, w.y], [tx, ty]); }
+  while (step > 0 && w.path.length) {
+    const [px, py] = w.path[0];
+    const d = Math.hypot(px - w.x, py - w.y);
+    if (d > step) {
+      w.x += (px - w.x) / d * step;
+      w.y += (py - w.y) / d * step;
+      return;
+    }
+    w.x = px;
+    w.y = py;
+    w.path.shift();
+    step -= d;
+  }
+}
+
+function idleSpot(u, v) {
+  let i = 0;
+  while (i < IDLE_ZONES.length - 1 && u > IDLE_ZONES[i][4]) u -= IDLE_ZONES[i++][4];
+  const [x0, x1, y0, y1, share] = IDLE_ZONES[i];
+  return [x0 + Math.min(1, u / share) * (x1 - x0), y0 + v * (y1 - y0)];
+}
+
 export function tick(s, dt) {
   s.time += dt;
 
@@ -159,21 +283,19 @@ export function tick(s, dt) {
           c.tx = sx;
           c.ty = sy;
           // long enough to walk there (about 34px/s) and then stay a while
-          c.pause = Math.hypot(sx - c.x, sy - c.y) / 30 + (spotRoll.startsWith('bed') ? 16 : 6) + rng(s) * 6;
+          const far = pathLength(c, findPath(s, [c.x, c.y], [sx, sy]));
+          c.pause = far / 30 + (spotRoll.startsWith('bed') ? 16 : 6) + rng(s) * 6;
         } else {
-          // pick a wander spot, preferring open floor away from the tables
+          // wander to open floor, clear of the other cats
           for (let tries = 0; tries < 5; tries++) {
-            c.tx = 40 + rng(s) * (W - 80);
-            c.ty = 90 + rng(s) * (H - 140);
-            if (!TABLE_SPOTS.some(([x, y]) => Math.abs(c.tx - x) < 52 && Math.abs(c.ty - y) < 34)) break;
+            [c.tx, c.ty] = idleSpot(rng(s), rng(s));
+            if (!s.cats.some(o => o !== c && Math.hypot(o.tx - c.tx, o.ty - c.ty) < 50)) break;
           }
-          c.pause = 1 + rng(s) * 4;
+          c.pause = pathLength(c, findPath(s, [c.x, c.y], [c.tx, c.ty])) / 34 + 1 + rng(s) * 4;
         }
       }
-    } else if (c.pause <= 0 || d > 3) {
-      const sp = (c.mood > 20 ? 34 : 18) * dt;
-      c.x += (c.tx - c.x) / d * Math.min(sp, d);
-      c.y += (c.ty - c.y) / d * Math.min(sp, d);
+    } else {
+      walk(s, c, c.tx, c.ty, (c.mood > 20 ? 34 : 18) * dt);
     }
   }
 
@@ -208,15 +330,14 @@ export function tick(s, dt) {
       w.target = t ? t.id : 0;
     }
     // with no order to deliver, pace slowly along the aisle between the table rows
-    const [gx, gy] = t ? [TABLE_SPOTS[t.table][0] + 34, TABLE_SPOTS[t.table][1] + 6] : [320 + Math.sin(s.time * 0.35) * 190, 208];
-    const d = Math.hypot(gx - w.x, gy - w.y);
-    const step = (60 + s.up.server * 18) * dt * (t ? 1 : 0.5);
-    w.moving = d > 1;
-    if (d > 1) {
-      w.x += (gx - w.x) / d * Math.min(step, d);
-      w.y += (gy - w.y) / d * Math.min(step, d);
-      w.dir = gx >= w.x ? 1 : -1;
+    const [gx, gy] = t ? [TABLE_SPOTS[t.table][0] + 52, TABLE_SPOTS[t.table][1] + 6] : [320 + Math.sin(s.time * 0.35) * 190, 208];
+    const [wasX, wasY] = [w.x, w.y];
+    w.moving = Math.hypot(gx - w.x, gy - w.y) > 1;
+    if (w.moving) {
+      walk(s, w, gx, gy, (60 + s.up.server * 18) * dt * (t ? 1 : 0.5));
+      if (w.x !== wasX || w.y !== wasY) w.dir = w.x >= wasX ? 1 : -1;
     }
+    const d = Math.hypot(gx - w.x, gy - w.y);
     if (t && d <= 4 && serve(s, t.id)) {
       t.by = 'waiter';
       s.coins += s.up.server;
