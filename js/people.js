@@ -5,17 +5,17 @@ import { drawDrinkIcon } from './props.js';
 import { squashOf, fadeOf } from './actors.js';
 
 const TAU = Math.PI * 2;
-const SKIN = ['#f7d4b6', '#f2c6a0', '#e6b18a', '#c68d63', '#a06c48', '#77503a'];
-const HAIR = ['#2f2a30', '#4a3122', '#6a4a2a', '#a8643a', '#d49a52', '#a9a19a', '#8a5a62'];
+const SKIN = ['#f7d4b6', '#f2c6a0', '#e5b18a', '#c5926c', '#a87b5d', '#916d57'];
+const HAIR = ['#716059', '#7f6351', '#8a6b50', '#ab7756', '#cd9d62', '#ada299', '#9d716f'];
 const STYLES = ['bob', 'crop', 'wave', 'bun', 'puffs', 'curls', 'part', 'braids', 'hijab'];
 const OUTFITS = [
-  { kind: 'dungarees', color: '#8a9db4' },
-  { kind: 'stripes', color: '#d98f84' },
-  { kind: 'knit', color: '#dcae5c' },
-  { kind: 'cardigan', color: '#9bb89a' },
-  { kind: 'hoodie', color: '#b39cb8' },
+  { kind: 'dungarees', color: '#939faf' },
+  { kind: 'stripes', color: '#d79286' },
+  { kind: 'knit', color: '#d7ae68' },
+  { kind: 'cardigan', color: '#9fb799' },
+  { kind: 'hoodie', color: '#b69eb4' },
   { kind: 'blouse', color: '#f3e3c6' },
-  { kind: 'scarf', color: '#7d98b3' },
+  { kind: 'scarf', color: '#899bae' },
 ];
 const ACCESSORIES = ['none', 'glasses', 'beanie', 'none', 'beret', 'headphones', 'flower'];
 const BODY_WIDTH = [0.9, 1, 1.14];
@@ -404,7 +404,7 @@ function beard(g, color) {
 
 function accessory(g, look) {
   const a = look.accessory;
-  const tint = [PAL.rose, PAL.honey, '#d99a35'][look.outfit % 3];
+  const tint = [PAL.rose, PAL.honey, '#cd9d54'][look.outfit % 3];
   if (a === 'glasses') {
     for (const k of [-1, 1]) {
       g.beginPath();
@@ -558,11 +558,11 @@ function line(ctx, x1, y1, cx, cy, x2, y2, color, width) {
 // drawn relative to the rig origin, over the cached head
 function drawFace(ctx, expr, t, phase, look) {
   const skin = SKIN[look.skin];
-  const lineColor = look.skin >= 4 ? '#24140e' : INK;
+  const lineColor = look.skin >= 4 ? '#6a5346' : INK;
   const browColor = look.style === 'hijab' || look.hair === 4 || look.hair === 5 ? PAL.inkSoft : shade(HAIR[look.hair], -20);
 
   ctx.globalAlpha *= expr === 'eating' ? 0.66 : 0.48;
-  ctx.fillStyle = '#e87690';
+  ctx.fillStyle = '#e08090';
   for (const k of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(k * 9.5, -43, 3.2, 2, 0, 0, TAU);
@@ -582,7 +582,7 @@ function drawFace(ctx, expr, t, phase, look) {
     } else if (blink) {
       line(ctx, x - 2.2, -48, x, -46.8, x + 2.2, -48, lineColor, 1.4);
     } else {
-      ctx.fillStyle = '#2c1c18';
+      ctx.fillStyle = '#6f584b';
       ctx.beginPath();
       if (expr === 'impatient' || expr === 'unhappy') {
         ctx.ellipse(x, y, 2.3, 2.6, 0, 0, Math.PI);
@@ -591,7 +591,7 @@ function drawFace(ctx, expr, t, phase, look) {
       } else {
         ctx.ellipse(x, y, 2.1, 2.9, 0, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(x - 0.7, y - 1.1, 0.9, 0, TAU);
         if (expr === 'charmed') ctx.arc(x + 0.8, y + 1.1, 0.6, 0, TAU);
@@ -631,7 +631,7 @@ function drawFace(ctx, expr, t, phase, look) {
     line(ctx, -3, -39, 0, -42.5, 3, -39, lineColor, 1.5);
   } else if (expr === 'eating') {
     if (Math.floor((t + phase) * 2.5) % 3 === 0) {
-      blob(ctx, 0, -40.2, 1.6, 1.8, '#8a3a3c', 1);
+      blob(ctx, 0, -40.2, 1.6, 1.8, '#9d635b', 1);
     } else {
       line(ctx, -3, -40.6, -1.2, -38.8, 0, -40.4, lineColor, 1.3);
       line(ctx, 0, -40.4, 1.4, -38.8, 3, -40.6, lineColor, 1.3);
@@ -643,7 +643,7 @@ function drawFace(ctx, expr, t, phase, look) {
     ctx.quadraticCurveTo(3, -37.4, 0, -37.4);
     ctx.quadraticCurveTo(-3, -37.4, -3.5, -41.6);
     ctx.closePath();
-    inkPath(ctx, '#8a2f3c', 1.1);
+    inkPath(ctx, '#9c5f5d', 1.1);
     ctx.fillStyle = PAL.rose;
     ctx.beginPath();
     ctx.ellipse(0, -38.6, 1.8, 1, 0, 0, TAU);
@@ -677,7 +677,7 @@ function drawPuff(ctx, x, y, t) {
     if (i) ctx.lineTo(px, py);
     else ctx.moveTo(px, py);
   }
-  stroke(ctx, '#8d827c', 1.3);
+  stroke(ctx, '#9a8a80', 1.3);
 }
 
 // ---------- arms ----------
@@ -810,7 +810,7 @@ export function drawGuestWalking(ctx, x, y, guest, dir, mood, ui) {
   ctx.save();
   ctx.translate(x, y);
   floorShadow(ctx, 17 * w);
-  legs(ctx, step * 4.5, look.outfit === 0 ? '#8a9db4' : ['#8c7385', '#77849a', '#8f6f5a'][guest.id % 3], '#5a382a');
+  legs(ctx, step * 4.5, look.outfit === 0 ? '#939faf' : ['#9b7f88', '#888c98', '#9e7d67'][guest.id % 3], '#856553');
   ctx.translate(0, bob);
   if (!still) {
     ctx.translate(0, -16);
@@ -930,7 +930,7 @@ export function drawServer(ctx, waiter, carriedItem, ui) {
   ctx.save();
   ctx.translate(waiter.x, waiter.y + 9);
   floorShadow(ctx, 16);
-  legs(ctx, step * 5, '#5b4a5e', '#4a2c22');
+  legs(ctx, step * 5, '#826b6f', '#806151');
   ctx.translate(shift, bob);
   if (moving && !still) {
     ctx.translate(0, -16);

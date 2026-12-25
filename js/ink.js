@@ -1,15 +1,15 @@
 // Shared colours and drawing helpers.
 export const PAL = {
-  ink: '#4a352a', inkSoft: '#785b49', paper: '#fffaf0', page: '#f6ecdc',
-  plasterTop: '#faf2e4', plaster: '#f0e2cb', floor: '#ede0c9', floorDark: '#d9c29c',
-  walnut: '#b07b5a', walnutDark: '#754932', terracotta: '#a8482a',
-  leaf: '#7ba16b', leafInk: '#366435', leafPale: '#e9f4e7',
+  ink: '#7f6454', inkSoft: '#91725e', paper: '#fffaf0', page: '#f6ecdc',
+  plasterTop: '#faf2e4', plaster: '#f0e2cb', floor: '#ede0c9', floorDark: '#d9c19c',
+  walnut: '#b48567', walnutDark: '#906a54', terracotta: '#a86951',
+  leaf: '#87a271', leafInk: '#687a54', leafPale: '#e9f4e7',
   // warm accents: caramel, honey, cream, terracotta and soft blush
-  caramel: '#8c5533', honey: '#d3a466', cream: '#f5e6cc',
-  roseDeep: '#a34a34', rose: '#e09a86', blush: '#fbe4da',
-  gold: '#eab04a', goldInk: '#7a4a00', goldPale: '#ffe9b8',
-  sky: '#cfe6e6', calm: '#3f8f5b', wait: '#b96a00', urgent: '#c0342b',
-  shadow: 'rgba(110,80,55,.16)',
+  caramel: '#9b7054', honey: '#d0a56e', cream: '#f5e6cc',
+  roseDeep: '#a86a55', rose: '#de9c87', blush: '#fbe4da',
+  gold: '#e0b060', goldInk: '#835c1c', goldPale: '#ffe9b8',
+  sky: '#cfe6e6', calm: '#639469', wait: '#b27b37', urgent: '#b46053',
+  shadow: 'rgba(140,110,86,0.128)',
 };
 export const INK = PAL.ink;
 export const CAST_SHADOW = PAL.shadow;
@@ -24,6 +24,7 @@ export function washGrad(g, x, y, h, top, bot) {
 
 export function shade(hex, amount) {
   const n = parseInt(hex.slice(1), 16);
+  if (amount < 0) amount *= 0.6;
   const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
   const r = clamp(((n >> 16) & 255) + amount);
   const g = clamp(((n >> 8) & 255) + amount);

@@ -7,8 +7,8 @@ import { PAL, sprite, inkPath, heartPath } from './ink.js';
 const INK = PAL.ink;
 const SOFT = PAL.inkSoft;
 const WHITE = '#fffaf0';
-const PINK = '#e58a94';
-const PAD = '#eb9aa4';
+const PINK = '#e28e94';
+const PAD = '#e89ba2';
 const TAU = Math.PI * 2;
 const FONT = 'ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif';
 
@@ -22,22 +22,22 @@ function tone(hex, k) {
 }
 
 export const CAT_BREEDS = [
-  { body: '#f7ebd9', accent: '#d98a54', ear: '#e8b496', collar: '#c96d4b', pattern: 'calico', label: 'Cream Calico',
-    eyes: ['#d9952a', '#d9952a'], wide: 1.02, tall: 1.05, tail: 'short' },
-  { body: '#e69d55', accent: '#b86c2c', ear: '#f2c191', collar: '#7ba16b', pattern: 'tabby', label: 'Ginger Tabby',
-    eyes: ['#6f9a4e', '#6f9a4e'], size: 1.08, tail: 'ringed' },
-  { body: '#e8c48b', accent: '#8f5d38', ear: '#f5dec0', collar: '#8a9db4', pattern: 'spot', label: 'Caramel Spot',
-    eyes: ['#a8662a', '#a8662a'], wide: 1.1, tall: 1.03, folded: true },
-  { body: '#f0e4d4', accent: '#5e493d', ear: '#b08478', collar: '#dd8a8c', pattern: 'siamese', label: 'Siamese Point',
-    eyes: ['#4e9ccf', '#4e9ccf'], wide: 0.93, tall: 0.92, tail: 'long' },
-  { body: '#fffaf4', accent: '#e5d4c2', ear: '#f3c1c1', collar: '#d9952a', pattern: 'solid', label: 'Snow White',
-    eyes: ['#4e9ccf', '#e2a52c'], fluffy: true, tail: 'plume' },
-  { body: '#4a4240', accent: '#f7f3ee', ear: '#b9868a', collar: '#dd8a8c', pattern: 'tuxedo', label: 'Tuxedo',
-    eyes: ['#e2c23c', '#e2c23c'], wide: 0.95, tall: 1.04, tallEars: true, dark: true },
-  { body: '#cf7d44', accent: '#8c4820', ear: '#eab088', collar: '#c96d4b', pattern: 'waffle', label: 'Cinnamon Tabby',
-    eyes: ['#5fa08a', '#5fa08a'], size: 0.92, wide: 0.96, tall: 0.96, head: 1.14 },
-  { body: '#8e9ba6', accent: '#6b7884', ear: '#d3a9ae', collar: '#c98f6b', pattern: 'silver', label: 'Russian Blue',
-    eyes: ['#8cc26a', '#8cc26a'], cheeks: true, tail: 'thick', dark: true },
+  { body: '#f7ebd9', accent: '#d09064', ear: '#e7b496', collar: '#c27c5f', pattern: 'calico', label: 'Cream Calico',
+    eyes: ['#cc994d', '#cc994d'], wide: 1.02, tall: 1.05, tail: 'short' },
+  { body: '#dca065', accent: '#b27c50', ear: '#f2c191', collar: '#87a271', pattern: 'tabby', label: 'Ginger Tabby',
+    eyes: ['#819c5d', '#819c5d'], size: 1.08, tail: 'ringed' },
+  { body: '#e8c48b', accent: '#9d7355', ear: '#f5dec0', collar: '#939faf', pattern: 'spot', label: 'Caramel Spot',
+    eyes: ['#a9794f', '#a9794f'], wide: 1.1, tall: 1.03, folded: true },
+  { body: '#f0e4d4', accent: '#856b5a', ear: '#b58b7c', collar: '#db8e8d', pattern: 'siamese', label: 'Siamese Point',
+    eyes: ['#6a9dbe', '#6a9dbe'], wide: 0.93, tall: 0.92, tail: 'long' },
+  { body: '#fffaf4', accent: '#e5d4c2', ear: '#f3c1c1', collar: '#cc994d', pattern: 'solid', label: 'Snow White',
+    eyes: ['#6a9dbe', '#d5a64f'], fluffy: true, tail: 'plume' },
+  { body: '#7b695e', accent: '#f7f3ee', ear: '#bc8c8b', collar: '#db8e8d', pattern: 'tuxedo', label: 'Tuxedo',
+    eyes: ['#dbc158', '#dbc158'], wide: 0.95, tall: 1.04, tallEars: true, dark: true },
+  { body: '#c5875b', accent: '#996a4d', ear: '#e8b089', collar: '#c27c5f', pattern: 'waffle', label: 'Cinnamon Tabby',
+    eyes: ['#71a28b', '#71a28b'], size: 0.92, wide: 0.96, tall: 0.96, head: 1.14 },
+  { body: '#979da3', accent: '#828487', ear: '#d3a9ac', collar: '#c89372', pattern: 'silver', label: 'Russian Blue',
+    eyes: ['#92c06f', '#92c06f'], cheeks: true, tail: 'thick', dark: true },
 ];
 
 export function getBreed(cat) {
@@ -79,7 +79,7 @@ function solid(g, path, fill, marks, lineWidth = 1.6, drop = 3.4) {
   g.beginPath();
   g.rect(-60, -60, 140, 140);
   path(g);
-  g.fillStyle = 'rgba(110,80,55,.11)';
+  g.fillStyle = 'rgba(140,110,86,0.088)';
   g.fill('evenodd');
   // highlight crescent on the upper left
   g.translate(drop * 1.6, drop * 2);
@@ -165,7 +165,7 @@ function coat(g, b, pose) {
   if (b.pattern === 'calico') {
     fillOval(g, b.accent, -12, -5, 9, 7, 0.3);
     fillOval(g, b.accent, -6, -8, 6, 5);
-    fillOval(g, '#6d4a3c', 5, -9, 6.5, 6, -0.4);
+    fillOval(g, '#8d6b59', 5, -9, 6.5, 6, -0.4);
     fillOval(g, b.accent, -17, 9, 4.5, 4);
   } else if (b.pattern === 'spot') {
     fillOval(g, b.accent, -9, -4, 8, 6.5, 0.5);
@@ -183,7 +183,7 @@ function coat(g, b, pose) {
   } else if (b.pattern === 'silver') {
     stripes(g, 'rgba(225,238,250,.55)', [[-15, -4, -9, -10, 0, -9]], 2.6);
   } else if (b.pattern === 'siamese') {
-    fillOval(g, 'rgba(150,115,90,.22)', -13, 2, 9, 9);
+    fillOval(g, 'rgba(163,128,103,0.176)', -13, 2, 9, 9);
   }
   g.restore();
   if (pose === 'back') return;
@@ -257,7 +257,7 @@ function skull(b) {
 
 // one ear, side -1 left or 1 right; out = turned outwards (sulking)
 function ear(g, b, side, out) {
-  const fill = b.pattern === 'siamese' ? b.accent : b.pattern === 'calico' ? (side < 0 ? b.accent : '#6d4a3c') : b.body;
+  const fill = b.pattern === 'siamese' ? b.accent : b.pattern === 'calico' ? (side < 0 ? b.accent : '#8d6b59') : b.body;
   g.save();
   g.translate(side * 8, -7);
   g.scale(side, 1);
@@ -290,7 +290,7 @@ function ear(g, b, side, out) {
 function headMarks(g, b) {
   if (b.pattern === 'calico') {
     fillOval(g, b.accent, -10, -6, 9.5, 8, -0.4);
-    fillOval(g, '#6d4a3c', 9, -9, 7, 6, 0.5);
+    fillOval(g, '#8d6b59', 9, -9, 7, 6, 0.5);
   } else if (b.pattern === 'spot') {
     fillOval(g, b.accent, 5.5, -2, 7, 8, -0.3);
   } else if (b.pattern === 'tabby' || b.pattern === 'waffle') {
@@ -308,7 +308,7 @@ function headMarks(g, b) {
     g.stroke();
     stripes(g, b.accent, [[-14, 1, -11, 1, -9.5, 2], [-13.5, 5, -11, 4.6, -9.5, 5], [14, 1, 11, 1, 9.5, 2], [13.5, 5, 11, 4.6, 9.5, 5]], 1.6);
   } else if (b.pattern === 'siamese') {
-    fillOval(g, 'rgba(106,80,66,.45)', 0, 3, 10.5, 8.5);
+    fillOval(g, 'rgba(138,110,92,0.36)', 0, 3, 10.5, 8.5);
     fillOval(g, b.accent, 0, 4.5, 7, 6);
   } else if (b.pattern === 'tuxedo') {
     g.fillStyle = b.accent;
@@ -394,9 +394,9 @@ function drawFace(g, b, eyes, mouth, big = 1) {
     g.strokeStyle = b.dark ? '#f4ead2' : INK;
     g.lineWidth = b.dark ? 0.8 : 1;
     g.stroke();
-    fillOval(g, '#231712', x, 0.3, 1.8 * big, 2.7 * big);
+    fillOval(g, '#6a5548', x, 0.3, 1.8 * big, 2.7 * big);
     g.restore();
-    fillOval(g, '#fff', x - 0.9, eyes === 'half' ? 0.6 : -1.2, 1.1, 1.1);
+    fillOval(g, '#ffffff', x - 0.9, eyes === 'half' ? 0.6 : -1.2, 1.1, 1.1);
     if (eyes === 'half') {
       g.strokeStyle = lid;
       g.lineWidth = 1.3;
@@ -406,8 +406,8 @@ function drawFace(g, b, eyes, mouth, big = 1) {
       g.stroke();
     }
   }
-  fillOval(g, 'rgba(232,118,144,.44)', -9, 5, 3, 1.9);
-  fillOval(g, 'rgba(232,118,144,.44)', 9, 5, 3, 1.9);
+  fillOval(g, 'rgba(224,128,144,0.352)', -9, 5, 3, 1.9);
+  fillOval(g, 'rgba(224,128,144,0.352)', 9, 5, 3, 1.9);
   g.fillStyle = b.pattern === 'siamese' ? INK : PINK;
   g.beginPath();
   g.moveTo(-1.6, 3.4);
@@ -434,7 +434,7 @@ function drawFace(g, b, eyes, mouth, big = 1) {
     g.quadraticCurveTo(0.4, 7.8, 3, 6.8);
   }
   g.stroke();
-  g.strokeStyle = b.dark ? 'rgba(255,248,232,.85)' : 'rgba(59,42,36,.6)';
+  g.strokeStyle = b.dark ? 'rgba(255,248,232,.85)' : 'rgba(120,96,82,0.48)';
   g.lineWidth = 0.9;
   g.beginPath();
   for (const s of [-1, 1]) {
@@ -697,11 +697,11 @@ function stampHeadBack(ctx, b) {
     solid(g, skull(b), b.body, m => {
       if (b.pattern === 'calico') {
         fillOval(m, b.accent, -8, -4, 9, 9);
-        fillOval(m, '#6d4a3c', 9, -8, 7, 7);
+        fillOval(m, '#8d6b59', 9, -8, 7, 7);
       } else if (b.pattern === 'spot') {
         fillOval(m, b.accent, 6, -4, 7, 7);
       } else if (b.pattern === 'siamese') {
-        fillOval(m, 'rgba(106,80,66,.35)', 0, -6, 12, 7);
+        fillOval(m, 'rgba(138,110,92,0.28)', 0, -6, 12, 7);
       } else if (b.pattern === 'tabby' || b.pattern === 'waffle') {
         stripes(m, b.accent, [[-5, -11, -4, -5, -5, -1], [0, -11, 0, -5, 0, 1], [5, -11, 4, -5, 5, -1]], 2);
       }

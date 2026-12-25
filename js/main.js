@@ -634,7 +634,7 @@ function drawRoom(ui) {
 
   // soft floor mats where the next tables will go
   const count = tableCount(s);
-  const mat = sprite('mat-empty', 80, 48, g => paintMat(g, 'rgba(255,248,234,.28)', 'rgba(111,63,40,.34)'));
+  const mat = sprite('mat-empty', 80, 48, g => paintMat(g, 'rgba(255,248,234,.28)', 'rgba(142,103,81,0.272)'));
   for (let i = count; i < TABLE_SPOTS.length; i++) {
     ctx.drawImage(mat, TABLE_SPOTS[i][0] - 40, TABLE_SPOTS[i][1] - 16, 80, 48);
   }

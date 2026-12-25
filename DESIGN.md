@@ -23,19 +23,17 @@ Hand-inked storybook, kept airy and soft: warm afternoon light, pale cream and b
 
 | Role | Hex | Role | Hex |
 |---|---|---|---|
-| ink (outline, text) | `#4a352a` | caramel (accent) | `#8c5533` |
-| ink soft (inner lines) | `#785b49` | honey | `#d3a466` |
+| ink (outline, canvas text) | `#7f6454` | caramel (accent) | `#9b7054` |
+| ink soft (inner lines) | `#91725e` | honey | `#d0a56e` |
 | paper (surfaces) | `#fffaf0` | cream | `#f5e6cc` |
-| page background | `#f6ecdc` | rose deep | `#a34a34` |
-| plaster wall | `#faf2e4` to `#f0e2cb` | rose | `#e09a86` |
-| floor light / dark | `#ede0c9` / `#d9c29c` | blush | `#fbe4da` |
-| walnut light / dark | `#b07b5a` / `#754932` | soft border (HUD, cards) | `#d4c3aa` |
-| terracotta (buttons) | `#a8482a` | shadow | `rgba(110,80,55,.16)` |
-| leaf / leaf ink / pale | `#7ba16b` / `#366435` / `#e9f4e7` | sky | `#cfe6e6` |
+| page background | `#f6ecdc` | rose deep | `#a86a55` |
+| plaster wall | `#faf2e4` to `#f0e2cb` | rose | `#de9c87` |
+| floor light / dark | `#ede0c9` / `#d9c19c` | blush | `#fbe4da` |
+| walnut light / dark | `#b48567` / `#906a54` | soft border (HUD, cards) | `#e3d7c4` |
+| peach (buttons, CSS `--terracotta`) | `#f3cbb6` | shadow | `rgba(140,110,86,.13)` |
+| leaf / leaf ink / pale | `#87a271` / `#687a54` / `#e9f4e7` | sky | `#cfe6e6` |
 
-Outlines on characters and props are brown ink at 1.6. Shading is flat and gentle. Teal and berry are not used.
-
-Text uses only ink, ink soft, the deep tones, or paper on terracotta or caramel.
+Keep contrast soft: darks are light warm wood or taupe, accents are muted, and there are no large dark-brown masses. Shading is flat and gentle (`shade()` darkens at 60% strength). HTML text needs 4.5:1 at small sizes, so CSS uses deeper text tones than the canvas (`--ink #614b3f`, `--ink-soft #7b6355`, `--gold-ink #80591a`, `--leaf-ink #4a6e48`). Buttons are peach with ink text, never white text on a deep fill.
 
 ### Line, light and shape
 

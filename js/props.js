@@ -43,7 +43,7 @@ function fill(g, colour) {
 function paintChair(g, level) {
   const x = 28, y = 70;
   const wood = PAL.walnut;
-  const cushion = level >= 5 ? PAL.rose : level >= 3 ? '#d0704c' : level >= 1 ? '#93b583' : null;
+  const cushion = level >= 5 ? PAL.rose : level >= 3 ? '#c77e60' : level >= 1 ? '#98b484' : null;
   oval(g, x - 4, y + 8, 21, 6);
   fill(g, CAST_SHADOW);
 
@@ -144,7 +144,7 @@ function tablePath(g, shape, x, y) {
 function paintTable(g, i, occupied, hovered) {
   const x = 48, y = 40, ty = y - 10;
   const shape = SHAPES[i % 8];
-  const wood = hovered ? '#b87a4d' : PAL.walnut;
+  const wood = hovered ? '#b8845f' : PAL.walnut;
 
   oval(g, x - 4, y + 21, 33, 9);
   fill(g, CAST_SHADOW);
@@ -274,8 +274,8 @@ const DRINKS = {
     g.restore();
     cup(); stroke(g, PAL.ink, 1.6);
     oval(g, 0, -3, 10, 3.4); inkPath(g, PAL.paper, 1.6);
-    oval(g, 0, -2.8, 7.8, 2.3); fill(g, '#6b3a22');
-    oval(g, -2, -3.3, 2.8, 0.9); fill(g, '#b9784a');
+    oval(g, 0, -2.8, 7.8, 2.3); fill(g, '#8c654f');
+    oval(g, -2, -3.3, 2.8, 0.9); fill(g, '#b8835e');
     steam(g, -7.5);
   },
   tea(g) {
@@ -295,8 +295,8 @@ const DRINKS = {
     g.moveTo(-12, -1);
     g.quadraticCurveTo(0, 1.8, 12, -1);
     g.lineTo(12, 13); g.lineTo(-12, 13); g.closePath();
-    fill(g, '#b9cf62');
-    oval(g, 7, 9, 9, 6, -0.6); fill(g, '#93ad45');
+    fill(g, '#bacd6a');
+    oval(g, 7, 9, 9, 6, -0.6); fill(g, '#9bab58');
     for (const [lx, ly, a] of [[-4, 4, 0.6], [2, 7, -0.5], [4, 2, 1.1]]) {
       oval(g, lx, ly, 3.4, 1.6, a); fill(g, PAL.leafInk);
     }
@@ -316,8 +316,8 @@ const DRINKS = {
     g.beginPath(); g.moveTo(-13, 3.8); g.lineTo(13, 0.8); stroke(g, PAL.rose, 1.3);
     g.restore();
     side(); stroke(g, PAL.ink, 1.6);
-    bowed(g, [[-11, -1], [2, -9], [10, -4]], 3, 1); inkPath(g, '#f4a3b4', 1.6);
-    g.beginPath(); g.moveTo(-10, -0.6); g.lineTo(10, -3.6); stroke(g, '#f4a3b4', 2.4);
+    bowed(g, [[-11, -1], [2, -9], [10, -4]], 3, 1); inkPath(g, '#f2a3b2', 1.6);
+    g.beginPath(); g.moveTo(-10, -0.6); g.lineTo(10, -3.6); stroke(g, '#f2a3b2', 2.4);
     g.beginPath();
     g.moveTo(1, -5);
     g.bezierCurveTo(-6, -9, -3, -13, 1, -11);
@@ -330,9 +330,9 @@ const DRINKS = {
   latte(g) {
     // seen from above, with a cat in the foam
     oval(g, 0, 1.5, 13.5, 12.5); inkPath(g, PAL.cream, 1.6);
-    handle(g, 9.5, 2, '#f2a58c');
-    oval(g, -0.5, 0.5, 11, 10.5); inkPath(g, '#f2a58c', 1.6);
-    oval(g, -0.5, 0.5, 8.6, 8.2); inkPath(g, '#b97a4c', 1);
+    handle(g, 9.5, 2, '#efa68d');
+    oval(g, -0.5, 0.5, 11, 10.5); inkPath(g, '#efa68d', 1.6);
+    oval(g, -0.5, 0.5, 8.6, 8.2); inkPath(g, '#b8845f', 1);
     // foam cat face
     for (const s of [-1, 1]) {
       g.beginPath();
@@ -344,10 +344,10 @@ const DRINKS = {
     }
     oval(g, -0.5, 1.6, 6.2, 5); fill(g, PAL.paper);
     for (const s of [-1, 1]) {
-      oval(g, -0.5 + s * 2.6, 0.6, 1, 1.1); fill(g, '#8a5535');
+      oval(g, -0.5 + s * 2.6, 0.6, 1, 1.1); fill(g, '#9a6f54');
       g.beginPath();
       g.moveTo(-0.5 + s * 2.6, 3); g.lineTo(-0.5 + s * 6.4, 2.4);
-      stroke(g, '#8a5535', 0.8);
+      stroke(g, '#9a6f54', 0.8);
     }
     oval(g, -0.5, 2.9, 1.1, 0.8); fill(g, PAL.rose);
   },
@@ -357,7 +357,7 @@ const DRINKS = {
     const cup = () => bowed(g, [[-9, -6], [9, -6], [6.5, 12], [-6.5, 12]], 3, 0.8);
     cup(); fill(g, '#ecc797');
     g.save(); cup(); g.clip();
-    oval(g, 8, 6, 5, 13); fill(g, '#d5a872');
+    oval(g, 8, 6, 5, 13); fill(g, '#d3a877');
     oval(g, -5, -1, 1.3, 5, 0.1); fill(g, '#fff0d8');
     for (const [px, py] of [[-4, 9.5], [0, 10], [4, 9.3], [-2, 6.3], [2.3, 6.5], [-5.2, 6], [5, 5.6]]) {
       oval(g, px, py, 2, 2); fill(g, PAL.ink);
@@ -388,7 +388,7 @@ const DRINKS = {
     g.save(); glass(); g.clip();
     g.fillStyle = PAL.rose; g.fillRect(-10, 3, 20, 8);
     g.fillStyle = PAL.goldPale; g.fillRect(-10, -1, 20, 4.2);
-    g.fillStyle = '#8c4a86'; g.fillRect(-10, -4.5, 20, 3.8);
+    g.fillStyle = '#9f6888'; g.fillRect(-10, -4.5, 20, 3.8);
     oval(g, -5, -1, 1.1, 5, -0.15); fill(g, 'rgba(255,255,255,0.7)');
     g.restore();
     glass(); stroke(g, PAL.ink, 1.6);
