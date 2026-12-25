@@ -2,6 +2,9 @@
 // Selective outlines (soft painted background, crisp espresso ink #4a352a on 3D props),
 // top-to-bottom watercolor washes, warm down-left cast shadows, and subtle paper grain.
 
+import { W, H } from './sim.js';
+import { WORLD } from './ink.js';
+
 export const INK = '#4a352a';
 export const CAST_SHADOW = 'rgba(110, 80, 55, 0.16)';
 
@@ -970,7 +973,7 @@ function drawLoungeProps(g, up) {
   }
 }
 
-export function drawCachedRoom(ctx, W, H, up) {
+export function drawCachedRoom(ctx, up, menu) {
   const key = JSON.stringify([
     'inkwash-v10',
     up.decor || 0,
@@ -979,7 +982,13 @@ export function drawCachedRoom(ctx, W, H, up) {
     up.toys || 0,
   ]);
   if (!roomCache || key !== roomKey) {
-    const [c, g] = makeOffscreen(W, H);
+    const [c, g] = makeOffscreen(WORLD.w, WORLD.h);
+    g.translate(-WORLD.x, -WORLD.y);
+    // plain wall above and floor below the sim area
+    g.fillStyle = '#f7e7d0';
+    g.fillRect(WORLD.x, WORLD.y, WORLD.w, -WORLD.y);
+    g.fillStyle = '#e8cfae';
+    g.fillRect(WORLD.x, H, WORLD.w, WORLD.y + WORLD.h - H);
     drawFloor(g, W, H);
     drawBackWall(g, W, up);
     drawCounter(g, up);
@@ -987,11 +996,12 @@ export function drawCachedRoom(ctx, W, H, up) {
     roomCache = c;
     roomKey = key;
   }
-  ctx.drawImage(roomCache, 0, 0, W, H);
+  ctx.drawImage(roomCache, WORLD.x, WORLD.y, WORLD.w, WORLD.h);
 }
 
-// Animated overlays on top of the cached room (sunbeam, dust motes, pendant halos, fairy lights, double-wisp steam, barista)
-export function drawRoomAtmosphere(ctx, time, up, baristaClock, baristaWave, drawDrinkIcon) {
+// Animated overlays on top of the cached room (sunbeam, dust motes, pendant halos, fairy lights, double-wisp steam)
+export function drawRoomAtmosphere(ctx, up, ui) {
+  const time = ui.time;
   // Soft golden-cream diagonal sunlit rays streaming down-left from the window
   const beam = ctx.createLinearGradient(455, 56, 338, 265);
   beam.addColorStop(0, 'rgba(255, 250, 228, 0.34)');
@@ -1085,83 +1095,5 @@ export function drawRoomAtmosphere(ctx, time, up, baristaClock, baristaWave, dra
     ctx.moveTo(sx, 14 - steam);
     ctx.quadraticCurveTo(sx + drift + 2, 9.5 - steam, sx - drift * 0.6, 5 - steam);
     ctx.stroke();
-  }
-
-  // Animated Barista Character with top-to-bottom apron/skin wash + 1.5px espresso ink
-  if ((up.barista || 0) > 0) {
-    const bob = Math.sin(time * 4.5) * 1.3;
-    const bx = 108;
-    const by = 22 + bob;
-
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
-
-    // Sage apron torso
-    ctx.fillStyle = washGrad(ctx, bx, by + 4, 14, '#8db37c', '#688f59');
-    ctx.beginPath();
-    ctx.roundRect(bx - 12, by + 4, 24, 14, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Waving hand
-    if (baristaWave > 0) {
-      const wy = by + 2 - Math.sin(baristaWave * 12) * 3;
-      ctx.fillStyle = washGrad(ctx, bx + 15, wy - 4, 8, '#fae0c4', '#e8b992');
-      ctx.beginPath();
-      ctx.arc(bx + 15, wy, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Head with top-to-bottom warm skin wash
-    ctx.fillStyle = washGrad(ctx, bx, by - 10, 20, '#fae0c4', '#e8b992');
-    ctx.beginPath();
-    ctx.arc(bx, by, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hair wash
-    ctx.fillStyle = washGrad(ctx, bx, by - 13, 10, '#634332', '#422c20');
-    ctx.beginPath();
-    ctx.arc(bx, by - 3, 10, Math.PI, 0);
-    ctx.fill();
-
-    // Cap
-    ctx.fillStyle = washGrad(ctx, bx, by - 12, 5, '#7ea56e', '#567a48');
-    ctx.beginPath();
-    ctx.roundRect(bx - 8, by - 12, 16, 5, 3);
-    ctx.fill();
-    ctx.stroke();
-
-    // Eyes & tiny rosy cheeks
-    ctx.fillStyle = 'rgba(232, 134, 146, 0.38)';
-    ctx.beginPath();
-    ctx.arc(bx - 5.5, by + 2.2, 1.8, 0, Math.PI * 2);
-    ctx.arc(bx + 5.5, by + 2.2, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.arc(bx - 3.5, by, 1.3, 0, Math.PI * 2);
-    ctx.arc(bx + 3.5, by, 1.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Live Brew Timer Ring
-    const every = 7 - up.barista;
-    const prog = Math.min(1, baristaClock / every);
-    ctx.strokeStyle = 'rgba(255, 252, 245, 0.48)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(bx + 24, 26, 14, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffd166';
-    ctx.beginPath();
-    ctx.arc(bx + 24, 26, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
-    ctx.stroke();
-    drawDrinkIcon('coffee', bx + 24, 26, 0.44);
-    ctx.restore();
   }
 }
