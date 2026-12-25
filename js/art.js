@@ -1,1099 +1,904 @@
-// Cached 2x HiDPI 2D storybook "ink-and-wash" room & furniture renderer.
-// Selective outlines (soft painted background, crisp espresso ink #4a352a on 3D props),
-// top-to-bottom watercolor washes, warm down-left cast shadows, and subtle paper grain.
+// The teahouse room: one cached layer covering all of WORLD, plus a few live extras.
+// Light comes from the window at the upper right.
+import { PAL, WORLD, CAST_SHADOW as SHADOW, shade, inkPath, heartPath, sprite } from './ink.js';
+import { drawDrinkIcon } from './props.js';
 
-import { W, H } from './sim.js';
-import { WORLD } from './ink.js';
-
-export const INK = '#4a352a';
-export const CAST_SHADOW = 'rgba(110, 80, 55, 0.16)';
+export const INK = PAL.ink;
+export const CAST_SHADOW = SHADOW;
 
 const SCALE = 2;
+const TAU = Math.PI * 2;
+const dark = c => shade(c, -28);
+const light = c => shade(c, 30);
 let roomCache = null;
 let roomKey = '';
-let paperCache = null;
-let paperKey = '';
 
-function makeOffscreen(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w * SCALE;
-  c.height = h * SCALE;
-  const g = c.getContext('2d');
-  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  return [c, g];
-}
+// paper grain is baked into the room layer
+export function drawPaperGrain() {}
 
-// Fast deterministic LCG PRNG for organic watercolor grain & plank variation
 function makeRng(seed = 1337) {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-function washGrad(g, x, y, h, topCol, botCol) {
-  const grad = g.createLinearGradient(x, y, x, y + h);
-  grad.addColorStop(0, topCol);
-  grad.addColorStop(1, botCol);
-  return grad;
-}
+// ---- small drawing helpers ----
 
-function inkRoundRect(g, x, y, w, h, r, fill, lw = 1.6) {
-  g.fillStyle = fill;
-  g.strokeStyle = INK;
-  g.lineWidth = lw;
+function oval(g, x, y, rx, ry, rot = 0) {
   g.beginPath();
-  g.roundRect(x, y, w, h, r);
+  g.ellipse(x, y, rx, ry, rot, 0, TAU);
+}
+
+function fill(g, colour) {
+  g.fillStyle = colour;
   g.fill();
+}
+
+function stroke(g, colour, width) {
+  g.strokeStyle = colour;
+  g.lineWidth = width;
   g.stroke();
 }
 
-function castEllipse(g, x, y, rx, ry, rot = 0, col = CAST_SHADOW) {
-  g.save();
-  g.fillStyle = col;
+function blob(g, x, y, rx, ry, colour, lw = 1.6, rot = 0) {
+  oval(g, x, y, rx, ry, rot);
+  if (lw) inkPath(g, colour, lw);
+  else fill(g, colour);
+}
+
+const shadow = (g, x, y, rx, ry) => blob(g, x - 4, y + 3, rx, ry, SHADOW, 0);
+
+// rectangle with rounded corners and gently bowed edges
+function soft(g, x, y, w, h, r = 6, bow = 1.2) {
+  r = Math.min(r, w / 2, h / 2);
   g.beginPath();
-  g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
-  g.fill();
-  g.restore();
+  g.moveTo(x + r, y);
+  g.quadraticCurveTo(x + w / 2, y - bow, x + w - r, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.quadraticCurveTo(x + w + bow, y + h / 2, x + w, y + h - r);
+  g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.quadraticCurveTo(x + w / 2, y + h + bow, x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.quadraticCurveTo(x - bow, y + h / 2, x, y + r);
+  g.quadraticCurveTo(x, y, x + r, y);
+  g.closePath();
 }
 
-function castRoundRect(g, x, y, w, h, r, col = CAST_SHADOW) {
-  g.save();
-  g.fillStyle = col;
+function box(g, x, y, w, h, r, colour, lw = 1.6, bow) {
+  soft(g, x, y, w, h, r, bow);
+  if (lw) inkPath(g, colour, lw);
+  else fill(g, colour);
+}
+
+function line(g, pts, colour, width) {
   g.beginPath();
-  g.roundRect(x, y, w, h, r);
-  g.fill();
-  g.restore();
+  g.moveTo(pts[0], pts[1]);
+  if (pts.length === 4) g.lineTo(pts[2], pts[3]);
+  else if (pts.length === 6) g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]);
+  else g.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]);
+  stroke(g, colour, width);
 }
 
-// Pre-rendered subtle watercolor paper tooth & ultra-faint pigment blooms (2x HiDPI)
-export function drawPaperGrain(ctx, W, H) {
-  const key = `${W}x${H}`;
-  if (!paperCache || paperKey !== key) {
-    const [c, g] = makeOffscreen(W, H);
-    const rng = makeRng(42079);
-
-    // Ultra-faint organic watercolor wash blooms
-    const blooms = [
-      { x: W * 0.18, y: H * 0.28, r: 150, col: 'rgba(186, 146, 104, 0.34)' },
-      { x: W * 0.78, y: H * 0.22, r: 185, col: 'rgba(255, 248, 224, 0.42)' },
-      { x: W * 0.56, y: H * 0.68, r: 195, col: 'rgba(168, 126, 86, 0.28)' },
-      { x: W * 0.28, y: H * 0.80, r: 140, col: 'rgba(196, 152, 112, 0.24)' },
-      { x: W * 0.86, y: H * 0.74, r: 130, col: 'rgba(155, 118, 86, 0.26)' },
-    ];
-    for (const b of blooms) {
-      const grad = g.createRadialGradient(b.x, b.y, 12, b.x, b.y, b.r);
-      grad.addColorStop(0, b.col);
-      grad.addColorStop(0.65, b.col.replace(/[\d.]+\)$/, '0.09)'));
-      grad.addColorStop(1, 'rgba(255, 253, 247, 0)');
-      g.fillStyle = grad;
-      g.beginPath();
-      g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // Fine warm paper tooth speckles (#7d5d3f and #fffdf7)
-    const count = Math.floor((W * H) / 42);
-    for (let i = 0; i < count; i++) {
-      const px = rng() * W;
-      const py = rng() * H;
-      const sz = 0.7 + rng() * 1.3;
-      const dark = rng() < 0.52;
-      g.fillStyle = dark ? '#7d5d3f' : '#fffdf7';
-      g.globalAlpha = dark ? 0.28 + rng() * 0.42 : 0.35 + rng() * 0.48;
-      g.beginPath();
-      g.arc(px, py, sz * 0.55, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // A handful of delicate horizontal cold-press paper fibers
-    g.globalAlpha = 0.22;
-    g.lineWidth = 0.7;
-    for (let i = 0; i < 65; i++) {
-      const fx = rng() * W;
-      const fy = rng() * H;
-      const flen = 5 + rng() * 14;
-      g.strokeStyle = rng() < 0.5 ? '#7d5d3f' : '#fffdf7';
-      g.beginPath();
-      g.moveTo(fx, fy);
-      g.quadraticCurveTo(fx + flen * 0.5, fy + (rng() - 0.5) * 2.2, fx + flen, fy + (rng() - 0.5) * 1.4);
-      g.stroke();
-    }
-
-    g.globalAlpha = 1;
-    paperCache = c;
-    paperKey = key;
-  }
-
-  ctx.save();
-  ctx.globalAlpha = 0.032;
-  ctx.drawImage(paperCache, 0, 0, W, H);
-  ctx.restore();
-}
-
-// Lush sage foliage leaf with top-to-bottom watercolor wash & crisp warm espresso ink
-function drawLeaf(g, x, y, rx, ry, angle, topCol = '#94ba83', botCol = '#628754', lw = 1.5, vein = true) {
+function leaf(g, x, y, len, angle, colour, lw = 1) {
   g.save();
   g.translate(x, y);
   g.rotate(angle);
-  g.fillStyle = washGrad(g, 0, -ry, ry * 2, topCol, botCol);
-  g.strokeStyle = INK;
-  g.lineWidth = lw;
   g.beginPath();
-  g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  if (vein) {
-    g.strokeStyle = 'rgba(255, 252, 240, 0.38)';
-    g.lineWidth = 0.95;
-    g.beginPath();
-    g.moveTo(-rx * 0.62, 0);
-    g.quadraticCurveTo(0, -ry * 0.14, rx * 0.62, 0);
-    g.stroke();
-  }
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(len * 0.45, -len * 0.42, len, 0);
+  g.quadraticCurveTo(len * 0.45, len * 0.42, 0, 0);
+  if (lw) inkPath(g, colour, lw);
+  else fill(g, colour);
   g.restore();
 }
 
-function drawFloor(g, W, H) {
-  const rng = makeRng(9021);
-
-  // Soft honey-oak watercolor floor wash (no harsh outlines on flat background)
-  const floorGrad = g.createLinearGradient(0, 72, 0, H);
-  floorGrad.addColorStop(0, '#f1e3ce');
-  floorGrad.addColorStop(0.55, '#ede0c9');
-  floorGrad.addColorStop(1, '#e8d5b8');
-  g.fillStyle = floorGrad;
-  g.fillRect(0, 72, W, H - 72);
-
-  // Brighter sunlit watercolor wash pooling from the top-right window
-  const sunWash = g.createRadialGradient(488, 124, 18, 438, 168, 260);
-  sunWash.addColorStop(0, 'rgba(247, 236, 218, 0.92)');
-  sunWash.addColorStop(0.55, 'rgba(247, 236, 218, 0.36)');
-  sunWash.addColorStop(1, 'rgba(247, 236, 218, 0)');
-  g.fillStyle = sunWash;
-  g.fillRect(0, 72, W, H - 72);
-
-  // Subtle per-plank watercolor tone variation, soft painted seams & organic grain
-  for (let row = 0, y = 72; y < H - 6; row++, y += 26) {
-    const seamH = Math.min(26, H - 6 - y);
-    const off = (row % 2) * 56;
-
-    for (let x = off - 112; x < W; x += 112) {
-      const px = Math.max(0, x);
-      const pw = Math.min(W, x + 112) - px;
-      if (pw <= 0) continue;
-
-      // Very gentle plank tint shift (warm honey ↔ cream oak)
-      const v = rng();
-      if (v > 0.45) {
-        g.fillStyle = `rgba(176, 134, 92, ${0.025 + (v - 0.45) * 0.06})`;
-      } else {
-        g.fillStyle = `rgba(255, 249, 236, ${0.04 + (0.45 - v) * 0.09})`;
-      }
-      g.fillRect(px, y, pw, seamH);
-
-      // Soft vertical seam glaze
-      if (x > 0) {
-        g.fillStyle = 'rgba(150, 112, 76, 0.11)';
-        g.fillRect(x, y, 1.1, seamH);
-        g.fillStyle = 'rgba(255, 252, 245, 0.24)';
-        g.fillRect(x + 1.1, y, 0.8, seamH);
-      }
-
-      // Delicate curved organic wood-grain streaks
-      if (seamH > 12 && pw > 38) {
-        const gx1 = px + 10 + rng() * 14;
-        const gx2 = Math.min(px + pw - 8, gx1 + 38 + rng() * 44);
-        const gy = y + 6 + rng() * (seamH - 12);
-        const bend = (rng() - 0.5) * 5.2;
-        g.strokeStyle = `rgba(150, 112, 76, ${0.08 + rng() * 0.06})`;
-        g.lineWidth = 0.9;
-        g.beginPath();
-        g.moveTo(gx1, gy);
-        g.quadraticCurveTo((gx1 + gx2) * 0.5, gy + bend, gx2, gy + bend * 0.25);
-        g.stroke();
-
-        if (rng() > 0.48) {
-          const hy = y + 4 + rng() * (seamH - 8);
-          g.strokeStyle = 'rgba(255, 252, 245, 0.24)';
-          g.lineWidth = 0.75;
-          g.beginPath();
-          g.moveTo(gx1 + 8, hy);
-          g.quadraticCurveTo((gx1 + gx2) * 0.5, hy - bend * 0.5, gx2 - 6, hy);
-          g.stroke();
-        }
-      }
-    }
-
-    // Soft painted horizontal plank seam + faint cream catchlight
-    g.fillStyle = 'rgba(150, 112, 76, 0.11)';
-    g.fillRect(0, y, W, 1.1);
-    g.fillStyle = 'rgba(255, 252, 245, 0.28)';
-    g.fillRect(0, y + 1.1, W, 0.9);
-  }
-
-  // Soft side wall trim glazes for diorama depth (NO harsh INK strokes)
-  const leftTrim = g.createLinearGradient(0, 0, 12, 0);
-  leftTrim.addColorStop(0, '#dfc7a8');
-  leftTrim.addColorStop(0.75, '#e8d4b8');
-  leftTrim.addColorStop(1, 'rgba(140, 102, 68, 0.18)');
-  g.fillStyle = leftTrim;
-  g.fillRect(0, 0, 10, H - 6);
-
-  const rightTrim = g.createLinearGradient(W - 10, 0, W, 0);
-  rightTrim.addColorStop(0, 'rgba(140, 102, 68, 0.16)');
-  rightTrim.addColorStop(0.25, '#e8d4b8');
-  rightTrim.addColorStop(1, '#dfc7a8');
-  g.fillStyle = rightTrim;
-  g.fillRect(W - 10, 0, 10, H - 6);
-
-  // Soft interior ambient glaze along side wall edges
-  const leftShadow = g.createLinearGradient(10, 0, 24, 0);
-  leftShadow.addColorStop(0, 'rgba(140, 102, 68, 0.14)');
-  leftShadow.addColorStop(1, 'rgba(140, 102, 68, 0)');
-  g.fillStyle = leftShadow;
-  g.fillRect(10, 72, 14, H - 78);
-
-  const rightShadow = g.createLinearGradient(W - 24, 0, W - 10, 0);
-  rightShadow.addColorStop(0, 'rgba(140, 102, 68, 0)');
-  rightShadow.addColorStop(1, 'rgba(140, 102, 68, 0.12)');
-  g.fillStyle = rightShadow;
-  g.fillRect(W - 24, 72, 14, H - 78);
-
-  // Softly painted horizontal cutaway bevel along the bottom edge (NO harsh ink line)
-  g.fillStyle = washGrad(g, 0, H - 6, 6, '#d7b993', '#c49e74');
-  g.fillRect(0, H - 6, W, 6);
-  g.fillStyle = 'rgba(140, 102, 68, 0.18)';
-  g.fillRect(0, H - 6, W, 1.4);
-  g.fillStyle = 'rgba(255, 250, 240, 0.28)';
-  g.fillRect(0, H - 4.6, W, 0.9);
+function pot(g, x, y, w, colour) {
+  const h = w * 0.8;
+  g.beginPath();
+  g.moveTo(x - w / 2, y);
+  g.quadraticCurveTo(x - w * 0.46, y + h, x - w * 0.28, y + h);
+  g.quadraticCurveTo(x, y + h + 2, x + w * 0.28, y + h);
+  g.quadraticCurveTo(x + w * 0.46, y + h, x + w / 2, y);
+  g.closePath();
+  inkPath(g, colour, 1.6);
+  box(g, x - w / 2 - 2, y - 3, w + 4, 5, 2.5, light(colour), 1.4, 0.6);
 }
 
-function drawBackWall(g, W, up) {
-  // Sunny cream plaster watercolor wash (no harsh ink border)
-  g.fillStyle = washGrad(g, 0, 0, 72, '#faf2e4', '#f0e2cb');
-  g.fillRect(0, 0, W, 72);
+function cushion(g, x, y, rx, ry, colour) {
+  shadow(g, x, y + 2, rx, ry);
+  blob(g, x, y, rx, ry, dark(colour), 2);
+  blob(g, x, y - ry * 0.2, rx * 0.82, ry * 0.68, colour, 1);
+  blob(g, x - rx * 0.3, y - ry * 0.45, rx * 0.3, ry * 0.2, light(colour), 0);
+  blob(g, x, y - ry * 0.2, 1.8, 1.4, dark(colour), 0);
+}
 
-  // Faint watercolor plaster blooms along the wall
-  for (const [bx, by, br, col] of [
-    [180, 28, 65, 'rgba(255, 252, 244, 0.45)'],
-    [350, 20, 75, 'rgba(232, 212, 184, 0.25)'],
-    [510, 32, 90, 'rgba(255, 250, 232, 0.5)'],
-  ]) {
-    const grad = g.createRadialGradient(bx, by, 6, bx, by, br);
-    grad.addColorStop(0, col);
-    grad.addColorStop(1, 'rgba(250, 242, 228, 0)');
-    g.fillStyle = grad;
-    g.fillRect(bx - br, 0, br * 2, 72);
+function yarn(g, x, y, r, colour) {
+  shadow(g, x, y + r * 0.8, r * 1.1, r * 0.4);
+  blob(g, x, y, r, r, colour, 1.6);
+  for (const [a, b] of [[-0.7, 0.2], [0, 0.7], [0.6, -0.1]]) {
+    line(g, [x - r * 0.8, y + r * a * 0.5, x + r * b, y - r, x + r * 0.8, y + r * a], light(colour), 1);
   }
+  line(g, [x + r * 0.6, y + r * 0.7, x + r * 2, y + r * 1.4, x + r * 1.6, y + r * 0.1, x + r * 2.8, y + r * 0.6], colour, 1.2);
+}
 
-  // Soft painted oak wainscoting wash + subtle glaze dividers (NO harsh ink)
-  g.fillStyle = washGrad(g, 0, 52, 20, '#dec4a2', '#cca87e');
-  g.fillRect(10, 52, W - 20, 20);
+// ---- wall ----
 
-  // Soft subtle wainscot molding highlight & recessed panel glazes
-  g.fillStyle = 'rgba(255, 252, 245, 0.42)';
-  g.fillRect(10, 52, W - 20, 1.8);
-  g.fillStyle = 'rgba(140, 102, 68, 0.16)';
-  g.fillRect(10, 51, W - 20, 1.2);
+const RAIL = -34;
 
-  for (let wx = 20; wx < W - 40; wx += 44) {
-    g.fillStyle = 'rgba(255, 252, 245, 0.16)';
-    g.fillRect(wx, 55, 34, 10);
-    g.strokeStyle = 'rgba(140, 102, 68, 0.11)';
-    g.lineWidth = 1;
-    g.strokeRect(wx, 55, 34, 10);
+function paintWall(g, rng) {
+  const wash = g.createLinearGradient(0, WORLD.y, 0, 72);
+  wash.addColorStop(0, PAL.plasterTop);
+  wash.addColorStop(1, PAL.plaster);
+  g.fillStyle = wash;
+  g.fillRect(0, WORLD.y, 640, 72 - WORLD.y);
+
+  // soft brush patches and a pale leaf stencil
+  g.save();
+  for (let i = 0; i < 70; i++) {
+    g.globalAlpha = 0.07;
+    blob(g, rng() * 640, WORLD.y + rng() * 168, 22 + rng() * 40, 9 + rng() * 16,
+      i % 2 ? '#fff3df' : '#e3aa8c', 0, rng() - 0.5);
   }
+  g.globalAlpha = 0.09;
+  for (let row = 0; row < 5; row++) {
+    for (let x = (row % 2) * 24 + 10; x < 660; x += 48) {
+      const y = WORLD.y + 12 + row * 32;
+      line(g, [x, y + 9, x + 3, y, x, y - 7], PAL.leafInk, 1.4);
+      for (const s of [-1, 1]) leaf(g, x + 1, y + 1, 9, -Math.PI / 2 + s * 0.9, PAL.leafInk, 0);
+      leaf(g, x, y - 6, 8, -Math.PI / 2, PAL.leafInk, 0);
+    }
+  }
+  g.restore();
 
-  // Soft baseboard wash + floor junction glaze
-  g.fillStyle = washGrad(g, 0, 66, 6, '#d0b088', '#bfa079');
-  g.fillRect(10, 66, W - 20, 6);
-  const wallEdgeGlaze = g.createLinearGradient(0, 71, 0, 82);
-  wallEdgeGlaze.addColorStop(0, 'rgba(140, 102, 68, 0.18)');
-  wallEdgeGlaze.addColorStop(1, 'rgba(140, 102, 68, 0)');
-  g.fillStyle = wallEdgeGlaze;
-  g.fillRect(10, 71, W - 20, 11);
+  // picture rail
+  box(g, -6, RAIL - 2.5, 652, 5, 2, PAL.walnut, 1.4, 0.5);
+  line(g, [0, RAIL - 1, 640, RAIL - 1], light(PAL.walnut), 1);
 
-  // Menu chalkboards above counter with soft cast shadow & cat doodles
-  for (const [idx, cx] of [74, 126].entries()) {
-    castRoundRect(g, cx - 2.5, 7.5, 42, 22, 3);
-    inkRoundRect(g, cx, 5, 42, 22, 3, washGrad(g, cx, 5, 22, '#9c6e4c', '#764e34'), 1.6);
-    g.fillStyle = washGrad(g, cx + 3, 8, 16, '#48524b', '#333b36');
-    g.beginPath();
-    g.roundRect(cx + 3, 8, 36, 16, 1.5);
-    g.fill();
-    g.strokeStyle = 'rgba(255, 251, 242, 0.72)';
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(cx + 7, 12);
-    g.lineTo(cx + 26, 12);
-    g.moveTo(cx + 7, 16);
-    g.lineTo(cx + 32, 16);
-    g.moveTo(cx + 7, 20);
-    g.lineTo(cx + 20, 20);
-    g.stroke();
-    if (idx === 1) {
+  // bunting hanging from the rail
+  const flags = [PAL.berry, PAL.gold, PAL.teal, PAL.paper];
+  for (let s = 0; s < 8; s++) {
+    const x0 = s * 80, y0 = RAIL + 2;
+    line(g, [x0, y0, x0 + 40, y0 + 17, x0 + 80, y0], PAL.inkSoft, 1);
+    for (let k = 0; k < 4; k++) {
+      const t = (k + 0.5) / 4, x = x0 + 80 * t, y = y0 + 34 * t * (1 - t);
       g.beginPath();
-      g.arc(cx + 31, 18, 2.8, 0, Math.PI * 2);
-      g.moveTo(cx + 28.5, 16);
-      g.lineTo(cx + 29, 13.8);
-      g.lineTo(cx + 30.3, 15.4);
-      g.moveTo(cx + 31.7, 15.4);
-      g.lineTo(cx + 33, 13.8);
-      g.lineTo(cx + 33.5, 16);
-      g.stroke();
+      g.moveTo(x - 6, y - 0.5);
+      g.quadraticCurveTo(x, y + 2, x + 6, y - 0.5);
+      g.quadraticCurveTo(x + 2, y + 7, x, y + 11);
+      g.quadraticCurveTo(x - 2, y + 7, x - 6, y - 0.5);
+      inkPath(g, flags[(s * 4 + k) % 4], 1.2);
     }
   }
 
-  // Cat portrait gallery wall (3-frame trio with soft watercolor cat heads)
-  const frames = [
-    { x: 318, y: 12, w: 30, h: 28, top: '#e9a774', bot: '#d4824b', bg: '#fbf1e4' },
-    { x: 354, y: 8, w: 34, h: 34, top: '#7a6354', bot: '#564236', bg: '#eef3ea' },
-    { x: 394, y: 15, w: 26, h: 24, top: '#f0b672', bot: '#d8904a', bg: '#fdf2ee' },
-  ];
-  for (const fr of frames) {
-    castRoundRect(g, fr.x - 2.5, fr.y + 2.5, fr.w, fr.h, 3);
-    inkRoundRect(g, fr.x, fr.y, fr.w, fr.h, 3, washGrad(g, fr.x, fr.y, fr.h, '#b88b66', '#8d6445'), 1.6);
-    g.fillStyle = washGrad(g, fr.x + 3, fr.y + 3, fr.h - 6, '#fffdf9', fr.bg);
-    g.fillRect(fr.x + 3, fr.y + 3, fr.w - 6, fr.h - 6);
-    const cx = fr.x + fr.w / 2;
-    const cy = fr.y + fr.h / 2 + 2;
-    const r = Math.min(fr.w, fr.h) * 0.19;
-    g.fillStyle = washGrad(g, cx, cy - r - 2, r * 2.2, fr.top, fr.bot);
-    g.strokeStyle = INK;
-    g.lineWidth = 1.05;
+  // bowed teal wainscot with a walnut cap
+  g.fillStyle = PAL.teal;
+  g.fillRect(0, 46, 640, 27);
+  for (let x = 4; x < 640; x += 26) {
+    box(g, x, 51, 19, 17, 6, shade(PAL.teal, -12), 0, 1.5);
+    line(g, [x + 3, 66, x + 2, 54, x + 8, 53], light(PAL.teal), 1.2);
+  }
+  box(g, -6, 42, 652, 6.5, 3, PAL.walnut, 1.6, 0.6);
+  line(g, [0, 44, 640, 44], light(PAL.walnut), 1.2);
+  box(g, -6, 69, 652, 6, 2, PAL.walnutDark, 1.4, 0.4);
+}
+
+function paintDoor(g, decor) {
+  const arch = (x, y, w, h) => {
     g.beginPath();
-    g.moveTo(cx - r * 0.85, cy - r * 0.5);
-    g.lineTo(cx - r * 0.7, cy - r * 1.65);
-    g.lineTo(cx - r * 0.1, cy - r * 0.85);
-    g.fill();
-    g.stroke();
+    g.moveTo(x, y + h);
+    g.lineTo(x, y + w / 2);
+    g.bezierCurveTo(x, y - w * 0.14, x + w, y - w * 0.14, x + w, y + w / 2);
+    g.lineTo(x + w, y + h);
+    g.closePath();
+  };
+  arch(222, -18, 56, 92); inkPath(g, PAL.walnut, 2);
+  arch(227, -12, 46, 86); inkPath(g, PAL.tealDeep, 1.6);
+  line(g, [231, 68, 231, 20, 232, 0], light(PAL.tealDeep), 2);
+  // round window with warm light
+  blob(g, 250, 14, 13, 13, PAL.walnut, 1.6);
+  blob(g, 250, 14, 9.5, 9.5, PAL.goldPale, 1);
+  blob(g, 253, 11, 4, 4, '#fff6d8', 0);
+  line(g, [240.5, 14, 259.5, 14], PAL.walnut, 1.6);
+  line(g, [250, 4.5, 250, 23.5], PAL.walnut, 1.6);
+  box(g, 234, 45, 32, 20, 6, shade(PAL.tealDeep, -10), 1, 1.5);
+  // cat-eared OPEN sign
+  line(g, [242, 29, 250, 25, 258, 29], PAL.ink, 1);
+  for (const s of [-1, 1]) {
     g.beginPath();
-    g.moveTo(cx + r * 0.1, cy - r * 0.85);
-    g.lineTo(cx + r * 0.7, cy - r * 1.65);
-    g.lineTo(cx + r * 0.85, cy - r * 0.5);
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    // Tiny sleepy dots
-    g.fillStyle = INK;
-    g.beginPath();
-    g.arc(cx - r * 0.35, cy - r * 0.1, 0.8, 0, Math.PI * 2);
-    g.arc(cx + r * 0.35, cy - r * 0.1, 0.8, 0, Math.PI * 2);
-    g.fill();
+    g.moveTo(250 + s * 13, 33); g.lineTo(250 + s * 11, 25); g.lineTo(250 + s * 4, 30);
+    g.closePath();
+    inkPath(g, PAL.paper, 1.4);
+  }
+  box(g, 235, 29, 30, 14, 6, PAL.paper, 1.4, 1);
+  g.fillStyle = PAL.berryDeep;
+  g.font = 'bold 8.5px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('OPEN', 250, 36.5);
+  blob(g, 266, 38, 3, 3, PAL.gold, 1.2);
+  // bell
+  line(g, [250, -30, 250, -22], PAL.ink, 1.4);
+  g.beginPath();
+  g.moveTo(243, -16);
+  g.quadraticCurveTo(246, -18, 246, -21);
+  g.bezierCurveTo(246, -27, 254, -27, 254, -21);
+  g.quadraticCurveTo(254, -18, 257, -16);
+  g.closePath();
+  inkPath(g, PAL.gold, 1.4);
+  blob(g, 250, -14.5, 2, 2, PAL.goldInk, 0);
+  if (decor >= 4) flowerGarland(g);
+}
+
+function flower(g, x, y, r, colour) {
+  for (let k = 0; k < 5; k++) {
+    const a = k / 5 * TAU;
+    blob(g, x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.6, r * 0.6, colour, 0.9);
+  }
+  blob(g, x, y, r * 0.5, r * 0.5, PAL.gold, 0.8);
+}
+
+function flowerGarland(g) {
+  const pts = [[222, 26], [221, 10], [226, -6], [237, -16], [263, -16], [274, -6], [279, 10], [278, 26]];
+  for (const [x, y] of pts) {
+    leaf(g, x, y, 11, 2.4, PAL.leaf);
+    leaf(g, x, y, 11, 0.4, PAL.leaf);
+  }
+  pts.forEach(([x, y], i) => flower(g, x, y, 3.8, i % 2 ? PAL.blush : PAL.berry));
+}
+
+function paintCounter(g, up, menu) {
+  const esp = up.espresso || 0, treats = up.treats || 0;
+  // arched shelf unit on the wall
+  shadow(g, 122, 2, 98, 6);
+  box(g, 20, -2, 196, 7, 3, PAL.walnut, 1.6, 0.8);
+  line(g, [26, 0, 210, 0], light(PAL.walnut), 1.2);
+  for (const x of [38, 196]) line(g, [x - 6, 5, x - 4, 14, x + 6, 5], PAL.walnutDark, 2.4);
+  // jars
+  [[30, '#e4f1ee', PAL.walnut], [46, PAL.goldPale, PAL.berry], [62, '#e4f1ee', PAL.leaf]].forEach(([x, c, lid], i) => {
+    box(g, x - 6, -18 + i % 2 * 3, 12, 16 - i % 2 * 3, 4, c, 1.4, 0.8);
+    blob(g, x, -8, 3.6, 4, lid, 0);
+    box(g, x - 5, -21 + i % 2 * 3, 10, 4, 1.5, PAL.walnut, 1.2, 0.3);
+  });
+  // cups
+  [[78, PAL.berry], [91, PAL.teal]].forEach(([x, c]) => {
+    oval(g, x + 5.5, -8, 3, 3); stroke(g, PAL.ink, 1.4);
+    box(g, x - 5, -12, 10, 10, 4, c, 1.4, 0.5);
+    line(g, [x - 2.5, -9, x - 2.5, -6], light(c), 1.4);
+  });
+  // menu board with the unlocked drinks
+  line(g, [130, -26, 141, RAIL, 152, -26], PAL.ink, 1);
+  box(g, 104, -28, 74, 26, 6, PAL.walnut, 2, 1.4);
+  box(g, 108, -25, 66, 20, 4, '#3f5a52', 1, 0.8);
+  g.fillStyle = PAL.paper;
+  g.font = 'italic bold 6.5px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('today', 141, -21.5);
+  const list = (menu || []).slice(0, 6);
+  const step = Math.min(15, 64 / Math.max(1, list.length));
+  list.forEach((id, i) => {
+    const x = 141 + (i - (list.length - 1) / 2) * step;
+    blob(g, x, -12, 5.6, 5.6, PAL.paper, 0);
+    drawDrinkIcon(g, id, x, -11.8, Math.min(0.4, step / 34));
+  });
+  // trailing plant
+  pot(g, 200, -13, 14, PAL.terracotta);
+  line(g, [205, -12, 216, -6, 213, 22], PAL.leafInk, 1.2);
+  line(g, [196, -12, 186, -8, 188, 8], PAL.leafInk, 1.2);
+  for (const [x, y, a] of [[210, -9, 0.5], [214, 1, 2.5], [213, 11, 0.6], [213, 21, 2], [189, -7, 2.6], [188, 3, 0.9], [198, -16, -2.3], [202, -16, -0.8]]) {
+    leaf(g, x, y, 8, a, PAL.leaf, 0.9);
   }
 
-  // Hanging planters (1.5px ink + sage watercolor leaves)
-  for (const hx of [232, 432]) {
-    g.strokeStyle = 'rgba(74, 53, 42, 0.72)';
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(hx, 0);
-    g.lineTo(hx - 6, 14);
-    g.moveTo(hx, 0);
-    g.lineTo(hx + 6, 14);
-    g.stroke();
-    castEllipse(g, hx - 2.5, 19, 7, 4);
-    inkRoundRect(g, hx - 7.5, 13, 15, 9.5, 4, washGrad(g, hx, 13, 9.5, '#d98962', '#b5613e'), 1.5);
-    drawLeaf(g, hx - 6.5, 11.5, 5.2, 3, -0.5, '#94ba83', '#628754', 1.3, false);
-    drawLeaf(g, hx + 6.5, 11.5, 5.2, 3, 0.5, '#9ac088', '#698e5b', 1.3, false);
-    drawLeaf(g, hx, 9, 5.2, 3.6, 0, '#94ba83', '#628754', 1.3, false);
+  // counter body with rounded ends
+  shadow(g, 116, 69, 104, 6);
+  box(g, 16, 36, 196, 35, 13, PAL.walnut, 2, 0.8);
+  for (let p = 0; p < 3; p++) {
+    const x = 26 + p * 60;
+    box(g, x, 46, 55, 19, 7, shade(PAL.walnut, 12), 1, 1.6);
+    for (let t = 1; t < 5; t++) line(g, [x + t * 11, 47, x + t * 11 + 1, 56, x + t * 11, 64.5], dark(PAL.walnut), 0.9);
+    line(g, [x + 3, 60, x + 3, 49, x + 12, 48], light(PAL.walnut), 1.4);
+    heartPath(g, x + 27.5, 55.5, 8);
+    inkPath(g, PAL.gold, 1.1);
   }
+  // cream marble top
+  box(g, 12, 29, 204, 12, 6, PAL.paper, 2, 0.8);
+  line(g, [20, 37.5, 110, 39, 208, 37], '#e3cfae', 2.4);
+  line(g, [40, 32, 52, 36, 66, 33], '#d9c4a8', 0.9);
+  line(g, [150, 34, 166, 31, 180, 35], '#d9c4a8', 0.9);
 
-  // Sunlit Window + sky/mint garden watercolor wash + painted foliage puffs
-  castRoundRect(g, 446, 12, 112, 47, 6);
+  paintEspresso(g, esp);
+  // grinder
+  const grind = esp >= 2 ? PAL.gold : PAL.teal;
+  box(g, 61, 18, 14, 16, 4, grind, 1.6, 0.8);
+  g.beginPath();
+  g.moveTo(60, 7); g.quadraticCurveTo(68, 5, 76, 7); g.lineTo(72, 18); g.lineTo(64, 18); g.closePath();
+  inkPath(g, '#e4f1ee', 1.4);
+  blob(g, 68, 14, 4, 2.4, '#6b3a22', 0);
+  blob(g, 68, 6.5, 8.5, 2.4, PAL.walnutDark, 1.2);
+  blob(g, 68, 27, 2.6, 2.6, PAL.paper, 1);
+  // mugs
+  for (const [x, c] of [[86, PAL.berry], [100, PAL.paper]]) {
+    oval(g, x + 5.5, 31, 2.6, 3); stroke(g, PAL.ink, 1.4);
+    box(g, x - 5, 27, 10, 9, 3.5, c, 1.4, 0.5);
+    blob(g, x, 27.5, 4.4, 1.4, '#6b3a22', 1);
+  }
+  if (esp >= 4) { // syrup bottles
+    [PAL.berry, PAL.gold, PAL.leaf].forEach((c, i) => {
+      const x = 113 + i * 7;
+      box(g, x - 3, 24, 6, 12, 2.5, c, 1.2, 0.3);
+      box(g, x - 1.5, 19, 3, 5, 1, PAL.paper, 1, 0.2);
+    });
+  }
+  // tip jar
+  box(g, 134, 21, 13, 15, 5, 'rgba(228,241,238,0.9)', 1.4, 1);
+  blob(g, 140, 32, 4.4, 2, PAL.gold, 0.8);
+  box(g, 135, 18, 11, 4, 1.5, PAL.walnut, 1.2, 0.3);
+  if (treats >= 1) { // treat jar with a fish label
+    box(g, 150, 17, 15, 19, 6, '#e4f1ee', 1.6, 1);
+    for (const [x, y] of [[154, 31], [160, 32], [157, 27]]) blob(g, x, y, 3, 2.2, PAL.gold, 0.8);
+    box(g, 151, 13, 13, 5, 2, PAL.berry, 1.4, 0.4);
+  }
+  if (treats >= 3) { // tiered cake stand
+    line(g, [179, 34, 179, 12], PAL.ink, 1.8);
+    blob(g, 179, 11, 2, 2, PAL.gold, 1);
+    for (const [y, w] of [[32, 14], [21, 10]]) {
+      blob(g, 179, y, w, 3, PAL.paper, 1.4);
+      for (let i = -1; i <= 1; i++) {
+        blob(g, 179 + i * w * 0.55, y - 3, 3.2, 3, [PAL.berry, PAL.goldPale, PAL.leafPale][i + 1], 1);
+      }
+    }
+  } else if (treats >= 2) { // pastry cloche
+    blob(g, 179, 34, 14, 3, PAL.paper, 1.4);
+    for (const [x, c] of [[173, '#f4a3b4'], [184, PAL.gold]]) {
+      box(g, x - 4, 28, 9, 6, 2, '#d5a872', 1, 0.4);
+      blob(g, x + 0.5, 28, 5, 3, c, 1);
+    }
+    g.beginPath();
+    g.moveTo(166, 33); g.bezierCurveTo(166, 14, 192, 14, 192, 33);
+    inkPath(g, 'rgba(228,241,238,0.35)', 1.4);
+    blob(g, 179, 18, 2.4, 2.4, PAL.walnut, 1);
+  }
+  // register
+  box(g, 196, 24, 17, 12, 4, PAL.berry, 1.6, 0.6);
+  box(g, 199, 18, 11, 7, 2, PAL.paper, 1.2, 0.4);
+  for (const x of [200, 204.5, 209]) blob(g, x, 30, 1.5, 1.5, PAL.goldPale, 0.7);
+
+  if (treats >= 4) { // hanging cookie basket beside the shelf
+    line(g, [14, RAIL, 8, -14, 12, -8], PAL.ink, 1);
+    line(g, [14, RAIL, 22, -20, 18, -8], PAL.ink, 1);
+    for (const [x, y] of [[10, -9], [17, -11], [20, -7]]) blob(g, x, y, 4, 3.6, '#d5a872', 1);
+    g.beginPath();
+    g.moveTo(5, -7); g.lineTo(26, -7); g.quadraticCurveTo(22, 7, 15, 7); g.quadraticCurveTo(7, 7, 5, -7);
+    inkPath(g, PAL.walnut, 1.4);
+  }
+  if (treats >= 5) { // fish treat sign on the counter front
+    g.beginPath();
+    g.moveTo(98, 55); g.quadraticCurveTo(112, 43, 126, 55); g.lineTo(134, 48); g.lineTo(132, 62); g.lineTo(126, 55);
+    g.quadraticCurveTo(112, 67, 98, 55);
+    inkPath(g, PAL.gold, 1.6);
+    blob(g, 105, 53.5, 1.5, 1.5, PAL.ink, 0);
+    line(g, [113, 50, 117, 55, 113, 60], PAL.goldInk, 1);
+  }
+}
+
+function paintEspresso(g, esp) {
+  const body = esp >= 1 ? PAL.gold : '#c97f57';
+  shadow(g, 42, 34, 22, 4);
+  box(g, 22, 27, 36, 8, 3, PAL.walnutDark, 1.6, 0.6);
+  box(g, 41, 15, 15, 14, 4, dark(body), 1.6, 0.6);
+  // round boiler
+  blob(g, 36, 16, 14, 13, body, 2);
+  oval(g, 36, 16, 10.5, 9.5); stroke(g, dark(body), 1.2);
+  line(g, [27, 16, 27, 9, 34, 6], light(body), 2.4);
+  blob(g, 40, 14, 4.4, 4.4, PAL.paper, 1.2);
+  line(g, [40, 14, 42, 12], PAL.urgent, 1);
+  blob(g, 36, 3, 4, 3, dark(body), 1.4);
+  box(g, 44, 23, 10, 4, 1.5, PAL.walnutDark, 1.2, 0.3);
+  line(g, [54, 25, 59, 28], PAL.ink, 2);
+  box(g, 45, 28, 7, 6, 2.5, PAL.paper, 1.2, 0.3);
+  if (esp >= 3) { // cups warming on top
+    for (const [x, c] of [[50, PAL.paper], [50, PAL.tealPale]].map((v, i) => [v[0], v[1], i])) {
+      const i = c === PAL.paper ? 0 : 1;
+      box(g, x - 4.5, 10 - i * 5, 9, 5, 2, c, 1.1, 0.3);
+    }
+  }
+  if (esp >= 5) { // award rosette
+    line(g, [18, 18, 14, 30], PAL.berry, 3.4);
+    line(g, [20, 18, 23, 30], PAL.berry, 3.4);
+    flower(g, 19, 15, 6, PAL.gold);
+    heartPath(g, 19, 15, 4); fill(g, PAL.berryDeep);
+  }
+}
+
+function portrait(g, x, kind) {
+  const y = 8;
+  line(g, [x - 8, y - 4, x, RAIL, x + 8, y - 4], PAL.inkSoft, 0.9);
+  const frame = d => {
+    g.beginPath();
+    if (kind === 0) g.ellipse(x, y + 17, 15 - d, 19 - d, 0, 0, TAU);
+    else if (kind === 1) {
+      g.moveTo(x - 15 + d, y + 35 - d);
+      g.lineTo(x - 15 + d, y + 12);
+      g.bezierCurveTo(x - 15 + d, y - 8 + d * 1.6, x + 15 - d, y - 8 + d * 1.6, x + 15 - d, y + 12);
+      g.lineTo(x + 15 - d, y + 35 - d);
+      g.quadraticCurveTo(x, y + 37 - d, x - 15 + d, y + 35 - d);
+    } else {
+      for (let k = 0; k <= 12; k++) {
+        const a = k / 12 * TAU, m = a - TAU / 24;
+        const px = x + Math.cos(a) * (15 - d), py = y + 17 + Math.sin(a) * (17 - d);
+        if (!k) g.moveTo(px, py);
+        else g.quadraticCurveTo(x + Math.cos(m) * (19.5 - d), y + 17 + Math.sin(m) * (21.5 - d), px, py);
+      }
+    }
+    g.closePath();
+  };
+  frame(0); inkPath(g, [PAL.gold, PAL.walnut, PAL.teal][kind], 1.8);
+  frame(3.6); inkPath(g, [PAL.tealPale, PAL.blush, PAL.goldPale][kind], 1.1);
+  // Mochi (calico), Nori (black), Biscuit (ginger)
+  const fur = ['#fff3e2', '#4d3d3a', '#eaa25a'][kind];
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(x + s * 9, y + 17); g.lineTo(x + s * 8, y + 7); g.lineTo(x + s * 2, y + 13);
+    g.closePath();
+    inkPath(g, kind === 0 && s > 0 ? '#d98a4b' : fur, 1.1);
+  }
+  blob(g, x, y + 19, 9.5, 8.2, fur, 1.2);
+  if (kind === 0) blob(g, x - 4.5, y + 15.5, 4, 3, '#6d4f3f', 0, -0.4);
+  if (kind === 2) for (const d of [-2.5, 0, 2.5]) line(g, [x + d, y + 11.5, x + d * 0.8, y + 14.5], '#c2702f', 1.2);
+  const eye = kind === 1 ? PAL.goldPale : PAL.ink;
+  for (const s of [-1, 1]) blob(g, x + s * 3.6, y + 18.5, 1.4, 1.7, eye, 0);
+  blob(g, x, y + 21.5, 1.3, 0.9, PAL.berry, 0);
+  line(g, [x - 2.5, y + 23.5, x, y + 25, x + 2.5, y + 23.5], kind === 1 ? PAL.goldPale : PAL.ink, 0.8);
+  box(g, x - 6, y + 27.5, 12, 3.5, 1.7, [PAL.berry, PAL.gold, PAL.teal][kind], 0.9, 0.3);
+}
+
+function paintWindow(g, decor, treats) {
+  const arch = d => {
+    g.beginPath();
+    g.moveTo(450 + d, 56 - d);
+    g.lineTo(450 + d, 2);
+    g.bezierCurveTo(450 + d, -41 + d * 1.3, 562 - d, -41 + d * 1.3, 562 - d, 2);
+    g.lineTo(562 - d, 56 - d);
+    g.closePath();
+  };
+  arch(-3); inkPath(g, PAL.walnut, 2);
+  arch(3); fill(g, PAL.sky);
+  g.save();
+  g.clip();
+  blob(g, 536, -10, 11, 11, '#fff0c4', 0);
+  for (const [x, y] of [[476, -8], [520, 6]]) {
+    for (const [dx, dy, r] of [[-8, 1, 5], [0, -2, 7], [8, 1, 5.5]]) blob(g, x + dx, y + dy, r, r * 0.8, '#fffaf0', 0);
+  }
+  blob(g, 478, 58, 52, 33, '#a9cfa4', 0);
+  blob(g, 548, 60, 48, 30, '#93c194', 0);
+  // small town
+  for (const [x, y, w, h, roof] of [[486, 30, 11, 14, PAL.berry], [500, 24, 9, 22, PAL.terracotta], [512, 31, 13, 14, PAL.teal], [528, 35, 9, 10, PAL.gold]]) {
+    box(g, x, y, w, h, 1.5, PAL.paper, 0.8, 0.2);
+    g.beginPath(); g.moveTo(x - 2, y + 1); g.lineTo(x + w / 2, y - 7); g.lineTo(x + w + 2, y + 1); g.closePath();
+    inkPath(g, roof, 0.8);
+    blob(g, x + w / 2, y + 6, 1.6, 2, PAL.gold, 0);
+  }
+  blob(g, 500, 70, 80, 26, '#74aa78', 0);
+  g.restore();
+  arch(3); stroke(g, PAL.ink, 1.6);
+  // mullions
+  line(g, [506, -26, 506, 53], PAL.ink, 4.4);
+  line(g, [506, -26, 506, 53], PAL.paper, 2);
+  line(g, [453, 9, 506, 7, 559, 9], PAL.ink, 4.4);
+  line(g, [453, 9, 506, 7, 559, 9], PAL.paper, 2);
+  line(g, [460, -2, 462, -18, 478, -25], '#ffffff', 1.8);
+  // sill and berry cushion
+  box(g, 442, 55, 128, 8, 4, PAL.walnut, 1.8, 0.8);
+  box(g, 472, 48, 68, 10, 5, PAL.berry, 1.6, 1.6);
+  line(g, [478, 51.5, 506, 50, 532, 51.5], light(PAL.berry), 1.4);
+  line(g, [478, 55, 506, 56.5, 534, 55], PAL.gold, 1);
+
+  if (decor >= 2) {
+    line(g, [436, -30, 576, -30], PAL.walnutDark, 3);
+    for (const x of [436, 576]) blob(g, x, -30, 3.4, 3.4, PAL.gold, 1.2);
+    for (const s of [-1, 1]) {
+      const x = 506 + s * 60;
+      g.beginPath();
+      g.moveTo(x + s * 8, -30);
+      g.lineTo(x - s * 24, -30);
+      g.bezierCurveTo(x - s * 20, -6, x - s * 6, 14, x + s * 1, 22);
+      g.bezierCurveTo(x - s * 8, 34, x - s * 10, 46, x - s * 8, 52);
+      g.quadraticCurveTo(x, 55, x + s * 9, 52);
+      g.closePath();
+      inkPath(g, PAL.berry, 1.6);
+      line(g, [x - s * 14, -27, x - s * 8, 0, x + s * 2, 18], dark(PAL.berry), 1.4);
+      line(g, [x - s * 2, -27, x + s * 3, -4, x + s * 6, 18], light(PAL.berry), 1.6);
+      box(g, x - 5, 19, 11, 5, 2.5, PAL.gold, 1.2, 0.3);
+    }
+  }
+  if (decor >= 4) { // flower box under the sill
+    for (let i = 0; i < 7; i++) {
+      leaf(g, 462 + i * 6, 68, 9, -2.2, PAL.leaf, 0.8);
+      flower(g, 461 + i * 7, 65 + i % 2 * 2, 3, i % 2 ? PAL.blush : PAL.berry);
+    }
+    box(g, 455, 68, 52, 9, 4, PAL.terracotta, 1.4, 0.6);
+  }
+  if (treats >= 5) box(g, 547, 49, 12, 7, 3, PAL.goldPale, 1.2, 0.5);
+}
+
+function hangingPlant(g, x) {
+  line(g, [x - 8, 2, x, RAIL, x + 8, 2], PAL.ink, 0.9);
+  for (const [dx, len, a] of [[-7, 18, 2.2], [7, 24, 0.9]]) {
+    line(g, [x + dx, 3, x + dx * 2, 8, x + dx * 1.5, len + 3], PAL.leafInk, 1);
+    for (let y = 8; y < len + 6; y += 6) leaf(g, x + dx * 1.6, y, 7, y % 12 ? a : Math.PI - a, PAL.leaf, 0.8);
+  }
+  for (const a of [-2.6, -2, -1.2, -0.5]) leaf(g, x, 3, 12, a, PAL.leaf);
+  pot(g, x, 2, 17, PAL.terracotta);
+}
+
+function paintWallDecor(g, up) {
+  const decor = up.decor || 0;
+  portrait(g, 334, 0);
+  portrait(g, 373, 1);
+  portrait(g, 412, 2);
+  hangingPlant(g, 299);
+  hangingPlant(g, 620);
+  if (decor >= 5) { // hanging star lanterns
+    for (const [x, y] of [[80, -68], [190, -58], [300, -70], [420, -60], [585, -66]]) {
+      line(g, [x, WORLD.y, x, y - 9], PAL.inkSoft, 1);
+      g.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = k / 10 * TAU - Math.PI / 2, r = k % 2 ? 5.5 : 11;
+        g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      g.closePath();
+      inkPath(g, PAL.gold, 1.4);
+      blob(g, x, y, 3.4, 3.4, PAL.goldPale, 0);
+    }
+  }
+}
+
+// ---- floor and furniture ----
+
+function paintFloor(g, rng) {
   g.save();
   g.beginPath();
-  g.roundRect(450, 9, 112, 47, 6);
+  g.rect(0, 72, 640, WORLD.y + WORLD.h - 72);
   g.clip();
-  // Soft sky-blue -> mint garden watercolor wash
-  const skyGrad = g.createLinearGradient(0, 9, 0, 56);
-  skyGrad.addColorStop(0, '#d9f2f6');
-  skyGrad.addColorStop(0.6, '#e2f4ee');
-  skyGrad.addColorStop(1, '#e7f6e6');
-  g.fillStyle = skyGrad;
-  g.fillRect(450, 9, 112, 47);
-
-  // Soft sunlit cloud wisps
-  g.fillStyle = 'rgba(255, 255, 255, 0.55)';
-  g.beginPath();
-  g.ellipse(478, 22, 14, 5, 0, 0, Math.PI * 2);
-  g.ellipse(534, 19, 16, 4.5, 0, 0, Math.PI * 2);
-  g.fill();
-
-  // Painted outdoor foliage puffs (#8fc38c back, #a7d4a1 sunny front)
-  g.fillStyle = '#8fc38c';
-  g.beginPath();
-  g.arc(468, 49, 16, Math.PI, 0);
-  g.arc(504, 46, 20, Math.PI, 0);
-  g.arc(542, 49, 18, Math.PI, 0);
-  g.fill();
-  g.fillStyle = '#a7d4a1';
-  g.beginPath();
-  g.arc(477, 50, 13, Math.PI, 0);
-  g.arc(518, 48, 15, Math.PI, 0);
-  g.arc(552, 51, 12, Math.PI, 0);
-  g.fill();
+  g.fillStyle = PAL.floor;
+  g.fillRect(0, 72, 640, 440);
+  // herringbone: 33 x 11 planks, turned 45 degrees
+  g.translate(320, 288);
+  g.rotate(Math.PI / 4);
+  const u = 11;
+  for (let i = -40; i <= 40; i++) {
+    for (let j = -40; j <= 40; j++) {
+      const k = (((i - j) % 6) + 6) % 6;
+      if (k !== 0 && k !== 5) continue;
+      g.fillStyle = shade(PAL.floor, Math.round((rng() - 0.5) * 18));
+      if (k === 0) g.fillRect(i * u + 0.35, j * u + 0.35, u * 3 - 0.7, u - 0.7);
+      else g.fillRect(i * u + 0.35, j * u + 0.35, u - 0.7, u * 3 - 0.7);
+    }
+  }
   g.restore();
-
-  // Window mullions (soft oak wash inside frame)
-  g.strokeStyle = '#9e7552';
-  g.lineWidth = 2.4;
-  g.beginPath();
-  g.moveTo(506, 10);
-  g.lineTo(506, 55);
-  g.moveTo(478, 10);
-  g.lineTo(478, 55);
-  g.moveTo(534, 10);
-  g.lineTo(534, 55);
-  g.moveTo(451, 33);
-  g.lineTo(561, 33);
-  g.stroke();
-
-  // Window outer frame with crisp 1.8px warm espresso ink
-  g.strokeStyle = INK;
-  g.lineWidth = 1.8;
-  g.beginPath();
-  g.roundRect(450, 9, 112, 47, 6);
-  g.stroke();
-
-  // Window sill + cast shadow + succulents
-  castRoundRect(g, 442, 57, 120, 6, 2);
-  inkRoundRect(g, 446, 54, 120, 6, 2, washGrad(g, 446, 54, 6, '#cda47c', '#aa7c55'), 1.6);
-  // Sill succulents
-  castEllipse(g, 463, 55, 6, 2.2);
-  castEllipse(g, 545, 55, 6, 2.2);
-  inkRoundRect(g, 460, 48, 10, 7, 2, washGrad(g, 460, 48, 7, '#d98962', '#b5613e'), 1.5);
-  inkRoundRect(g, 542, 48, 10, 7, 2, washGrad(g, 542, 48, 7, '#d98962', '#b5613e'), 1.5);
-  drawLeaf(g, 465, 45, 4.8, 3.2, -0.3, '#94ba83', '#628754', 1.3, false);
-  drawLeaf(g, 547, 45, 4.8, 3.2, 0.3, '#94ba83', '#628754', 1.3, false);
-
-  // Cozy sage curtains when Cozy Decor >= 2
-  if ((up.decor || 0) >= 2) {
-    castRoundRect(g, 440, 10, 14, 48, 4);
-    castRoundRect(g, 552, 10, 14, 48, 4);
-    inkRoundRect(g, 443, 8, 14, 48, 4, washGrad(g, 443, 8, 48, '#8db37c', '#7ba16b'), 1.5);
-    inkRoundRect(g, 555, 8, 14, 48, 4, washGrad(g, 555, 8, 48, '#8db37c', '#7ba16b'), 1.5);
-    g.strokeStyle = 'rgba(255, 252, 240, 0.28)';
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(448, 12);
-    g.lineTo(448, 52);
-    g.moveTo(560, 12);
-    g.lineTo(560, 52);
-    g.stroke();
+  // shade under the wall and toward the lower corners
+  const top = g.createLinearGradient(0, 74, 0, 100);
+  top.addColorStop(0, 'rgba(111,63,40,0.22)');
+  top.addColorStop(1, 'rgba(111,63,40,0)');
+  g.fillStyle = top;
+  g.fillRect(0, 74, 640, 28);
+  for (const x of [0, 640]) {
+    const v = g.createRadialGradient(x, 504, 30, x, 504, 280);
+    v.addColorStop(0, 'rgba(111,63,40,0.32)');
+    v.addColorStop(1, 'rgba(111,63,40,0)');
+    g.fillStyle = v;
+    g.fillRect(0, 72, 640, 440);
   }
-
-  // Ivy leaves framing the window corners
-  for (const [vx, vy, ang] of [
-    [454, 12, 0.35],
-    [464, 10, -0.25],
-    [455, 22, 0.5],
-    [557, 12, -0.35],
-    [547, 10, 0.25],
-    [556, 22, -0.5],
-  ]) {
-    drawLeaf(g, vx, vy, 4.2, 2.5, ang, '#94ba83', '#628754', 1.2, false);
-  }
-
-  // Potted Monstera (center-left) with directional down-left cast shadow
-  castEllipse(g, 265, 67, 14, 4.8);
-  inkRoundRect(g, 258, 46, 22, 20, 4, washGrad(g, 258, 46, 20, '#d98b64', '#b4603c'), 1.6);
-  g.fillStyle = washGrad(g, 256, 44, 5, '#e29872', '#c06d48');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.roundRect(256, 44, 26, 5, 2.5);
-  g.fill();
-  g.stroke();
-  drawLeaf(g, 258, 37, 10.5, 5.8, -0.52, '#94ba83', '#628754', 1.5);
-  drawLeaf(g, 279, 36, 10.5, 5.8, 0.52, '#9bc189', '#678d59', 1.5);
-  drawLeaf(g, 269, 27.5, 7.8, 9.8, 0, '#94ba83', '#628754', 1.5);
-
-  // Corner Fiddle-leaf Plant (top-right next to window)
-  castEllipse(g, 581, 67, 13, 4.6);
-  inkRoundRect(g, 576, 46, 20, 20, 4, washGrad(g, 576, 46, 20, '#d98b64', '#b4603c'), 1.6);
-  g.fillStyle = washGrad(g, 574, 44, 5, '#e29872', '#c06d48');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.roundRect(574, 44, 24, 5, 2.5);
-  g.fill();
-  g.stroke();
-  drawLeaf(g, 580, 34.5, 7.2, 10.2, -0.35, '#94ba83', '#628754', 1.5);
-  drawLeaf(g, 592, 34.5, 7.2, 10.2, 0.35, '#9bc189', '#678d59', 1.5);
 }
 
-function drawCounter(g, up) {
-  // Warm directional down-left cast shadow onto the floor (shifted away from top-right window)
-  castRoundRect(g, 11, 39, 196, 36, 9, 'rgba(110, 80, 55, 0.18)');
-
-  // Panelled counter body (chestnut/oak top-to-bottom watercolor wash, 1.8px ink)
-  inkRoundRect(g, 18, 34, 192, 36, 8, washGrad(g, 18, 34, 36, '#9c684a', '#754932'), 1.8);
-  for (let px = 26; px <= 162; px += 44) {
-    inkRoundRect(g, px, 44, 36, 20, 3, washGrad(g, px, 44, 20, '#b07b5a', '#8d5d41'), 1.2);
-    g.strokeStyle = 'rgba(255, 248, 234, 0.22)';
-    g.lineWidth = 0.9;
+// teal table runner with scalloped ends
+function runner(g, y) {
+  const x = 62, w = 516, h = 70;
+  const shape = () => {
     g.beginPath();
-    g.moveTo(px + 3, 46);
-    g.lineTo(px + 33, 46);
-    g.stroke();
-  }
-
-  // Beveled sunlit oak countertop (1.8px ink)
-  inkRoundRect(g, 16, 29, 196, 12, 5, washGrad(g, 16, 29, 12, '#cf9d76', '#ad7955'), 1.8);
-  // Soft sunlit counter highlight wash
-  const topHighlight = g.createLinearGradient(20, 30, 208, 30);
-  topHighlight.addColorStop(0, 'rgba(255, 250, 238, 0.16)');
-  topHighlight.addColorStop(0.75, 'rgba(255, 250, 238, 0.38)');
-  topHighlight.addColorStop(1, 'rgba(255, 250, 238, 0.45)');
-  g.fillStyle = topHighlight;
-  g.beginPath();
-  g.roundRect(20, 30.8, 188, 3.2, 2);
-  g.fill();
-
-  // Pendant lamps (1.6px ink + warm brass wash)
-  for (const lx of [46, 188]) {
-    g.strokeStyle = INK;
-    g.lineWidth = 1.4;
-    g.beginPath();
-    g.moveTo(lx, 0);
-    g.lineTo(lx, 6.5);
-    g.stroke();
-    g.fillStyle = washGrad(g, lx, 6, 5.5, '#f0be59', '#c98827');
-    g.strokeStyle = INK;
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(lx - 8.5, 11.5);
-    g.lineTo(lx + 8.5, 11.5);
-    g.lineTo(lx + 4.2, 6);
-    g.lineTo(lx - 4.2, 6);
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + w / 2, y - 3, x + w, y);
+    for (let k = 0; k < 5; k++) g.quadraticCurveTo(x + w + 15, y + h * (k + 0.5) / 5, x + w, y + h * (k + 1) / 5);
+    g.quadraticCurveTo(x + w / 2, y + h + 3, x, y + h);
+    for (let k = 4; k >= 0; k--) g.quadraticCurveTo(x - 15, y + h * (k + 0.5) / 5, x, y + h * k / 5);
     g.closePath();
-    g.fill();
-    g.stroke();
+  };
+  g.save();
+  g.globalAlpha = 0.62;
+  shape(); fill(g, PAL.teal);
+  g.globalAlpha = 0.9;
+  soft(g, x + 9, y + 8, w - 18, h - 16, 16, 2);
+  stroke(g, PAL.paper, 1.8);
+  g.globalAlpha = 0.3;
+  for (let px = x + 68; px < x + w - 40; px += 76) {
+    heartPath(g, px, y + h / 2 + 18, 8);
+    fill(g, PAL.paper);
   }
-
-  // Espresso Machine (brushed cream/brass wash + 1.6px ink + small cast shadow)
-  const pro = (up.espresso || 0) >= 1;
-  const mw = pro ? 38 : 34;
-  castRoundRect(g, 25, 29, mw, 5, 2.5);
-  inkRoundRect(
-    g,
-    28,
-    15,
-    mw,
-    18,
-    4,
-    pro
-      ? washGrad(g, 28, 15, 18, '#f1cf88', '#cfa052')
-      : washGrad(g, 28, 15, 18, '#f2eae0', '#d2c4b4'),
-    1.6,
-  );
-  // Subtle specular highlight across top edge
-  g.fillStyle = 'rgba(255, 255, 250, 0.36)';
-  g.fillRect(32, 16.5, mw - 8, 2.6);
-  g.fillStyle = washGrad(g, 32, 25, 5.5, '#6b574c', '#4a3b34');
-  g.fillRect(32, 25, mw - 8, 5.5);
-  // Cup warmer stack
-  inkRoundRect(g, 34, 10.5, 7, 4.5, 1.5, washGrad(g, 34, 10.5, 4.5, '#fffdf9', '#e8dfd3'), 1.2);
-  inkRoundRect(g, 43, 10.5, 7, 4.5, 1.5, washGrad(g, 43, 10.5, 4.5, '#fffdf9', '#e8dfd3'), 1.2);
-
-  // Coffee grinder
-  const gx = pro ? 69 : 66;
-  castRoundRect(g, gx - 2, 30, 12, 4, 2);
-  inkRoundRect(g, gx, 19, 12, 14, 3, washGrad(g, gx, 19, 14, '#877266', '#5c4b42'), 1.5);
-  g.fillStyle = 'rgba(255, 252, 244, 0.25)';
-  g.fillRect(gx + 2, 20.5, 3, 10);
-
-  // Treat Jar when Cat Treats >= 1
-  if ((up.treats || 0) >= 1) {
-    castRoundRect(g, 124, 29, 12, 4, 2);
-    inkRoundRect(g, 126, 19, 12, 13, 3, 'rgba(255, 252, 245, 0.82)', 1.5);
-    g.fillStyle = washGrad(g, 128, 25, 5, '#e89d68', '#c67340');
-    g.fillRect(128, 25, 8, 5);
-    inkRoundRect(g, 127, 16.5, 10, 3.2, 1.2, washGrad(g, 127, 16.5, 3.2, '#d98962', '#b5613e'), 1.3);
-  }
-
-  // Tiered Pastry Cloche + Cake + glossy curved glass highlight arc
-  castEllipse(g, 147, 31.5, 12, 3.2);
-  inkRoundRect(g, 138, 28, 22, 4, 1.5, washGrad(g, 138, 28, 4, '#f5eee5', '#d9ccc0'), 1.3);
-  g.fillStyle = washGrad(g, 142, 22, 6, '#f6a2ad', '#d96f7d');
-  g.beginPath();
-  g.roundRect(142, 22, 14, 6, 2);
-  g.fill();
-  g.fillStyle = 'rgba(255, 253, 250, 0.44)';
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.arc(149, 28, 12, Math.PI, 0);
-  g.fill();
-  g.stroke();
-  // Glossy curved glass highlight arc
-  g.strokeStyle = 'rgba(255, 255, 255, 0.82)';
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.arc(149, 28, 9, Math.PI * 1.15, Math.PI * 1.52);
-  g.stroke();
-
-  // POS Register
-  castRoundRect(g, 172, 29, 18, 4, 2);
-  inkRoundRect(g, 174, 21, 18, 11, 2.5, washGrad(g, 174, 21, 11, '#6a5b52', '#473c36'), 1.5);
-  g.fillStyle = washGrad(g, 177, 23, 5, '#cbe8ce', '#9ac7a8');
-  g.fillRect(177, 23, 12, 5);
+  g.restore();
 }
 
-function drawCounterProps(g) {
-  // Stacked mugs
-  for (let k = 0; k < 3; k++) {
-    const mx = k === 2 ? 87 : 84 + k * 7;
-    const my = k === 2 ? 17 : 24;
-    inkRoundRect(g, mx, my, 8, 7, 2, washGrad(g, mx, my, 7, k === 1 ? '#f4c6c0' : '#fffdf9', k === 1 ? '#d9908a' : '#e3d8ca'), 1.2);
-  }
-  // Tip jar
-  castRoundRect(g, 100, 29, 12, 4, 2);
-  inkRoundRect(g, 102, 20, 12, 12, 3, 'rgba(255, 252, 245, 0.78)', 1.4);
-  g.fillStyle = '#e0b23c';
-  g.beginPath();
-  g.arc(105, 29, 1.7, 0, Math.PI * 2);
-  g.arc(110, 28.5, 1.7, 0, Math.PI * 2);
-  g.arc(107.5, 26, 1.7, 0, Math.PI * 2);
-  g.fill();
-  inkRoundRect(g, 101, 18, 14, 3, 1.2, washGrad(g, 101, 18, 3, '#d98962', '#b5613e'), 1.2);
+function paintRugs(g) {
+  runner(g, 130);
+  runner(g, 250);
+  // oval berry lounge rug with a paw motif
+  g.save();
+  g.globalAlpha = 0.72;
+  blob(g, 320, 366, 168, 40, PAL.berry, 0);
+  oval(g, 320, 366, 155, 33); stroke(g, PAL.paper, 2);
+  oval(g, 320, 366, 148, 28.5); stroke(g, PAL.paper, 0.8);
+  blob(g, 250, 372, 14, 10, PAL.paper, 0);
+  for (const [dx, dy] of [[-16, -9], [-6, -16], [6, -16], [16, -9]]) blob(g, 250 + dx, 372 + dy, 5, 6, PAL.paper, 0);
+  g.restore();
 }
 
-function drawLoungeProps(g, up) {
-  drawCounterProps(g);
-  // Mini lounge nook: yarn ball and scratching post beside the cushions
-  castEllipse(g, 368, 388, 7, 3.5);
-  g.fillStyle = washGrad(g, 364, 378, 12, '#f7a1ae', '#d96f7d');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.4;
-  g.beginPath();
-  g.arc(368, 383, 6.5, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(255, 245, 240, 0.55)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.arc(368, 383, 4, 0.3, 2.4);
-  g.moveTo(364, 387);
-  g.quadraticCurveTo(368, 380, 373, 381);
-  g.stroke();
-  g.strokeStyle = '#d98962';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.moveTo(374, 386);
-  g.quadraticCurveTo(384, 392, 392, 389);
-  g.stroke();
-  castEllipse(g, 330, 396, 12, 4);
-  inkRoundRect(g, 318, 391, 16, 5, 2.5, washGrad(g, 318, 391, 5, '#c29068', '#986a46'), 1.4);
-  inkRoundRect(g, 323, 370, 6, 22, 1.5, washGrad(g, 323, 370, 22, '#e4cfa0', '#c9ac74'), 1.4);
-  g.strokeStyle = 'rgba(120, 85, 50, 0.45)';
-  g.lineWidth = 1;
-  for (let y = 374; y < 391; y += 3.5) {
-    g.beginPath();
-    g.moveTo(323.5, y);
-    g.lineTo(328.5, y + 1.5);
-    g.stroke();
+function catBed(g, x, y, colour) {
+  shadow(g, x, y + 4, 27, 11);
+  blob(g, x, y, 27, 13, colour, 2);
+  blob(g, x, y - 2.5, 20, 8, dark(colour), 1.2);
+  blob(g, x + 2, y - 1.5, 15, 5.5, PAL.paper, 0);
+  line(g, [x - 22, y + 3, x, y + 14, x + 20, y + 4], light(colour), 2);
+}
+
+function paintPlantCorner(g, x, y, big) {
+  shadow(g, x, y + 16 * big, 17 * big, 5 * big);
+  const leaves = [[-2.5, 26], [-2.05, 33], [-1.65, 38], [-1.2, 32], [-0.7, 27], [-2.9, 20], [-0.2, 19]];
+  for (const [a, len] of leaves) {
+    leaf(g, x, y, len * big, a, a < -1.6 ? shade(PAL.leaf, -16) : PAL.leaf, 1.6);
+    line(g, [x, y, x + Math.cos(a) * len * big * 0.7, y + Math.sin(a) * len * big * 0.7], PAL.leafInk, 1);
   }
-  inkRoundRect(g, 319, 366, 14, 5, 2.5, washGrad(g, 319, 366, 5, '#c29068', '#986a46'), 1.4);
-  // Three cat beds: lounge floor, window, and the plant corner
-  for (const [bx, by, bl1, bl2] of [[0, 0, '#b9d3a6', '#8fb07c'], [15, -280, '#bcd2e8', '#88a8c8'], [155, -270, '#f5c9a8', '#e0a07a']]) {
-    g.save();
-    g.translate(bx, by);
-  castEllipse(g, 438, 390, 27, 8, 0.1);
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.fillStyle = washGrad(g, 416, 372, 20, '#d9b68c', '#b08756');
+  pot(g, x, y - 1, 22 * big, PAL.terracotta);
+}
+
+function paintFurniture(g, up) {
+  const toys = up.toys || 0, decor = up.decor || 0;
+  paintPlantCorner(g, 586, 50, 0.95);
+  paintPlantCorner(g, 20, 222, 1);
+  paintPlantCorner(g, 624, 196, 0.9);
+
+  // perch beds under the window and by the corner (cats sleep on these)
+  catBed(g, 455, 104, '#93b583');
+  catBed(g, 595, 115, '#f0ab86');
+  catBed(g, 440, 385, '#8fb6c4');
+
+  // Mochi's play cushion and toy mouse
+  cushion(g, 322, 272, 17, 9, PAL.gold);
+  blob(g, 338, 281, 6, 3.8, '#b9aaa2', 1.2);
+  blob(g, 342, 277.5, 2.2, 2.2, PAL.blush, 0.9);
+  line(g, [332, 281, 325, 286, 328, 279], PAL.inkSoft, 1);
+
+  // scratching post
+  shadow(g, 326, 396, 17, 5);
+  blob(g, 326, 394, 15, 5.5, PAL.walnut, 1.6);
+  box(g, 320.5, 368, 11, 26, 3, '#dcc090', 1.6, 0.6);
+  for (let y = 373; y < 393; y += 4.5) line(g, [321, y, 326, y + 2, 331, y], PAL.walnut, 1);
+  blob(g, 326, 367, 11, 4.5, PAL.berry, 1.6);
+
+  yarn(g, 368, 383, 7, PAL.berry);
+
+  // food and water bowls
+  shadow(g, 114, 378, 26, 8);
+  box(g, 90, 368, 48, 17, 8, PAL.walnut, 1.6, 1);
+  for (const [x, c, inside] of [[102, PAL.teal, '#a9713f'], [125, PAL.berry, PAL.sky]]) {
+    blob(g, x, 374, 9.5, 6, c, 1.4);
+    blob(g, x, 372.5, 7, 3.6, inside, 1);
+  }
+
+  cushion(g, 386, 376, 15, 8, PAL.teal);
+  cushion(g, 404, 388, 13, 7, PAL.gold);
+
+  if (decor >= 3) { // A-frame sign
+    shadow(g, 36, 372, 17, 5);
+    line(g, [28, 344, 20, 374], PAL.walnutDark, 3.4);
+    line(g, [46, 344, 54, 374], PAL.walnutDark, 3.4);
+    box(g, 22, 340, 30, 29, 6, PAL.walnut, 1.8, 1);
+    box(g, 25.5, 344, 23, 21, 3, '#3f5a52', 1, 0.5);
+    heartPath(g, 37, 352, 8); fill(g, PAL.berry);
+    line(g, [30, 359, 37, 357, 44, 359], PAL.paper, 1.2);
+    line(g, [32, 362.5, 37, 361.5, 42, 362.5], PAL.paper, 1);
+  }
+  if (toys >= 1) {
+    yarn(g, 505, 360, 8, PAL.teal);
+    yarn(g, 520, 367, 5.5, PAL.gold);
+  }
+  if (toys >= 2) { // cat tree
+    shadow(g, 601, 364, 30, 7);
+    box(g, 576, 355, 50, 10, 4, PAL.walnut, 1.8, 0.8);
+    for (const [x, y, h] of [[586, 318, 38], [606, 300, 56]]) {
+      box(g, x - 4, y, 8, h, 2, '#dcc090', 1.6, 0.4);
+      for (let k = y + 6; k < y + h - 3; k += 6) line(g, [x - 3.5, k, x + 3.5, k + 2], PAL.walnut, 1);
+    }
+    box(g, 573, 316, 30, 9, 4.5, PAL.teal, 1.8, 0.8);
+    box(g, 592, 296, 33, 10, 5, PAL.berry, 1.8, 0.8);
+    blob(g, 617, 345, 11, 12, PAL.teal, 1.8);
+    blob(g, 615, 346, 6, 7, PAL.ink, 0);
+    line(g, [578, 325, 576, 334], PAL.ink, 1);
+    blob(g, 576, 337, 3.4, 3.4, PAL.gold, 1.2);
+  }
+  if (toys >= 3) catBed(g, 54, 372, '#c9a0c8');
+  if (toys >= 4) { // feather wand
+    shadow(g, 538, 364, 16, 3);
+    line(g, [526, 362, 536, 352, 550, 348], PAL.walnutDark, 2.6);
+    line(g, [550, 348, 556, 352, 552, 360], PAL.ink, 0.9);
+    leaf(g, 552, 359, 13, 0.3, PAL.berry, 1);
+    leaf(g, 552, 359, 12, 1.2, PAL.gold, 1);
+    leaf(g, 552, 359, 11, 2.2, PAL.teal, 1);
+  }
+  if (toys >= 5) { // wall perch
+    line(g, [292, 48, 296, 58, 304, 48], PAL.walnutDark, 2.4);
+    box(g, 286, 43, 30, 7, 3, PAL.walnut, 1.6, 0.6);
+    box(g, 289, 37, 24, 7, 3.5, PAL.gold, 1.4, 1);
+  }
+
+  // shop edge below the lounge: bookshelf, cushions, fern, yarn basket
+  shadow(g, 86, 482, 66, 8);
+  box(g, 24, 438, 120, 46, 9, PAL.walnut, 2, 1);
+  box(g, 31, 445, 106, 32, 4, PAL.walnutDark, 1.2, 0.5);
+  const spines = [PAL.berry, PAL.teal, PAL.gold, PAL.paper, PAL.leaf, PAL.terracotta, PAL.tealPale];
+  for (let i = 0, x = 34; x < 128; i++) {
+    const w = 7 + (i * 5) % 4, h = 22 + (i * 7) % 9;
+    box(g, x, 477 - h, w, h, 2, spines[i % 7], 1, 0.3);
+    line(g, [x + 1.5, 481 - h, x + w - 1.5, 481 - h], PAL.walnutDark, 0.9);
+    x += w + 0.6;
+  }
+  box(g, 20, 434, 128, 8, 4, light(PAL.walnut), 1.8, 0.8);
+  pot(g, 44, 424, 15, PAL.teal);
+  for (const a of [-2.5, -1.9, -1.2, -0.6]) leaf(g, 44, 423, 13, a, PAL.leaf);
+
+  cushion(g, 196, 470, 30, 15, PAL.berry);
+  cushion(g, 244, 484, 25, 12, PAL.gold);
+  cushion(g, 420, 478, 29, 14, PAL.teal);
+
+  // yarn basket
+  yarn(g, 492, 456, 10, PAL.berry);
+  yarn(g, 512, 452, 11, PAL.teal);
+  yarn(g, 527, 461, 9, PAL.gold);
+  shadow(g, 510, 486, 34, 7);
   g.beginPath();
-  g.ellipse(440, 384, 26, 12, 0, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.fillStyle = washGrad(g, 418, 372, 14, '#f2dfc2', '#dcc09a');
+  g.moveTo(478, 460); g.quadraticCurveTo(510, 468, 542, 460);
+  g.quadraticCurveTo(536, 488, 525, 488); g.quadraticCurveTo(510, 491, 495, 488);
+  g.quadraticCurveTo(484, 488, 478, 460);
+  inkPath(g, '#c99a62', 2);
+  for (const y of [470, 479]) line(g, [483, y, 510, y + 6, 537, y], PAL.walnut, 1.4);
+
+  // big fern
+  shadow(g, 592, 488, 34, 9);
+  for (const [a, len] of [[-3, 46], [-2.6, 58], [-2.15, 64], [-1.7, 66], [-1.25, 60], [-0.8, 50], [-0.35, 36]]) {
+    const ex = 594 + Math.cos(a) * len, ey = 468 + Math.sin(a) * len;
+    const mx = 594 + Math.cos(a) * len * 0.6, my = 468 + Math.sin(a) * len * 0.6 - 9;
+    line(g, [594, 468, mx, my, ex, ey], PAL.leafInk, 1.6);
+    for (let t = 0.22; t < 1; t += 0.13) {
+      const u = 1 - t;
+      const x = u * u * 594 + 2 * u * t * mx + t * t * ex, y = u * u * 468 + 2 * u * t * my + t * t * ey;
+      for (const s of [-1, 1]) leaf(g, x, y, 13 * (1.1 - t * 0.6), a + s * 1.1, a < -1.7 ? shade(PAL.leaf, -14) : PAL.leaf, 0.8);
+    }
+  }
+  pot(g, 594, 467, 32, PAL.terracotta);
+}
+
+// window beam, lamps and grain, over everything static
+function paintLight(g, rng) {
+  g.save();
+  const beam = g.createLinearGradient(520, 30, 360, 280);
+  beam.addColorStop(0, 'rgba(255,240,190,0.30)');
+  beam.addColorStop(1, 'rgba(255,240,190,0)');
+  g.fillStyle = beam;
   g.beginPath();
-  g.ellipse(440, 382, 21, 8.5, 0, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  // Pillow (blush) at the back-left
-  g.fillStyle = washGrad(g, 424, 374, 10, '#f7c3cc', '#e59aa8');
-  g.beginPath();
-  g.roundRect(424, 374, 14, 9, 4);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(255, 245, 240, 0.6)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(427, 377);
-  g.quadraticCurveTo(431, 375.5, 435, 377);
-  g.stroke();
-  // Blanket (sage, striped) draped over the right side
-  g.strokeStyle = INK;
-  g.lineWidth = 1.4;
-  g.fillStyle = washGrad(g, 440, 376, 12, bl1, bl2);
-  g.beginPath();
-  g.moveTo(440, 377);
-  g.quadraticCurveTo(452, 373, 459, 380);
-  g.quadraticCurveTo(455, 391, 444, 390);
-  g.quadraticCurveTo(438, 384, 440, 377);
+  g.moveTo(456, 58); g.lineTo(556, 58); g.lineTo(458, 268); g.lineTo(314, 262);
   g.closePath();
   g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(255, 252, 240, 0.65)';
-  g.lineWidth = 1.2;
-  for (const k of [0, 1, 2]) {
-    g.beginPath();
-    g.moveTo(443 + k * 4, 376 + k * 1.5);
-    g.lineTo(442 + k * 4, 387 + k * 0.5);
-    g.stroke();
+  for (const [x, y, r] of [[46, 12, 46], [188, 12, 46], [250, 14, 36], [506, 10, 80]]) {
+    const glow = g.createRadialGradient(x, y, 2, x, y, r);
+    glow.addColorStop(0, 'rgba(255,226,150,0.24)');
+    glow.addColorStop(1, 'rgba(255,226,150,0)');
+    g.fillStyle = glow;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-    g.restore();
-  }
-  // Mochi's play spot between the rows: small cushion and a toy mouse
-  castEllipse(g, 318, 273, 15, 8, 0.1);
-  g.fillStyle = washGrad(g, 322, 262, 18, '#cfe0c0', '#9fbf8e');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.ellipse(322, 270, 15, 9, 0.1, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#c9c2bb';
-  g.beginPath();
-  g.ellipse(332, 268, 5, 3.4, -0.3, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(327, 270);
-  g.quadraticCurveTo(318, 276, 312, 272);
-  g.stroke();
-  // Soft seating-area runners under each table row to warm the open floor
-  for (const [ry, a, b] of [[128, '#e6c9a4', '#d9b68c'], [248, '#dfc7a8', '#cfae86']]) {
-    g.fillStyle = washGrad(g, 62, ry, 74, a, b);
-    g.globalAlpha = 0.55;
-    g.beginPath();
-    g.roundRect(62, ry, 536, 74, 22);
-    g.fill();
-    g.globalAlpha = 1;
-    g.strokeStyle = 'rgba(145, 102, 68, 0.22)';
-    g.lineWidth = 1.2;
-    g.setLineDash([5, 4]);
-    g.beginPath();
-    g.roundRect(68, ry + 6, 524, 62, 17);
-    g.stroke();
-    g.setLineDash([]);
-  }
-
-  // Woven rug — flat background surface: soft painted watercolor wash, NO heavy dark INK outline
-  g.fillStyle = washGrad(g, 156, 330, 70, '#ebd5b7', '#dfc19c');
-  g.beginPath();
-  g.roundRect(156, 330, 328, 70, 18);
-  g.fill();
-
-  // Gentle inner watercolor border glow
-  g.strokeStyle = 'rgba(255, 252, 245, 0.35)';
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.roundRect(159, 333, 322, 64, 15);
-  g.stroke();
-
-  // Delicate stitched inner border & diamond motifs in soft warm brown
-  g.strokeStyle = 'rgba(145, 102, 68, 0.28)';
-  g.lineWidth = 1.4;
-  g.setLineDash([4, 3]);
-  g.beginPath();
-  g.roundRect(164, 337, 312, 56, 12);
-  g.stroke();
-  g.setLineDash([]);
-
-  for (let rx = 200; rx <= 440; rx += 60) {
-    g.beginPath();
-    g.moveTo(rx, 355);
-    g.lineTo(rx + 12, 365);
-    g.lineTo(rx, 375);
-    g.lineTo(rx - 12, 365);
-    g.closePath();
-    g.stroke();
-  }
-
-  // Soft fringe tassels
-  g.strokeStyle = 'rgba(145, 102, 68, 0.28)';
-  g.lineWidth = 1.3;
-  for (let fy = 338; fy <= 392; fy += 6) {
-    g.beginPath();
-    g.moveTo(149, fy);
-    g.lineTo(156, fy);
-    g.moveTo(484, fy);
-    g.lineTo(491, fy);
-    g.stroke();
-  }
-
-  // Cat food & water bowls on wooden tray (1.5px ink + down-left cast shadow)
-  castRoundRect(g, 88, 369, 44, 20, 5);
-  inkRoundRect(g, 92, 366, 44, 20, 5, washGrad(g, 92, 366, 20, '#c7926b', '#9e6c4b'), 1.5);
-  for (const bx of [104, 124]) {
-    g.fillStyle = washGrad(g, bx, 369, 14, '#fffdf9', '#e5dacb');
-    g.strokeStyle = INK;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(bx, 376, 7, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-  }
-  g.fillStyle = washGrad(g, 104, 371.5, 9, '#cf8953', '#a36438');
-  g.beginPath();
-  g.arc(104, 376, 4.4, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = washGrad(g, 124, 371.5, 9, '#a7d9ef', '#76b5d6');
-  g.beginPath();
-  g.arc(124, 376, 4.4, 0, Math.PI * 2);
-  g.fill();
-
-  // Plush floor cushions (soft honey & blush watercolor washes + 1.5px ink + down-left cast shadow)
-  g.save();
-  g.translate(-32, -6);
-  castEllipse(g, 412, 381, 16, 11, -0.15);
-  g.fillStyle = washGrad(g, 416, 367, 22, '#f3cfa0', '#d9a772');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.ellipse(416, 378, 16, 11, -0.15, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(255, 252, 245, 0.35)';
-  g.lineWidth = 1.1;
-  g.beginPath();
-  g.ellipse(414, 375, 10, 5.5, -0.15, Math.PI * 1.1, Math.PI * 1.9);
-  g.stroke();
-
-  g.save();
-  g.translate(-9, -3);
-  castEllipse(g, 434, 385, 13, 9, 0.2);
-  g.fillStyle = washGrad(g, 438, 373, 18, '#f8bfcc', '#e290a3');
-  g.strokeStyle = INK;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.ellipse(438, 382, 13, 9, 0.2, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(255, 252, 245, 0.35)';
-  g.lineWidth = 1.1;
-  g.beginPath();
-  g.ellipse(436, 379.5, 8, 4.2, 0.2, Math.PI * 1.1, Math.PI * 1.9);
-  g.stroke();
   g.restore();
-  g.restore();
+  // pendant lamps
+  for (const x of [46, 188]) {
+    line(g, [x, WORLD.y, x, -58], PAL.ink, 1.2);
+    blob(g, x, -45, 4.5, 4.5, PAL.goldPale, 1.2);
+    g.beginPath();
+    g.moveTo(x - 14, -47);
+    g.bezierCurveTo(x - 13, -64, x + 13, -64, x + 14, -47);
+    g.quadraticCurveTo(x, -44, x - 14, -47);
+    inkPath(g, PAL.tealDeep, 1.8);
+    line(g, [x - 9, -51, x - 8, -57, x - 2, -59], light(PAL.tealDeep), 1.6);
+  }
+  // paper grain
+  for (let i = 0; i < 5200; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,0.09)' : 'rgba(92,60,40,0.06)';
+    g.fillRect(rng() * 640, WORLD.y + rng() * WORLD.h, 1, 1);
+  }
+}
 
-  // A-frame menu sign when Cozy Decor >= 3
-  if ((up.decor || 0) >= 3) {
-    castRoundRect(g, 20, 347, 24, 32, 3);
-    inkRoundRect(g, 24, 344, 24, 32, 3, washGrad(g, 24, 344, 32, '#a37150', '#7a5036'), 1.5);
-    g.fillStyle = washGrad(g, 27, 348, 22, '#4a534c', '#333b35');
-    g.fillRect(27, 348, 18, 22);
-    g.fillStyle = 'rgba(255, 251, 242, 0.85)';
-    g.fillRect(30, 353, 12, 2);
-    g.fillRect(30, 358, 9, 2);
-  }
-
-  // Toys progression props
-  if ((up.toys || 0) >= 1) {
-    // Yarn ball
-    castEllipse(g, 501, 366, 9, 4.5);
-    g.fillStyle = washGrad(g, 505, 351, 18, '#eb8693', '#c85868');
-    g.strokeStyle = INK;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(505, 360, 9, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.strokeStyle = 'rgba(255, 226, 232, 0.72)';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.arc(505, 360, 5.2, 0.25, 2.6);
-    g.stroke();
-    g.beginPath();
-    g.arc(505, 360, 6.8, -2.5, -0.7);
-    g.stroke();
-  }
-  if ((up.toys || 0) >= 2) {
-    // Multi-tier cat tree (kept clear above bottom-right shop dock at y: 300..366)
-    castEllipse(g, 594, 365, 28, 7);
-    inkRoundRect(g, 594, 308, 10, 52, 2.5, washGrad(g, 594, 308, 52, '#cca073', '#a3754d'), 1.5);
-    inkRoundRect(g, 612, 326, 8, 34, 2.5, washGrad(g, 612, 326, 34, '#cca073', '#a3754d'), 1.5);
-    inkRoundRect(g, 574, 356, 52, 10, 4, washGrad(g, 574, 356, 10, '#f7ecdc', '#dfccb2'), 1.6);
-    inkRoundRect(g, 578, 328, 26, 22, 4, washGrad(g, 578, 328, 22, '#e6c5a1', '#c79f77'), 1.5);
-    g.fillStyle = washGrad(g, 591, 334, 12, '#6d4b37', '#4a3224');
-    g.beginPath();
-    g.arc(591, 340, 6, 0, Math.PI * 2);
-    g.fill();
-    inkRoundRect(g, 584, 300, 32, 10, 5, washGrad(g, 584, 300, 10, '#faf0e1', '#e0cdb3'), 1.6);
-  }
-  if ((up.toys || 0) >= 3) {
-    // Cat bed
-    castEllipse(g, 49, 374, 23, 12.5);
-    g.fillStyle = washGrad(g, 54, 357, 26, '#94ba83', '#628754');
-    g.strokeStyle = INK;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.ellipse(54, 370, 22, 13, 0, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.fillStyle = washGrad(g, 54, 362, 14, '#fffaf2', '#eadbc4');
-    g.beginPath();
-    g.ellipse(54, 369, 14, 7, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  if ((up.toys || 0) >= 4) {
-    // Feather wand (kept clear of yarn/tree/dock)
-    g.strokeStyle = CAST_SHADOW;
-    g.lineWidth = 2.4;
-    g.beginPath();
-    g.moveTo(523, 363);
-    g.lineTo(545, 351);
-    g.stroke();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(526, 360);
-    g.lineTo(548, 348);
-    g.stroke();
-    drawLeaf(g, 553, 345.5, 6.2, 3.2, -0.4, '#94ba83', '#628754', 1.4, false);
-  }
-  if ((up.toys || 0) >= 5) {
-    // Cat wall perch
-    castRoundRect(g, 283, 49, 30, 6, 3);
-    inkRoundRect(g, 286, 46, 30, 6, 3, washGrad(g, 286, 46, 6, '#c29068', '#986a46'), 1.5);
-    g.fillStyle = washGrad(g, 289, 43, 3, '#fffdf9', '#ebd9c2');
-    g.fillRect(289, 43, 24, 3);
-  }
+function paintRoom(g, up, menu) {
+  const rng = makeRng(1337);
+  const decor = up.decor || 0, treats = up.treats || 0;
+  paintFloor(g, rng);
+  paintWall(g, rng);
+  paintWallDecor(g, up);
+  paintWindow(g, decor, treats);
+  paintDoor(g, decor);
+  paintRugs(g);
+  // half-round doormat
+  g.beginPath();
+  g.moveTo(224, 75); g.quadraticCurveTo(226, 92, 250, 92); g.quadraticCurveTo(274, 92, 276, 75);
+  g.closePath();
+  inkPath(g, PAL.berry, 1.6);
+  line(g, [231, 77, 235, 86, 250, 86.5, 269, 77], PAL.paper, 1.2);
+  paintCounter(g, up, menu);
+  paintFurniture(g, up);
+  paintLight(g, rng);
 }
 
 export function drawCachedRoom(ctx, up, menu) {
-  const key = JSON.stringify([
-    'inkwash-v10',
-    up.decor || 0,
-    up.treats || 0,
-    up.espresso || 0,
-    up.toys || 0,
-  ]);
+  const key = `${up.decor}|${up.treats}|${up.espresso}|${up.toys}|${menu}`;
   if (!roomCache || key !== roomKey) {
-    const [c, g] = makeOffscreen(WORLD.w, WORLD.h);
-    g.translate(-WORLD.x, -WORLD.y);
-    // plain wall above and floor below the sim area
-    g.fillStyle = '#f7e7d0';
-    g.fillRect(WORLD.x, WORLD.y, WORLD.w, -WORLD.y);
-    g.fillStyle = '#e8cfae';
-    g.fillRect(WORLD.x, H, WORLD.w, WORLD.y + WORLD.h - H);
-    drawFloor(g, W, H);
-    drawBackWall(g, W, up);
-    drawCounter(g, up);
-    drawLoungeProps(g, up);
-    roomCache = c;
     roomKey = key;
+    if (!roomCache) {
+      roomCache = document.createElement('canvas');
+      roomCache.width = WORLD.w * SCALE;
+      roomCache.height = WORLD.h * SCALE;
+    }
+    const g = roomCache.getContext('2d');
+    g.setTransform(SCALE, 0, 0, SCALE, -WORLD.x * SCALE, -WORLD.y * SCALE);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    paintRoom(g, up, menu);
   }
   ctx.drawImage(roomCache, WORLD.x, WORLD.y, WORLD.w, WORLD.h);
 }
 
-// Animated overlays on top of the cached room (sunbeam, dust motes, pendant halos, fairy lights, double-wisp steam)
-export function drawRoomAtmosphere(ctx, up, ui) {
-  const time = ui.time;
-  // Soft golden-cream diagonal sunlit rays streaming down-left from the window
-  const beam = ctx.createLinearGradient(455, 56, 338, 265);
-  beam.addColorStop(0, 'rgba(255, 250, 228, 0.34)');
-  beam.addColorStop(0.55, 'rgba(255, 248, 220, 0.14)');
-  beam.addColorStop(1, 'rgba(255, 248, 220, 0)');
-  ctx.fillStyle = beam;
-  ctx.beginPath();
-  ctx.moveTo(450, 60);
-  ctx.lineTo(504, 60);
-  ctx.lineTo(426, 252);
-  ctx.lineTo(350, 252);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(510, 60);
-  ctx.lineTo(562, 60);
-  ctx.lineTo(484, 252);
-  ctx.lineTo(432, 252);
-  ctx.closePath();
-  ctx.fill();
+// ---- live extras ----
 
-  // Gently drifting sunlit dust motes
-  for (let i = 0; i < 10; i++) {
-    const mx = 408 + ((i * 29 + time * (4.5 + (i % 3))) % 130);
-    const my = 74 + ((i * 37 + Math.sin(time * 0.85 + i) * 14 + time * 2.8) % 145);
-    const a = 0.28 + Math.sin(time * 1.9 + i) * 0.16;
-    ctx.fillStyle = `rgba(255, 253, 238, ${a})`;
-    ctx.beginPath();
-    ctx.arc(mx, my, 1.4 + (i % 2) * 0.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Soft warm pendant lamp halos
-  for (const lx of [46, 188]) {
-    const glow = ctx.createRadialGradient(lx, 14, 2, lx, 20, 28);
-    glow.addColorStop(0, 'rgba(255, 229, 152, 0.34)');
-    glow.addColorStop(0.55, 'rgba(255, 226, 145, 0.12)');
-    glow.addColorStop(1, 'rgba(255, 224, 140, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(lx, 20, 28, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Twinkling fairy lights when Cozy Decor >= 1
-  if ((up.decor || 0) >= 1) {
-    ctx.strokeStyle = 'rgba(74, 53, 42, 0.48)';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath();
-    ctx.moveTo(212, 4);
-    ctx.quadraticCurveTo(325, 16, 444, 4);
-    ctx.stroke();
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      const fx = 212 + t * 232;
-      const fy = 4 + Math.sin(t * Math.PI) * 6;
-      const glow = 0.65 + 0.35 * Math.sin(time * 3 + i);
-      ctx.fillStyle = `rgba(255, 229, 145, ${glow * 0.42})`;
-      ctx.beginPath();
-      ctx.arc(fx, fy + 2, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255, 232, 148, ${glow})`;
-      ctx.beginPath();
-      ctx.arc(fx, fy + 2, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+// one of two twinkle frames of the fairy light string
+function fairyFrame(n) {
+  return sprite(`fairy-${n}`, 244, 24, g => {
+    g.translate(-204, 0);
+    g.lineCap = 'round';
+    line(g, [212, 4, 270, 20, 328, 5], PAL.inkSoft, 1);
+    line(g, [328, 5, 386, 20, 444, 4], PAL.inkSoft, 1);
+    for (let i = 0; i < 12; i++) {
+      const t = (i % 6 + 0.5) / 6, x0 = i < 6 ? 212 : 328;
+      const x = x0 + 116 * t, y = 4 + 31 * t * (1 - t) + 4;
+      const on = i % 2 === n;
+      if (on) blob(g, x, y, 6.5, 6.5, 'rgba(255,224,130,0.42)', 0);
+      blob(g, x, y, 2.6, 3.4, on ? '#fff2b8' : [PAL.gold, PAL.berry, PAL.teal][i % 3], 0.9);
     }
-  }
+  });
+}
 
-  // Wavy steam wisps rising from the tip-jar-side mugs and espresso spout
-  ctx.lineCap = 'round';
-  for (let w = 0; w < 3; w++) {
-    const t = (time * 9 + w * 7) % 22;
-    const sx = 56 + w * 3 + Math.sin(time * 2 + w * 1.7 + t * 0.35) * 2.5;
-    ctx.strokeStyle = `rgba(255, 253, 248, ${0.38 * (1 - t / 22)})`;
-    ctx.lineWidth = 1.5;
+export function drawRoomAtmosphere(ctx, up, ui) {
+  const t = ui.reduced ? 0 : ui.time;
+  const alpha = ctx.globalAlpha;
+  if ((up.decor || 0) >= 1) {
+    const mix = ui.reduced ? 0 : (Math.sin(t * 2) + 1) / 2;
+    ctx.drawImage(fairyFrame(0), 204, -55, 244, 24);
+    ctx.globalAlpha = alpha * mix;
+    ctx.drawImage(fairyFrame(1), 204, -55, 244, 24);
+    ctx.globalAlpha = alpha;
+  }
+  // dust motes in the window light
+  ctx.fillStyle = '#fff4cf';
+  for (let i = 0; i < 8; i++) {
+    const p = (t * 0.035 + i * 0.137) % 1;
+    ctx.globalAlpha = alpha * 0.7 * Math.sin(p * Math.PI);
     ctx.beginPath();
-    ctx.moveTo(sx, 8 - t);
-    ctx.quadraticCurveTo(sx + 3, 3 - t, sx - 1, -2 - t);
+    ctx.arc(505 - p * 130 + (i % 4) * 14 + Math.sin(t + i) * 3, 70 + p * 170 + (i % 3) * 9, 1 + i % 2 * 0.5, 0, TAU);
+    ctx.fill();
+  }
+  // two steam curls: espresso machine and mugs
+  ctx.strokeStyle = '#fffaf0';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    const p = (t * 0.45 + i * 0.5) % 1;
+    const x = i ? 86 : 48, y = (i ? 24 : 24) - p * 14;
+    ctx.globalAlpha = alpha * 0.8 * (1 - p);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - 4, y - 3, x + 4, y - 6, x, y - 10);
     ctx.stroke();
   }
-  // Delicate double-wisp steam from espresso machine
-  ctx.lineCap = 'round';
-  for (let w = 0; w < 2; w++) {
-    const steam = (time * 13 + w * 5.5) % 11;
-    const alpha = 0.44 * (1 - steam / 11);
-    const sx = w === 0 ? 41 : 49;
-    const drift = Math.sin(time * 2.8 + w * 2.1) * 2;
-    ctx.strokeStyle = `rgba(255, 253, 248, ${alpha})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(sx, 14 - steam);
-    ctx.quadraticCurveTo(sx + drift + 2, 9.5 - steam, sx - drift * 0.6, 5 - steam);
-    ctx.stroke();
-  }
+  ctx.globalAlpha = alpha;
 }
