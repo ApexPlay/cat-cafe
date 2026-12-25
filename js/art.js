@@ -121,10 +121,94 @@ function yarn(g, x, y, r, colour) {
 
 const RAIL = -34;
 
-function paintWall(g, rng) {
+// ---- themes ----
+
+// what js/themes.js lookOf() returns; the default paints the room as it always was
+const DEFAULT_LOOK = { theme: 'cream', tier: 0 };
+const ROOM_THEMES = {
+  cream: { wall: [PAL.plasterTop, PAL.plaster], sky: PAL.sky, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: ['#d7e4e2', '#b7dbc0', '#aad2b6'] },
+  autumn: { wall: ['#f3e3d0', '#ead5bd'], sky: '#d3dadb', hills: ['#c9c6a8', '#bdb89c', '#a9a78a'], side: ['#d3dadb', '#d8ab85', '#cf9a76'] },
+  winter: { wall: ['#e9ecec', '#dbe2e4'], sky: '#dfe7ec', hills: ['#f4f6f5', '#f4f6f5', '#f4f6f5'], side: ['#dfe7ec', '#f4f6f5', '#f4f6f5'] },
+  bookshop: { wall: ['#dbe2d2', '#ccd6c2'], sky: PAL.sky, hills: ['#b3d9c9', '#a2caba', '#88b6a3'], side: ['#d7e4e2', '#b7dbc0', '#aad2b6'] },
+};
+const themeOf = look => ROOM_THEMES[look.theme] || ROOM_THEMES.cream;
+
+// rust leaf swag above the window
+function leafGarland(g) {
+  line(g, [436, -42, 470, -52, 506, -62, 542, -52, 576, -42], PAL.walnutDark, 1.2);
+  for (let i = 0; i <= 14; i++) {
+    const x = 436 + i * 10, y = -42 - 20 * (1 - ((i - 7) / 7) ** 2);
+    leaf(g, x, y, 10, i % 2 ? 2.2 : 0.9, ['#cf9a76', '#d9b06a', '#c07f6e'][i % 3], 0.9);
+  }
+}
+
+function bookRow(g, x) {
+  [[5, 16, PAL.rose], [6, 19, PAL.leaf], [4, 14, PAL.honey], [6, 17, PAL.walnut], [5, 15, PAL.gold]].forEach(([w, h, c]) => {
+    box(g, x, -2 - h, w, h, 1.5, c, 1.2, 0.3);
+    line(g, [x + 1, 1 - h, x + w - 1, 1 - h], PAL.paper, 1);
+    x += w + 0.6;
+  });
+}
+
+// ---- milestone awards ----
+
+function awardFrame(g, x, y, w, h) {
+  line(g, [x - w / 4, y + 1, x, y - 5, x + w / 4, y + 1], PAL.inkSoft, 0.9);
+  box(g, x - w / 2, y, w, h, 3, PAL.walnut, 1.6, 0.6);
+  box(g, x - w / 2 + 3, y + 3, w - 6, h - 6, 2, PAL.paper, 1, 0.4);
+}
+
+// tiers add up: each one stays when the next arrives
+function paintMilestones(g, tier) {
+  if (tier >= 1) { // two extra mugs on hooks under the shelf
+    for (const [x, c] of [[86, PAL.leaf], [100, PAL.honey]]) {
+      line(g, [x, 5, x, 10], PAL.ink, 1);
+      oval(g, x + 5, 13.5, 2.6, 2.8); stroke(g, PAL.ink, 1.2);
+      box(g, x - 4.5, 9, 9, 9, 3, c, 1.3, 0.4);
+    }
+  }
+  if (tier >= 2) { // framed paw print
+    awardFrame(g, 292, -27, 20, 24);
+    blob(g, 292, -12, 4.2, 3.4, PAL.roseDeep, 0);
+    for (const [dx, dy] of [[-4.4, -5], [0, -7], [4.4, -5]]) blob(g, 292 + dx, -12 + dy, 1.7, 2, PAL.roseDeep, 0);
+  }
+  if (tier >= 3) { // little fern on the shelf
+    for (const a of [-2.9, -2.4, -1.9, -1.2, -0.7, -0.2]) leaf(g, 186, -10, 10, a, PAL.leaf, 0.8);
+    pot(g, 186, -11, 10, PAL.terracotta);
+  }
+  if (tier >= 4) { // framed ribbon
+    awardFrame(g, 292, 4, 20, 24);
+    line(g, [290, 16, 288, 23], PAL.rose, 2.6);
+    line(g, [294, 16, 296, 23], PAL.rose, 2.6);
+    flower(g, 292, 13.5, 4.6, PAL.gold);
+  }
+  if (tier >= 5) { // a second plant and a teapot on their own shelf
+    box(g, 575, 17, 33, 5, 2, PAL.walnut, 1.4, 0.4);
+    for (const a of [-2.5, -1.9, -1.3, -0.7]) leaf(g, 600, 7, 10, a, PAL.leaf, 0.8);
+    pot(g, 600, 6, 11, PAL.rose);
+    line(g, [579, 11, 574, 7], PAL.walnutDark, 2.4);
+    oval(g, 590, 10, 3.5, 4); stroke(g, PAL.walnutDark, 1.4);
+    blob(g, 584, 10.5, 7, 6.2, PAL.paper, 1.4);
+    blob(g, 584, 4.5, 4, 1.6, PAL.honey, 1);
+    blob(g, 584, 2.6, 1.4, 1.4, PAL.honey, 0.8);
+    heartPath(g, 584, 11, 3); fill(g, PAL.rose);
+  }
+  if (tier >= 6) { // the big gold star
+    awardFrame(g, 353.5, -27, 26, 30);
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = k / 10 * TAU - Math.PI / 2, r = k % 2 ? 4 : 8.5;
+      g.lineTo(353.5 + Math.cos(a) * r, -11.5 + Math.sin(a) * r);
+    }
+    g.closePath();
+    inkPath(g, PAL.gold, 1.2);
+  }
+}
+
+function paintWall(g, rng, theme) {
   const wash = g.createLinearGradient(0, WORLD.y, 0, 72);
-  wash.addColorStop(0, PAL.plasterTop);
-  wash.addColorStop(1, PAL.plaster);
+  wash.addColorStop(0, theme.wall[0]);
+  wash.addColorStop(1, theme.wall[1]);
   g.fillStyle = wash;
   g.fillRect(WORLD.x, WORLD.y, WORLD.w, 72 - WORLD.y);
 
@@ -216,7 +300,7 @@ function flowerGarland(g) {
   pts.forEach(([x, y], i) => flower(g, x, y, 3.8, i % 2 ? PAL.blush : PAL.rose));
 }
 
-function paintCounter(g, up, menu) {
+function paintCounter(g, up, menu, look) {
   const esp = up.espresso || 0, treats = up.treats || 0;
   // arched shelf unit on the wall
   shadow(g, 122, 2, 98, 6);
@@ -229,8 +313,9 @@ function paintCounter(g, up, menu) {
     blob(g, x, -8, 3.6, 4, lid, 0);
     box(g, x - 5, -21 + i % 2 * 3, 10, 4, 1.5, PAL.walnut, 1.2, 0.3);
   });
-  // cups
-  [[78, PAL.rose], [91, PAL.honey]].forEach(([x, c]) => {
+  // cups, or a row of books in the bookshop
+  if (look.theme === 'bookshop') bookRow(g, 72);
+  else [[78, PAL.rose], [91, PAL.honey]].forEach(([x, c]) => {
     oval(g, x + 5.5, -8, 3, 3); stroke(g, PAL.ink, 1.4);
     box(g, x - 5, -12, 10, 10, 4, c, 1.4, 0.5);
     line(g, [x - 2.5, -9, x - 2.5, -6], light(c), 1.4);
@@ -422,33 +507,47 @@ function portrait(g, x, kind) {
   box(g, x - 6, y + 27.5, 12, 3.5, 1.7, [PAL.rose, PAL.gold, PAL.honey][kind], 0.9, 0.3);
 }
 
-function paintWindow(g, decor, treats) {
-  const arch = d => {
-    g.beginPath();
-    g.moveTo(450 + d, 56 - d);
-    g.lineTo(450 + d, 2);
-    g.bezierCurveTo(450 + d, -41 + d * 1.3, 562 - d, -41 + d * 1.3, 562 - d, 2);
-    g.lineTo(562 - d, 56 - d);
-    g.closePath();
-  };
+function windowArch(g, d) {
+  g.beginPath();
+  g.moveTo(450 + d, 56 - d);
+  g.lineTo(450 + d, 2);
+  g.bezierCurveTo(450 + d, -41 + d * 1.3, 562 - d, -41 + d * 1.3, 562 - d, 2);
+  g.lineTo(562 - d, 56 - d);
+  g.closePath();
+}
+
+function paintWindow(g, decor, treats, look) {
+  const arch = d => windowArch(g, d);
+  const theme = themeOf(look), winter = look.theme === 'winter', autumn = look.theme === 'autumn';
   arch(-3); inkPath(g, PAL.walnut, 2);
-  arch(3); fill(g, PAL.sky);
+  arch(3); fill(g, theme.sky);
   g.save();
   g.clip();
-  blob(g, 536, -10, 11, 11, '#ffe9c4', 0);
+  if (!autumn) blob(g, 536, -10, 11, 11, '#ffe9c4', 0);
   for (const [x, y] of [[476, -8], [520, 6]]) {
     for (const [dx, dy, r] of [[-8, 1, 5], [0, -2, 7], [8, 1, 5.5]]) blob(g, x + dx, y + dy, r, r * 0.8, '#fff3f0', 0);
   }
-  blob(g, 478, 58, 52, 33, '#b3d9c9', 0);
-  blob(g, 548, 60, 48, 30, '#a2caba', 0);
+  blob(g, 478, 58, 52, 33, theme.hills[0], 0);
+  blob(g, 548, 60, 48, 30, theme.hills[1], 0);
+  if (autumn) { // rust trees
+    for (const [x, y, r] of [[466, 28, 9], [478, 36, 7], [546, 32, 10], [556, 42, 6]]) {
+      line(g, [x, y, x, y + 16], PAL.walnutDark, 2);
+      blob(g, x, y, r, r * 1.15, '#cf9a76', 0.8);
+    }
+  }
   // small town
   for (const [x, y, w, h, roof] of [[486, 30, 11, 14, PAL.rose], [500, 24, 9, 22, PAL.terracotta], [512, 31, 13, 14, PAL.honey], [528, 35, 9, 10, PAL.gold]]) {
     box(g, x, y, w, h, 1.5, PAL.paper, 0.8, 0.2);
     g.beginPath(); g.moveTo(x - 2, y + 1); g.lineTo(x + w / 2, y - 7); g.lineTo(x + w + 2, y + 1); g.closePath();
-    inkPath(g, roof, 0.8);
+    inkPath(g, winter ? '#f4f6f5' : roof, 0.8);
     blob(g, x + w / 2, y + 6, 1.6, 2, PAL.gold, 0);
   }
-  blob(g, 500, 70, 80, 26, '#88b6a3', 0);
+  blob(g, 500, 70, 80, 26, theme.hills[2], 0);
+  if (winter) { // frost in the corners
+    for (const [x, y, rx, ry] of [[455, 52, 17, 9], [454, 42, 6, 12], [557, 52, 17, 9], [558, 42, 6, 12], [462, -14, 11, 6], [550, -14, 11, 6]]) {
+      blob(g, x, y, rx, ry, 'rgba(255,255,255,0.75)', 0);
+    }
+  }
   g.restore();
   arch(3); stroke(g, PAL.ink, 1.6);
   // mullions
@@ -489,6 +588,7 @@ function paintWindow(g, decor, treats) {
     box(g, 455, 68, 52, 9, 4, PAL.terracotta, 1.4, 0.6);
   }
   if (treats >= 5) box(g, 547, 49, 12, 7, 3, PAL.goldPale, 1.2, 0.5);
+  if (autumn) leafGarland(g);
 }
 
 function hangingPlant(g, x) {
@@ -737,11 +837,11 @@ function paintFurniture(g, up) {
 
 const RIGHT = () => WORLD.x + WORLD.w, BOTTOM = () => WORLD.y + WORLD.h;
 
-function sideWindow(g, x) {
+function sideWindow(g, x, [sky, far, near]) {
   box(g, x - 4, -22, 80, 84, 26, PAL.walnut, 2);
-  box(g, x + 2, -16, 68, 72, 22, '#d7e4e2', 1.4);
-  blob(g, x + 20, 42, 20, 12, '#b7dbc0', 0);
-  blob(g, x + 52, 46, 22, 14, '#aad2b6', 0);
+  box(g, x + 2, -16, 68, 72, 22, sky, 1.4);
+  blob(g, x + 20, 42, 20, 12, far, 0);
+  blob(g, x + 52, 46, 22, 14, near, 0);
   blob(g, x + 50, 2, 8, 8, PAL.goldPale, 0);
   line(g, [x + 36, -16, x + 36, 56], PAL.walnut, 2);
   line(g, [x + 2, 20, x + 70, 20], PAL.walnut, 2);
@@ -839,7 +939,7 @@ function lamp(g, x, y) {
 }
 
 // everything outside CORE, so a wide or tall view never shows bare wall or floor
-function paintWings(g) {
+function paintWings(g, theme) {
   // high on the wall: bunting, lamps and shelves
   const flags = [PAL.blush, PAL.goldPale, '#b7dbc0', '#eda69a'];
   for (let x = WORLD.x, k = 0; x < RIGHT(); x += 150) {
@@ -859,7 +959,7 @@ function paintWings(g) {
 
   // left wing
   jarShelf(g, -252, -20, 76);
-  sideWindow(g, -150);
+  sideWindow(g, -150, theme.side);
   portrait(g, -214, 1);
   hangingPlant(g, -34);
   ovalRug(g, -130, 285, 96, 40, '#cbe8d9');
@@ -874,7 +974,7 @@ function paintWings(g) {
 
   // right wing
   hangingPlant(g, 668);
-  sideWindow(g, 710);
+  sideWindow(g, 710, theme.side);
   jarShelf(g, 812, -8, 80);
   ovalRug(g, 772, 290, 98, 42, '#ffe2a8');
   catTree(g, 708, 160);
@@ -974,13 +1074,13 @@ function paintLight(g, rng) {
   }
 }
 
-function paintRoom(g, up, menu) {
+function paintRoom(g, up, menu, look) {
   const rng = makeRng(1337);
   const decor = up.decor || 0, treats = up.treats || 0;
   paintFloor(g, rng);
-  paintWall(g, rng);
+  paintWall(g, rng, themeOf(look));
   paintWallDecor(g, up);
-  paintWindow(g, decor, treats);
+  paintWindow(g, decor, treats, look);
   paintDoor(g, decor);
   paintRugs(g);
   // half-round doormat
@@ -989,15 +1089,16 @@ function paintRoom(g, up, menu) {
   g.closePath();
   inkPath(g, '#e7bda6', 1.4);
   line(g, [231, 77, 235, 86, 250, 86.5, 269, 77], PAL.paper, 1.2);
-  paintCounter(g, up, menu);
+  paintCounter(g, up, menu, look);
+  paintMilestones(g, look.tier);
   paintFurniture(g, up);
-  paintWings(g);
+  paintWings(g, themeOf(look));
   paintCute(g);
   paintLight(g, rng);
 }
 
-export function drawCachedRoom(ctx, up, menu) {
-  const key = `${up.decor}|${up.treats}|${up.espresso}|${up.toys}|${menu}`;
+export function drawCachedRoom(ctx, up, menu, look = DEFAULT_LOOK) {
+  const key = `${up.decor}|${up.treats}|${up.espresso}|${up.toys}|${menu}|${look.theme}|${look.tier}`;
   if (!roomCache || key !== roomKey) {
     roomKey = key;
     if (!roomCache) {
@@ -1009,7 +1110,7 @@ export function drawCachedRoom(ctx, up, menu) {
     g.setTransform(SCALE, 0, 0, SCALE, -WORLD.x * SCALE, -WORLD.y * SCALE);
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    paintRoom(g, up, menu);
+    paintRoom(g, up, menu, look);
   }
   ctx.drawImage(roomCache, WORLD.x, WORLD.y, WORLD.w, WORLD.h);
 }
@@ -1033,9 +1134,47 @@ function fairyFrame(n) {
   });
 }
 
-export function drawRoomAtmosphere(ctx, up, ui) {
+const RAIN_DROPS = 14, SNOW_FLAKES = 12;
+const RAIN_SPEED = 0.5, SNOW_SPEED = 0.07; // window heights per second
+const SKY_TOP = -30, SKY_DEPTH = 76;
+
+// rain or snow behind the glass; keeps clear of the curtains once they are up
+function drawWeather(ctx, up, theme, t) {
+  if (theme !== 'autumn' && theme !== 'winter') return;
+  const rain = theme === 'autumn';
+  const left = (up.decor || 0) >= 2 ? 470 : 458, width = 1012 - left * 2;
+  ctx.save();
+  windowArch(ctx, 3);
+  ctx.clip();
+  ctx.beginPath();
+  for (let i = 0; i < (rain ? RAIN_DROPS : SNOW_FLAKES); i++) {
+    const p = (t * (rain ? RAIN_SPEED : SNOW_SPEED) + i * 0.618) % 1;
+    const x = left + (i * 0.381 % 1) * width + (rain ? 0 : Math.sin(t + i) * 3);
+    const y = SKY_TOP + p * SKY_DEPTH;
+    if (rain) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 2, y + 7);
+    } else {
+      ctx.moveTo(x + 1.8, y);
+      ctx.arc(x, y, 1.2 + i % 3 * 0.3, 0, TAU);
+    }
+  }
+  if (rain) {
+    ctx.strokeStyle = '#8fa3b0';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawRoomAtmosphere(ctx, up, ui, look = DEFAULT_LOOK) {
   const t = ui.reduced ? 0 : ui.time;
   const alpha = ctx.globalAlpha;
+  drawWeather(ctx, up, look.theme, t);
   if ((up.decor || 0) >= 1) {
     const mix = ui.reduced ? 0 : (Math.sin(t * 2) + 1) / 2;
     ctx.drawImage(fairyFrame(0), 204, -55, 244, 24);
