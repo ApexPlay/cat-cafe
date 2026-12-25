@@ -10,6 +10,8 @@ const SCALE = 2;
 const TAU = Math.PI * 2;
 const dark = c => shade(c, -28);
 const light = c => shade(c, 30);
+// honey oak for scratching posts and cat trees, apart from the rosy walnut furniture
+const OAK = '#cc9a66', OAK_ROPE = '#e8c592', OAK_LINE = '#ac7a4c';
 let roomCache = null;
 let roomKey = '';
 
@@ -745,9 +747,9 @@ function paintFurniture(g, up) {
 
   // scratching post
   shadow(g, 326, 396, 17, 5);
-  blob(g, 326, 394, 15, 5.5, PAL.walnut, 1.6);
-  box(g, 320.5, 368, 11, 26, 3, '#e4b99a', 1.6, 0.6);
-  for (let y = 373; y < 393; y += 4.5) line(g, [321, y, 326, y + 2, 331, y], PAL.walnut, 1);
+  blob(g, 326, 394, 15, 5.5, OAK, 1.6);
+  box(g, 320.5, 368, 11, 26, 3, OAK_ROPE, 1.6, 0.6);
+  for (let y = 373; y < 393; y += 4.5) line(g, [321, y, 326, y + 2, 331, y], OAK_LINE, 1);
   blob(g, 326, 367, 11, 4.5, PAL.rose, 1.6);
 
   yarn(g, 368, 383, 7, PAL.rose);
@@ -779,10 +781,10 @@ function paintFurniture(g, up) {
   }
   if (toys >= 2) { // cat tree
     shadow(g, 601, 364, 30, 7);
-    box(g, 576, 355, 50, 10, 4, PAL.walnut, 1.8, 0.8);
+    box(g, 576, 355, 50, 10, 4, OAK, 1.8, 0.8);
     for (const [x, y, h] of [[586, 318, 38], [606, 300, 56]]) {
-      box(g, x - 4, y, 8, h, 2, '#e4b99a', 1.6, 0.4);
-      for (let k = y + 6; k < y + h - 3; k += 6) line(g, [x - 3.5, k, x + 3.5, k + 2], PAL.walnut, 1);
+      box(g, x - 4, y, 8, h, 2, OAK_ROPE, 1.6, 0.4);
+      for (let k = y + 6; k < y + h - 3; k += 6) line(g, [x - 3.5, k, x + 3.5, k + 2], OAK_LINE, 1);
     }
     box(g, 573, 316, 30, 9, 4.5, PAL.honey, 1.8, 0.8);
     box(g, 592, 296, 33, 10, 5, PAL.rose, 1.8, 0.8);
@@ -892,8 +894,9 @@ function ovalRug(g, x, y, rx, ry, colour) {
 }
 
 function pouf(g, x, y, colour) {
-  shadow(g, x, y + 10, 30, 10);
-  blob(g, x, y + 3, 28, 16, shade(colour, -14), 1.8);
+  shadow(g, x, y + 10, 32, 11);
+  blob(g, x - 2, y + 11, 29, 10, 'rgba(134,84,106,0.2)', 0); // contact shadow
+  blob(g, x, y + 3, 28, 16, shade(colour, -34), 1.8);
   blob(g, x, y - 3, 28, 13, colour, 1.8);
   blob(g, x, y - 3, 3, 2, shade(colour, -26), 0);
 }
@@ -911,11 +914,11 @@ function sofa(g, x, y) {
 
 function catTree(g, x, y) {
   shadow(g, x, y + 4, 34, 9);
-  box(g, x - 28, y - 6, 56, 11, 5, '#e1b59e', 1.6);
-  box(g, x - 6, y - 66, 12, 62, 4, '#edd2bf', 1.6);
-  for (let k = y - 60; k < y - 8; k += 6) line(g, [x - 6, k, x + 6, k + 2], PAL.walnut, 0.7);
+  box(g, x - 28, y - 6, 56, 11, 5, OAK, 1.6);
+  box(g, x - 6, y - 66, 12, 62, 4, OAK_ROPE, 1.6);
+  for (let k = y - 60; k < y - 8; k += 6) line(g, [x - 6, k, x + 6, k + 2], OAK_LINE, 0.8);
   blob(g, x - 8, y - 68, 27, 9, '#eda69a', 1.8);
-  blob(g, x + 22, y - 36, 18, 6, '#ebbfa1', 1.6);
+  blob(g, x + 22, y - 36, 18, 6, OAK, 1.6);
   line(g, [x + 30, y - 32, x + 31, y - 18], PAL.inkSoft, 0.9);
   blob(g, x + 31, y - 15, 4, 4, PAL.rose, 1);
 }

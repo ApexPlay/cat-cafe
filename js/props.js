@@ -5,6 +5,8 @@ import { PAL, CAST_SHADOW, shade, inkPath, heartPath, sprite } from './ink.js';
 const TAU = Math.PI * 2;
 const dark = c => shade(c, -28);
 const light = c => shade(c, 30);
+const BASE = '#85575f'; // chair legs and table bases, a step under walnutDark
+const TRIM = '#e6bcab'; // pale wood trim on seats and table rims
 
 function oval(g, x, y, rx, ry, rot = 0) {
   g.beginPath();
@@ -53,7 +55,7 @@ function paintChair(g, level) {
     g.moveTo(x + s * 15, y - 18);
     g.quadraticCurveTo(x + s * 19, y - 6, x + s * 17, y + 7);
     stroke(g, PAL.ink, 5.6);
-    stroke(g, PAL.walnutDark, 2.8);
+    stroke(g, BASE, 2.8);
   }
 
   // bentwood hoop
@@ -82,6 +84,9 @@ function paintChair(g, level) {
   // seat
   oval(g, x, y - 13, 20, 7);
   inkPath(g, dark(wood), 2);
+  g.beginPath();
+  g.ellipse(x, y - 13.6, 17.5, 5.2, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+  stroke(g, TRIM, 1.5);
 
   if (cushion) {
     const pad = () => bowed(g, [[x - 14, y - 52], [x + 14, y - 53], [x + 12, y - 37], [x - 12, y - 36]], 7, 2);
@@ -155,9 +160,9 @@ function paintTable(g, i, occupied, hovered) {
     g.moveTo(x, y + 13);
     g.quadraticCurveTo(x + fx * 0.7, y + 12, x + fx, y + fy);
     stroke(g, PAL.ink, 6.4);
-    stroke(g, PAL.walnutDark, 3.4);
+    stroke(g, BASE, 3.4);
     oval(g, x + fx * 1.05, y + fy + 0.6, 4.6, 3);
-    inkPath(g, PAL.walnut, 1.4);
+    inkPath(g, PAL.walnutDark, 1.4);
     g.beginPath();
     g.moveTo(x + fx * 1.05 - 1.3, y + fy + 1.6); g.lineTo(x + fx * 1.05 - 1.3, y + fy + 3);
     g.moveTo(x + fx * 1.05 + 1.3, y + fy + 1.6); g.lineTo(x + fx * 1.05 + 1.3, y + fy + 3);
@@ -172,7 +177,7 @@ function paintTable(g, i, occupied, hovered) {
   g.bezierCurveTo(x + 6, y + 17, x + 9, y + 14, x + 6, y + 11);
   g.bezierCurveTo(x + 3, y + 9, x + 1, y + 7, x + 7, y + 4);
   g.closePath();
-  inkPath(g, dark(PAL.walnut), 1.6);
+  inkPath(g, BASE, 1.6);
   g.beginPath();
   g.moveTo(x - 4, y + 12.5);
   g.quadraticCurveTo(x - 6, y + 14.5, x - 2.5, y + 15.5);
@@ -191,6 +196,8 @@ function paintTable(g, i, occupied, hovered) {
   g.moveTo(x - 40, ty + 6);
   g.bezierCurveTo(x - 14, ty + 14, x + 8, ty + 6, x + 40, ty + 8);
   stroke(g, PAL.walnutDark, 0.9);
+  tablePath(g, shape, x, ty);
+  stroke(g, TRIM, 4.4); // half of it is clipped off: a thin pale rim inside the outline
   g.restore();
   tablePath(g, shape, x, ty);
   stroke(g, PAL.ink, 2);
