@@ -5,7 +5,7 @@ import {
 import {
   isSoundEnabled, toggleSound, playServe, playPet, playCoin, playBuy, playLeave,
 } from './audio.js';
-import { PAL, INK, WORLD, sprite } from './ink.js';
+import { PAL, INK, CORE, WORLD, sprite } from './ink.js';
 import { drawCachedRoom, drawRoomAtmosphere } from './art.js';
 import { drawDrinkIcon, drawChair, drawTable, drawOrderBubble, drawTipBadge, drawPawTrail } from './props.js';
 import { drawGuestBack, drawGuestFront, drawGuestWalking, drawServer, drawBarista } from './people.js';
@@ -60,6 +60,10 @@ const helpSheet = $('help-sheet');
 const resetModal = $('reset-modal');
 const shopDrawer = $('shop-drawer');
 const goalEl = $('goal');
+const panelBtn = $('btn-panel');
+// wide screens have room for the panel beside the cafe; others lay it over
+const dockedMq = matchMedia('(min-width: 1100px)');
+const UI_KEY = 'cat-cafe-ui';
 const goalName = $('goal-name');
 const goalNum = $('goal-num');
 const goalFill = $('goal-fill');
@@ -86,8 +90,8 @@ const setHidden = (el, v) => setOnce(el, 'hidden', !!v, (e, x) => { e.classList.
 
 // Purely visual UI state (kept out of deterministic sim state)
 let activeTab = 'upgrades';
-let drawerOpen = false;
-let shopIsDrawer = false;
+let shopOpen = false;
+try { shopOpen = !!JSON.parse(localStorage.getItem(UI_KEY))?.open; } catch { /* first visit */ }
 let hoverTarget = null;
 let previewNextTable = false;
 let panelSig = '';
@@ -103,7 +107,7 @@ let actors = createActors();
 let seenSimFx = new WeakSet();
 const announced = new Map();
 // part of the world (ink.js WORLD) shown on the canvas
-const view = { x: 0, y: WORLD.y, w: WORLD.w, h: WORLD.h };
+const view = { ...CORE };
 let cssScale = 1;
 let labelPx = 13;
 
@@ -199,12 +203,20 @@ function announce(text) {
 // CANVAS SIZE
 // ============================================================================
 function layoutView() {
-  // the whole room height always shows; phones trim the plain side walls
+  // the view takes the shape of the space it has: the core room always shows, and
+  // the painted room around it fills the rest. Phones trim the plain side walls.
+  const { clientWidth: sw, clientHeight: sh } = frameEl.parentElement;
+  if (!sw || !sh) return;
   const narrow = innerWidth <= 640 && innerHeight > innerWidth;
-  view.x = narrow ? 24 : 0;
-  view.w = narrow ? 592 : WORLD.w;
-  view.y = WORLD.y;
-  view.h = WORLD.h;
+  const baseW = narrow ? 592 : CORE.w;
+  const ar = sw / sh;
+  const wide = ar >= baseW / CORE.h;
+  view.w = wide ? Math.min(CORE.h * ar, WORLD.w) : baseW;
+  view.h = wide ? CORE.h : Math.min(baseW / ar, WORLD.h);
+  view.x = CORE.x + (CORE.w - view.w) / 2;
+  // spare height goes mostly below the room, some up the wall
+  view.y = Math.max(WORLD.y, Math.min(CORE.y - Math.min(164, (view.h - CORE.h) * 0.35),
+    WORLD.y + WORLD.h - view.h));
   frameEl.style.setProperty('--ar', (view.w / view.h).toFixed(4));
 }
 
@@ -224,18 +236,16 @@ function resizeCanvas() {
   labelPx = Math.max(13, Math.ceil(11 / cssScale));
 }
 
-function checkShopMode() {
-  const was = shopDrawer.classList.contains('open');
-  shopDrawer.classList.remove('open');
-  shopIsDrawer = getComputedStyle(shopDrawer).display === 'none';
-  if (!shopIsDrawer) drawerOpen = false;
-  shopDrawer.classList.toggle('open', was && shopIsDrawer);
+function syncShop() {
+  shopDrawer.classList.toggle('open', shopOpen);
+  panelBtn.setAttribute('aria-expanded', String(shopOpen));
+  panelBtn.setAttribute('aria-label', shopOpen ? 'Close the shop panel' : 'Open the shop panel');
+  setText(panelBtn.querySelector('.tab-label'), shopOpen ? 'Close' : 'Open');
   syncTabs();
 }
 
 function onResize() {
   layoutView();
-  checkShopMode();
   resizeCanvas();
   lastRender = 0;
   if (!homeScreen.classList.contains('hidden')) drawHomeRoom();
@@ -332,7 +342,7 @@ function updateOnboarding() {
     const goal = findGoal();
     if (goal && s.coins >= goal.cost) {
       text = 'You can afford something new. Buy it!';
-      const btn = shopIsDrawer && !drawerOpen
+      const btn = !shopOpen
         ? $(`tab-${goal.tab}`)
         : panel.querySelector(`[data-id="${goal.id}"]`) || $(`tab-${goal.tab}`);
       target = { el: btn };
@@ -349,9 +359,11 @@ function updateOnboarding() {
   } else {
     const r = cv.getBoundingClientRect();
     const x = r.left + (target.x - view.x) * cssScale;
-    // an open drawer covers the right of the cafe: don't point through it
-    if (drawerOpen && x > shopDrawer.getBoundingClientRect().left) setHidden(pointerEl, true);
-    else pointAt(x, r.top + (target.y - view.y) * cssScale);
+    const y = r.top + (target.y - view.y) * cssScale;
+    // a panel laid over the cafe: don't point through it
+    const over = shopOpen && !dockedMq.matches && shopDrawer.getBoundingClientRect();
+    if (over && x > over.left && y > over.top) setHidden(pointerEl, true);
+    else pointAt(x, y);
   }
 }
 
@@ -447,16 +459,15 @@ function drawHomeRoom() {
   homeCv.width = Math.round(innerWidth * dpr);
   homeCv.height = Math.round(innerHeight * dpr);
   const g = homeCv.getContext('2d');
-  const k = Math.max(homeCv.width / WORLD.w, homeCv.height / WORLD.h) * 1.15;
+  const k = Math.max(homeCv.width / CORE.w, homeCv.height / CORE.h) * 1.15;
   g.setTransform(k, 0, 0, k,
-    homeCv.width / 2 - (WORLD.x + WORLD.w / 2) * k,
-    homeCv.height / 2 - (WORLD.y + WORLD.h / 2) * k);
+    homeCv.width / 2 - (CORE.x + CORE.w / 2) * k,
+    homeCv.height / 2 - (CORE.y + CORE.h / 2) * k);
   drawCachedRoom(g, s.up, s.menu);
 }
 
 let homeTimer = 0;
 function showHome() {
-  setDrawer(false);
   pauseOverlay.classList.add('hidden');
   const saved = hadExistingSave || s.served > 0;
   $('btn-play').textContent = saved ? 'Continue' : 'Open the cafe';
@@ -510,7 +521,8 @@ $('btn-confirm-reset').addEventListener('click', () => {
   lastGoalAt = 0;
   catchupBanner.classList.add('hidden');
   panelSig = '';
-  setDrawer(false, 'upgrades');
+  activeTab = 'upgrades';
+  syncShop();
   clearInterval(homeTimer);
   for (const el of LAYERS) el.classList.add('hidden');
   syncLayers();
@@ -584,7 +596,7 @@ cv.addEventListener('pointerleave', () => {
 });
 cv.addEventListener('pointerdown', e => {
   if (layer()) return;
-  if (drawerOpen) setDrawer(false);
+  if (shopOpen && !dockedMq.matches) setShop(false);
   const [x, y] = toWorld(e.clientX, e.clientY);
   const hit = findTarget(x, y);
   if (!hit) addFx(fx, 'paw', x, y);
@@ -599,7 +611,7 @@ addEventListener('keydown', e => {
   const top = layer();
   if (e.key === 'Escape') {
     if (top && top !== homeScreen) closeLayer(top);
-    else if (!top && drawerOpen) setDrawer(false);
+    else if (!top && shopOpen && !dockedMq.matches) setShop(false);
     else if (!top) setPaused(true);
     return;
   }
@@ -942,7 +954,7 @@ function updateHUD(now) {
 
 function syncTabs() {
   for (const t of drawerTabs) {
-    const active = t.dataset.tab === activeTab && (drawerOpen || !shopIsDrawer);
+    const active = t.dataset.tab === activeTab && shopOpen;
     t.classList.toggle('active', active);
     t.setAttribute('aria-selected', String(active));
   }
@@ -950,12 +962,12 @@ function syncTabs() {
   panel.setAttribute('aria-labelledby', `tab-${activeTab}`);
 }
 
-function setDrawer(open, tab = activeTab) {
-  drawerOpen = open && shopIsDrawer;
+function setShop(open, tab = activeTab) {
+  shopOpen = open;
   activeTab = tab;
-  shopDrawer.classList.toggle('open', drawerOpen);
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ open })); } catch { /* private mode */ }
   previewNextTable = false;
-  syncTabs();
+  syncShop();
   buildPanel();
   updateOnboarding();
 }
@@ -963,17 +975,18 @@ function setDrawer(open, tab = activeTab) {
 for (const tab of drawerTabs) {
   tab.addEventListener('click', () => {
     const target = tab.dataset.tab;
-    setDrawer(!(drawerOpen && activeTab === target), target);
+    setShop(!(shopOpen && activeTab === target), target);
   });
 }
+panelBtn.addEventListener('click', () => setShop(!shopOpen));
 $('btn-close-drawer').addEventListener('click', () => {
-  setDrawer(false);
-  $(`tab-${activeTab}`).focus();
+  setShop(false);
+  panelBtn.focus();
 });
 goalEl.addEventListener('click', () => {
   const goal = findGoal();
   if (!goal) return;
-  setDrawer(true, goal.tab);
+  setShop(true, goal.tab);
   const row = panel.querySelector(`[data-row="${goal.id}"]`);
   if (!row) return;
   row.scrollIntoView({ block: 'nearest' });
@@ -1222,10 +1235,13 @@ for (const f of s.fx) seenSimFx.add(f);
 shownCoins = s.coins;
 lastRank = rankIndex();
 addEventListener('resize', onResize);
+// opening or closing the panel changes the room's space
+new ResizeObserver(onResize).observe(frameEl.parentElement);
 new ResizeObserver(() => {
   resizeCanvas();
   lastRender = 0;
 }).observe(cv);
+syncShop();
 onResize();
 syncSoundUI();
 buildPanel();

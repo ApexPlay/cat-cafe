@@ -13,7 +13,10 @@ export const PAL = {
 };
 export const INK = PAL.ink;
 export const CAST_SHADOW = PAL.shadow;
-export const WORLD = { x: 0, y: -96, w: 640, h: 600 };
+// CORE is where the game happens. WORLD is everything painted: the room carries on
+// around CORE so any screen shape can be filled without stretching.
+export const CORE = { x: 0, y: -96, w: 640, h: 600 };
+export const WORLD = { x: -260, y: -260, w: 1160, h: 1060 };
 
 export function washGrad(g, x, y, h, top, bot) {
   const grad = g.createLinearGradient(x, y, x, y + h);

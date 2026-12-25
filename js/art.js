@@ -126,30 +126,30 @@ function paintWall(g, rng) {
   wash.addColorStop(0, PAL.plasterTop);
   wash.addColorStop(1, PAL.plaster);
   g.fillStyle = wash;
-  g.fillRect(0, WORLD.y, 640, 72 - WORLD.y);
+  g.fillRect(WORLD.x, WORLD.y, WORLD.w, 72 - WORLD.y);
 
   // soft limewash blooms
   g.save();
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 130; i++) {
     g.globalAlpha = 0.14;
-    blob(g, rng() * 640, WORLD.y + rng() * 168, 24 + rng() * 44, 10 + rng() * 18,
+    blob(g, WORLD.x + rng() * WORLD.w, WORLD.y + rng() * (64 - WORLD.y), 24 + rng() * 44, 10 + rng() * 18,
       ['#fffcf4', '#e8d4b8', '#fffae8'][i % 3], 0, rng() - 0.5);
   }
   g.restore();
 
   // slim picture rail
-  box(g, -6, RAIL - 2, 652, 4, 2, '#dec4a2', 1, 0.5);
+  box(g, WORLD.x - 6, RAIL - 2, WORLD.w + 12, 4, 2, '#dec4a2', 1, 0.5);
 
   // pale wood wainscot
   g.fillStyle = washGrad(g, 0, 46, 27, '#dec4a2', '#cca880');
-  g.fillRect(0, 46, 640, 27);
-  for (let x = 6; x < 640; x += 44) {
+  g.fillRect(WORLD.x, 46, WORLD.w, 27);
+  for (let x = 6 - 44 * 7; x < WORLD.x + WORLD.w; x += 44) {
     soft(g, x, 54, 34, 12, 4, 1);
     stroke(g, 'rgba(255,252,245,.45)', 1.2);
   }
-  box(g, -6, 43, 652, 5.5, 3, '#d9ba94', 1.2, 0.6);
-  line(g, [0, 45, 640, 45], 'rgba(255,252,245,.6)', 1);
-  box(g, -6, 69, 652, 5.5, 2, '#c8a782', 1, 0.4);
+  box(g, WORLD.x - 6, 43, WORLD.w + 12, 5.5, 3, '#d9ba94', 1.2, 0.6);
+  line(g, [WORLD.x, 45, WORLD.x + WORLD.w, 45], 'rgba(255,252,245,.6)', 1);
+  box(g, WORLD.x - 6, 69, WORLD.w + 12, 5.5, 2, '#c8a782', 1, 0.4);
 }
 
 function paintDoor(g, decor) {
@@ -526,17 +526,17 @@ function paintWallDecor(g, up) {
 function paintFloor(g, rng) {
   g.save();
   g.fillStyle = washGrad(g, 0, 72, 432, '#f1e3ce', '#e8d5b8');
-  g.fillRect(0, 72, 640, 440);
+  g.fillRect(WORLD.x, 72, WORLD.w, BOTTOM() - 72);
   // soft sun wash from the window
   const sun = g.createRadialGradient(488, 124, 18, 438, 168, 260);
   sun.addColorStop(0, 'rgba(247,236,218,.92)');
   sun.addColorStop(0.55, 'rgba(247,236,218,.36)');
   sun.addColorStop(1, 'rgba(247,236,218,0)');
   g.fillStyle = sun;
-  g.fillRect(0, 72, 640, 440);
+  g.fillRect(WORLD.x, 72, WORLD.w, BOTTOM() - 72);
   // long pale planks with soft seams and a little grain
-  for (let row = 0, y = 72; y < 504; row++, y += 26) {
-    for (let x = (row % 2) * 56 - 112; x < 640; x += 112) {
+  for (let row = 0, y = 72; y < BOTTOM(); row++, y += 26) {
+    for (let x = (row % 2) * 56 - 336; x < RIGHT(); x += 112) {
       const v = rng();
       g.fillStyle = v > 0.45 ? `rgba(176,134,92,${0.025 + (v - 0.45) * 0.06})`
         : `rgba(255,249,236,${0.04 + (0.45 - v) * 0.09})`;
@@ -554,9 +554,9 @@ function paintFloor(g, rng) {
       g.stroke();
     }
     g.fillStyle = 'rgba(162,126,94,0.112)';
-    g.fillRect(0, y, 640, 1.1);
+    g.fillRect(WORLD.x, y, WORLD.w, 1.1);
     g.fillStyle = 'rgba(255,252,245,.28)';
-    g.fillRect(0, y + 1.1, 640, 0.9);
+    g.fillRect(WORLD.x, y + 1.1, WORLD.w, 0.9);
   }
   g.restore();
   // gentle shade under the wall
@@ -564,7 +564,7 @@ function paintFloor(g, rng) {
   top.addColorStop(0, 'rgba(156,120,90,0.144)');
   top.addColorStop(1, 'rgba(156,120,90,0)');
   g.fillStyle = top;
-  g.fillRect(0, 74, 640, 24);
+  g.fillRect(WORLD.x, 74, WORLD.w, 24);
 }
 
 // quiet beige table runner with scalloped ends
@@ -733,6 +733,173 @@ function paintFurniture(g, up) {
   pot(g, 594, 467, 32, PAL.terracotta);
 }
 
+// ---- the rest of the room, shown when the screen is wider or taller than CORE ----
+
+const RIGHT = () => WORLD.x + WORLD.w, BOTTOM = () => WORLD.y + WORLD.h;
+
+function sideWindow(g, x) {
+  box(g, x - 4, -22, 80, 84, 26, PAL.walnut, 2);
+  box(g, x + 2, -16, 68, 72, 22, '#d7e4e2', 1.4);
+  blob(g, x + 20, 42, 20, 12, '#c3d0a8', 0);
+  blob(g, x + 52, 46, 22, 14, '#b7c79c', 0);
+  blob(g, x + 50, 2, 8, 8, PAL.goldPale, 0);
+  line(g, [x + 36, -16, x + 36, 56], PAL.walnut, 2);
+  line(g, [x + 2, 20, x + 70, 20], PAL.walnut, 2);
+  for (const s of [0, 1]) { // tied-back curtains
+    const cx = s ? x + 66 : x + 6, d = s ? 1 : -1;
+    blob(g, cx + d * 3, 6, 9, 30, PAL.blush, 1.4, d * 0.18);
+    blob(g, cx, 40, 8, 16, PAL.blush, 1.4, -d * 0.3);
+    line(g, [cx - 8, 30, cx + 8, 32], PAL.walnut, 1.6);
+  }
+  box(g, x - 10, 58, 92, 7, 3, '#d9ba94', 1.4);
+}
+
+function jarShelf(g, x, y, w) {
+  const colours = [PAL.honey, PAL.blush, '#c3d0a8', PAL.caramel, PAL.goldPale];
+  for (let i = 0, cx = x + 12; cx < x + w - 8; i++, cx += 21) {
+    if (i % 3 === 2) { pot(g, cx, y - 13, 13, PAL.terracotta); for (const a of [-2.3, -1.6, -0.9]) leaf(g, cx, y - 13, 12, a, PAL.leaf); continue; }
+    const h = i % 2 ? 17 : 13;
+    box(g, cx - 7, y - h, 14, h, 5, colours[i % colours.length], 1.2);
+    box(g, cx - 6, y - h - 4, 12, 5, 2, '#c8a782', 1);
+  }
+  box(g, x, y, w, 5, 2, '#c8a782', 1.4);
+  line(g, [x + 10, y + 5, x + 16, y + 14], PAL.walnut, 1.4);
+  line(g, [x + w - 10, y + 5, x + w - 16, y + 14], PAL.walnut, 1.4);
+}
+
+function bookcase(g, x, y) {
+  shadow(g, x + 52, y + 56, 60, 9);
+  box(g, x, y, 104, 56, 6, '#d9ba94', 2);
+  const colours = [PAL.rose, '#c3d0a8', PAL.honey, PAL.blush, PAL.caramel];
+  for (let shelf = 0; shelf < 2; shelf++) {
+    const by = y + 26 + shelf * 25;
+    for (let i = 0, bx = x + 7; bx < x + 92; i++, bx += 9) box(g, bx, by - 17 - (i * 7 % 5), 7, 17 + (i * 7 % 5), 2, colours[(i + shelf * 2) % 5], 0.9);
+    box(g, x + 3, by, 98, 4, 1, '#c8a782', 1);
+  }
+}
+
+function ovalRug(g, x, y, rx, ry, colour) {
+  g.save();
+  g.globalAlpha = 0.8;
+  blob(g, x, y, rx, ry, colour, 0);
+  oval(g, x, y, rx - 10, ry - 7); stroke(g, '#fffaf0', 2);
+  g.setLineDash([4, 3]);
+  oval(g, x, y, rx - 18, ry - 13); stroke(g, 'rgba(159,120,91,0.32)', 0.9);
+  g.restore();
+}
+
+function pouf(g, x, y, colour) {
+  shadow(g, x, y + 10, 30, 10);
+  blob(g, x, y + 3, 28, 16, shade(colour, -14), 1.8);
+  blob(g, x, y - 3, 28, 13, colour, 1.8);
+  blob(g, x, y - 3, 3, 2, shade(colour, -26), 0);
+}
+
+function sofa(g, x, y) {
+  shadow(g, x, y + 40, 112, 14);
+  box(g, x - 100, y - 28, 200, 50, 22, '#c3d0a8', 2);
+  box(g, x - 108, y + 2, 216, 34, 14, '#b4c398', 2);
+  for (const d of [-1, 1]) {
+    box(g, x + d * 108 - 14, y - 6, 28, 44, 13, '#c3d0a8', 2);
+    cushion(g, x + d * 68, y - 2, 20, 13, d < 0 ? PAL.blush : PAL.honey);
+  }
+  line(g, [x, y + 6, x, y + 32], shade('#b4c398', -24), 1.4);
+}
+
+function catTree(g, x, y) {
+  shadow(g, x, y + 4, 34, 9);
+  box(g, x - 28, y - 6, 56, 11, 5, '#d9ba94', 1.6);
+  box(g, x - 6, y - 66, 12, 62, 4, '#e6d3b4', 1.6);
+  for (let k = y - 60; k < y - 8; k += 6) line(g, [x - 6, k, x + 6, k + 2], PAL.walnut, 0.7);
+  blob(g, x - 8, y - 68, 27, 9, '#edab88', 1.8);
+  blob(g, x + 22, y - 36, 18, 6, '#e3c597', 1.6);
+  line(g, [x + 30, y - 32, x + 31, y - 18], PAL.inkSoft, 0.9);
+  blob(g, x + 31, y - 15, 4, 4, PAL.rose, 1);
+}
+
+function sideTable(g, x, y) {
+  shadow(g, x, y + 22, 24, 8);
+  box(g, x - 3, y, 6, 22, 2, '#c8a782', 1.4);
+  blob(g, x, y + 22, 14, 4, '#c8a782', 1.4);
+  blob(g, x, y, 24, 10, '#d9ba94', 1.8);
+  box(g, x - 10, y - 13, 10, 11, 3, PAL.paper, 1.2);
+  pot(g, x + 9, y - 10, 11, PAL.terracotta);
+  for (const a of [-2.2, -1.6, -1]) leaf(g, x + 9, y - 10, 13, a, PAL.leaf);
+}
+
+function lamp(g, x, y) {
+  line(g, [x, WORLD.y, x, y], PAL.inkSoft, 1);
+  g.beginPath();
+  g.moveTo(x - 19, y + 18);
+  g.quadraticCurveTo(x - 16, y - 2, x, y - 2);
+  g.quadraticCurveTo(x + 16, y - 2, x + 19, y + 18);
+  g.closePath();
+  inkPath(g, '#edab88', 1.6);
+  blob(g, x, y + 19, 7, 4, PAL.goldPale, 1);
+}
+
+// everything outside CORE, so a wide or tall view never shows bare wall or floor
+function paintWings(g) {
+  // high on the wall: bunting, lamps and shelves
+  const flags = [PAL.blush, PAL.goldPale, '#c3d0a8', '#edab88'];
+  for (let x = WORLD.x, k = 0; x < RIGHT(); x += 150) {
+    line(g, [x, -150, x + 75, -126, x + 150, -150], PAL.inkSoft, 1);
+    for (let i = 1; i < 6; i++, k++) {
+      const t = i / 6, fx = x + 150 * t, fy = -150 + 48 * t * (1 - t);
+      g.beginPath();
+      g.moveTo(fx - 7, fy); g.lineTo(fx + 7, fy); g.lineTo(fx, fy + 13);
+      g.closePath();
+      inkPath(g, flags[k % 4], 1.1);
+    }
+  }
+  for (const x of [-170, 20, 185, 455, 620, 810]) lamp(g, x, x % 2 ? -196 : -182);
+  jarShelf(g, -110, -186, 90);
+  jarShelf(g, 270, -184, 100);
+  jarShelf(g, 670, -188, 90);
+
+  // left wing
+  jarShelf(g, -252, -20, 76);
+  sideWindow(g, -150);
+  portrait(g, -214, 1);
+  hangingPlant(g, -34);
+  ovalRug(g, -130, 285, 96, 40, '#e6c9a4');
+  bookcase(g, -205, 74);
+  paintPlantCorner(g, -40, 112, 0.9);
+  pouf(g, -172, 270, PAL.blush);
+  sideTable(g, -122, 262);
+  pouf(g, -72, 290, '#c3d0a8');
+  catTree(g, -190, 440);
+  paintPlantCorner(g, -56, 432, 1.15);
+  yarn(g, -116, 400, 8, PAL.rose);
+
+  // right wing
+  hangingPlant(g, 668);
+  sideWindow(g, 710);
+  jarShelf(g, 812, -8, 80);
+  ovalRug(g, 772, 290, 98, 42, '#e6c9a4');
+  catTree(g, 708, 160);
+  paintPlantCorner(g, 852, 118, 1.1);
+  sideTable(g, 772, 268);
+  pouf(g, 722, 296, '#edab88');
+  pouf(g, 826, 298, PAL.honey);
+  bookcase(g, 752, 398);
+  paintPlantCorner(g, 690, 450, 0.9);
+
+  // the near end of the room (tall screens)
+  ovalRug(g, 320, 650, 196, 70, '#ebd5b7');
+  sofa(g, 320, 584);
+  sideTable(g, 150, 596);
+  sideTable(g, 492, 596);
+  pouf(g, 232, 676, PAL.blush);
+  pouf(g, 410, 682, '#c3d0a8');
+  yarn(g, 318, 668, 9, PAL.gold);
+  paintPlantCorner(g, 62, 580, 1.25);
+  paintPlantCorner(g, 580, 592, 1.2);
+  catTree(g, 80, 716);
+  bookcase(g, 500, 690);
+  for (const [x, y] of [[-150, 600], [790, 610]]) { ovalRug(g, x, y + 50, 90, 38, '#e6c9a4'); catBed(g, x, y + 46, '#e3c597'); paintPlantCorner(g, x + 70, y, 1); }
+}
+
 // window beam, lamps and grain, over everything static
 function paintLight(g, rng) {
   g.save();
@@ -753,9 +920,9 @@ function paintLight(g, rng) {
   }
   g.restore();
   // paper grain
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 16000; i++) {
     g.fillStyle = i % 2 ? 'rgba(255,255,255,0.09)' : 'rgba(133,102,82,0.048)';
-    g.fillRect(rng() * 640, WORLD.y + rng() * WORLD.h, 1, 1);
+    g.fillRect(WORLD.x + rng() * WORLD.w, WORLD.y + rng() * WORLD.h, 1, 1);
   }
 }
 
@@ -776,6 +943,7 @@ function paintRoom(g, up, menu) {
   line(g, [231, 77, 235, 86, 250, 86.5, 269, 77], PAL.paper, 1.2);
   paintCounter(g, up, menu);
   paintFurniture(g, up);
+  paintWings(g);
   paintLight(g, rng);
 }
 

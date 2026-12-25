@@ -45,12 +45,9 @@ Keep contrast soft: darks are light warm wood or taupe, accents are muted, and t
 
 ## 3. World and camera
 
-The sim space stays 640x420, but the room is painted larger: `WORLD = {x:0, y:-96, w:640, h:600}` (y from -96 to 504). The extra is taller wall above and more floor below.
+The sim space stays 640x420. The core room, always fully shown, is `CORE = {x:0, y:-96, w:640, h:600}`; the room is painted out to `WORLD = {x:-260, y:-260, w:1160, h:1060}` with wings (shelves, windows, sofa, cat trees) so a wide or tall space is filled with cafe, never stretched or left blank.
 
-`main.js` picks a view rect and sets the transform from it:
-
-- Wide layouts: `{x:0, y:-40, w:640, h:460}`.
-- Phone portrait: `x:24, w:592`, `h = clamp(460, 592 * availH / availW, 590)`, `y = -40 - (h-460)*0.4`.
+`layoutView()` gives the view the shape of the space it has: wider spaces show more to the sides, taller ones more below and a little above. Upright phones trim the core to `w:592`.
 
 Pointer to game: `gx = view.x + (px - rect.left) * view.w / rect.width`, and the same for y.
 
@@ -198,16 +195,11 @@ Icons: coin, star, paw, heart, cup, chair, table, barista, server, yarn, plant, 
 
 ### Layouts
 
-**Wide (1100px and up): the shop is always open beside the cafe.**
-```
-[logo  Cat Haven ★52 ▓▓▓░ next rank]      [coins 907][cats 6/8]   [? help][sound][pause]
-[ cafe canvas, as large as fits        ] [ shop, 340px: tabs, goal card, scrolling list  ]
-```
-At 1366x768 the canvas is about 960x690. The footer legend goes; its content moves to Help. Tip bonus shows on the tables.
+The cafe takes all the space but a slim header and the shop buttons. The shop panel opens and closes (the Open/Close button, or a tab); the choice is remembered in `localStorage` (`cat-cafe-ui`), and it starts closed. The buttons, their affordable badge and the Best next buy card stay visible when it is closed.
 
-**641-1099px:** canvas plus the existing drawer and tabs, restyled. The drawer is at most 340px wide and closes on Esc or an outside tap.
-
-**Phone (640px and below):** HUD in one 56px row (coins, star with rank bar, cats, help, pause; sound moves to the pause sheet). Canvas is full width. The shop fills the rest of the screen and is always open, with the 56px tab bar fixed at the bottom plus `env(safe-area-inset-bottom)`. Height left for the canvas = screen - 56 - 56 - 240 minimum for the shop. Phone landscape uses the 641px layout.
+- **1100px and up:** a rail of buttons on the right; the open panel (320px) sits beside the cafe.
+- **641-1099px:** the same rail; the panel lies over the right of the cafe and closes on Esc or a tap on the cafe.
+- **640px and below:** the buttons are a bottom bar; the panel rises from it as a sheet.
 
 ### Shop
 

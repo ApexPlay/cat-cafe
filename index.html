@@ -6,7 +6,7 @@
   <meta name="description" content="Run a cozy sunlit cat cafe in your browser: serve handcrafted drinks, pet and adopt adorable cats to boost tips, and upgrade your lounge.">
   <title>Cat Cafe</title>
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body>
   <div class="app">
@@ -49,7 +49,10 @@
         </div>
       </section>
 
-      <div class="shop-dock" role="tablist" aria-label="Shop sections">
+      <div class="dock">
+        <div class="dock-bar">
+        <button type="button" id="btn-panel" class="dock-toggle" aria-expanded="false" aria-controls="shop-drawer" aria-label="Open the shop panel"><span class="chevron" aria-hidden="true"></span><span class="tab-label">Open</span></button>
+        <div class="shop-dock" role="tablist" aria-label="Shop sections">
         <button type="button" class="drawer-tab" id="tab-upgrades" data-tab="upgrades" role="tab" aria-selected="false" aria-controls="panel">
           <span data-icon="table"></span><span class="tab-label">Upgrades</span><span class="tab-badge hidden" id="badge-upgrades"></span>
         </button>
@@ -59,6 +62,13 @@
         <button type="button" class="drawer-tab" id="tab-cats" data-tab="cats" role="tab" aria-selected="false" aria-controls="panel">
           <span data-icon="paw"></span><span class="tab-label">Cats</span><span class="tab-badge hidden" id="badge-cats"></span>
         </button>
+        </div>
+        </div>
+        <button type="button" id="goal" class="goal">
+          <span class="goal-label">Best next buy</span>
+          <span class="goal-line"><span id="goal-name"></span><span id="goal-num"></span></span>
+          <span class="goal-bar" aria-hidden="true"><i id="goal-fill"></i></span>
+        </button>
       </div>
 
       <aside id="shop-drawer" class="shop" aria-label="Shop">
@@ -66,11 +76,6 @@
           <h2 id="drawer-title">Upgrades</h2>
           <button type="button" id="btn-close-drawer" class="icon-btn" aria-label="Close shop"><span data-icon="close"></span></button>
         </div>
-        <button type="button" id="goal" class="goal">
-          <span class="goal-label">Best next buy</span>
-          <span class="goal-line"><span id="goal-name"></span><span id="goal-num"></span></span>
-          <span class="goal-bar" aria-hidden="true"><i id="goal-fill"></i></span>
-        </button>
         <div id="panel" role="tabpanel" tabindex="-1"></div>
       </aside>
     </main>
@@ -145,7 +150,7 @@
         </li>
         <li class="help-card">
           <svg viewBox="0 0 96 56" width="96" height="56" aria-hidden="true" stroke="#7e6453" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path transform="translate(22 36)" fill="#e0b060" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/><path transform="translate(48 24)" fill="#e0b060" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/><path transform="translate(74 14)" fill="#e0b060" d="M0 -13l4 8 9 1-6.5 6 1.8 9L0 6.500-8.300 11l1.8-9L-13 -4l9-1z"/></svg>
-          <div><h3>Stars and rank</h3><p>Stars bring guests faster and raise your rank: Cozy Corner, Neighborhood Gem at 12, Cat Haven at 30, Legendary at 60.</p></div>
+          <div><h3>Stars and rank</h3><p>Stars bring guests faster and raise your rank: Cozy Corner, Neighborhood Gem at 12, Cat Haven at 30, Legendary at 60. Upgrades, Menu and Cats open the shop; Close hides it.</p></div>
         </li>
       </ol>
     </div>
@@ -163,18 +168,18 @@
   </div>
   <script type="importmap">
   {"imports": {
-    "./js/ink.js": "./js/ink.js?v=17",
-    "./js/people.js": "./js/people.js?v=17",
-    "./js/actors.js": "./js/actors.js?v=17",
-    "./js/cats.js": "./js/cats.js?v=17",
-    "./js/props.js": "./js/props.js?v=17",
-    "./js/art.js": "./js/art.js?v=17",
-    "./js/fx.js": "./js/fx.js?v=17",
-    "./js/icons.js": "./js/icons.js?v=17",
-    "./js/audio.js": "./js/audio.js?v=17",
-    "./js/sim.js": "./js/sim.js?v=17"
+    "./js/ink.js": "./js/ink.js?v=18",
+    "./js/people.js": "./js/people.js?v=18",
+    "./js/actors.js": "./js/actors.js?v=18",
+    "./js/cats.js": "./js/cats.js?v=18",
+    "./js/props.js": "./js/props.js?v=18",
+    "./js/art.js": "./js/art.js?v=18",
+    "./js/fx.js": "./js/fx.js?v=18",
+    "./js/icons.js": "./js/icons.js?v=18",
+    "./js/audio.js": "./js/audio.js?v=18",
+    "./js/sim.js": "./js/sim.js?v=18"
   }}
   </script>
-  <script type="module" src="js/main.js?v=17"></script>
+  <script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>
